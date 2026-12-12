@@ -50,8 +50,9 @@ canvas{display:block}
 #banT{font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:6px;color:var(--gold);text-shadow:0 0 24px #ff7a2a,0 3px 10px #000}
 #banS{font:clamp(13px,1.8vw,18px) Georgia,serif;margin-top:6px;text-shadow:0 2px 6px #000}
 #vign{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,0,0,.8));opacity:0}
-#pipWrap{position:fixed;right:12px;bottom:12px;width:208px;border:2px solid #7a5a2a;border-radius:10px;overflow:hidden;background:#000c;z-index:3;pointer-events:none}
+#pipWrap{position:fixed;right:12px;bottom:12px;width:208px;max-width:208px;border:2px solid #7a5a2a;border-radius:10px;overflow:hidden;background:#000c;z-index:3;pointer-events:none}
 #pip{width:208px;height:156px}
+#pipStats{font:10px monospace;padding:2px 7px 4px;background:#1a1008;color:#cfc2a0}#pipHint{display:none;font:11px/1.35 Georgia,serif;padding:5px 7px;background:#3a1010;color:#ffd9c8}
 #pipLabel{font:11px Georgia,serif;padding:4px 7px;background:#1a1008;display:flex;justify-content:space-between;gap:6px}
 #touch{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:4;display:none;grid-template-columns:repeat(4,58px);gap:6px}
 #touch .tb{width:58px;height:58px;border-radius:50%;border:2px solid #7a5a2a;background:radial-gradient(#3a2614ee,#170c05ee);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;touch-action:none}
@@ -141,7 +142,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 <div class="hud" id="score"><div id="scoreV">0</div><div id="combo"></div><div id="netS"></div><div id="fpsT"></div></div>
 <div class="hud" id="book"></div>
 <div class="hud" id="banner"><div id="banT"></div><div id="banS"></div></div>
-<div id="pipWrap" class="hidden"><canvas id="pip" width="208" height="156"></canvas><div id="pipLabel"><span id="pipL">Camera…</span><span id="pipR"></span></div></div>
+<div id="pipWrap" class="hidden"><canvas id="pip" width="208" height="156"></canvas><div id="pipLabel"><span id="pipL">Camera…</span><span id="pipR"></span></div><div id="pipStats"></div><div id="pipHint"></div></div>
 <div id="touch"></div>
 <div id="rotate"><b id="rotPic"></b>Turn your phone sideways to defend the gate.</div>
 
@@ -223,8 +224,13 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <div class="small">When the game lags it lowers the render resolution: the worse the lag, the bigger the drop. It climbs back once things are smooth. Strong pushes twice as hard and turns shadows off if it has to.</div>
     <label>Lowest resolution it may use <b id="minResV"></b></label><input type="range" id="minResR" min="30" max="100" step="5">
     <label>Fixed resolution (when auto is off) <b id="resV"></b></label><input type="range" id="resR" min="30" max="150" step="5">
-    <label>Target frame rate</label><div class="seg" data-k="fps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="screen">MATCH SCREEN</button></div>
+    <label>Graphics</label><div class="seg" data-k="gfx"><button data-v="high">HIGH</button><button data-v="balanced">BALANCED</button><button data-v="perf">PERFORMANCE</button></div>
+    <div class="small">Browsers can't draw faster than your monitor refreshes: 90+ fps needs a 90 Hz+ screen (Windows Settings → Display → Advanced display), and laptops on battery saver are capped lower.</div>
+    <label>Target frame rate</label><div class="seg" data-k="fps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="90">90</button><button data-v="120">120</button><button data-v="144">144</button><button data-v="screen">MATCH SCREEN</button></div>
     <label>Shadows</label><div class="seg" data-k="shadows"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
+    <label>Hands tracked</label><div class="seg" data-k="hands"><button data-v="1">1 (FASTER)</button><button data-v="2">2</button></div>
+    <label>Camera resolution</label><div class="seg" data-k="camRes"><button data-v="480">480p</button><button data-v="360">360p (FASTER)</button></div>
+    <div class="small" id="setHint"></div>
     <label>Show FPS and resolution</label><div class="seg" data-k="showFps"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
   </div>
   <div class="btns"><button id="setBack">DONE</button></div>
@@ -410,13 +416,13 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
 const NATIVE = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH && DPR < 1.5, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Q.pr); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-renderer.shadowMap.enabled = SET.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.enabled = SET.shadows && SET.gfx !== 'perf'; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x8a3e52);
 scene.fog = new THREE.Fog(FOGC, 40, 235);
@@ -708,6 +714,7 @@ class PSys {
     this.pts = new THREE.Points(geo, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts);
   }
   emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a = 1, grav = 0, drag = 0) {
+    if (SET.gfx === 'perf' && (this.i & 1)) { this.i = (this.i + 1) % this.n; return; } // Performance: half the particles
     const i = this.i; this.i = (i + 1) % this.n; const k = i * 3, j = i * 4;
     this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; this.v[k] = vx; this.v[k + 1] = vy; this.v[k + 2] = vz;
     this.life[i] = this.max[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.s[i] = s0;
@@ -925,8 +932,8 @@ const SPELLS = {
   world: { char: 'aren', sign: 'SWORD', swipe: 'side', icon: 'SWORDSIDE', name: 'World Cutting Slash', color: '#ffffff', cost: 60, charge: .1, cd: 14, key: '2', desc: 'Two blade fingers swept sideways: one enormous cut across the whole lane.' },
   web: { char: 'aren', sign: 'PALM', swipe: 'down', icon: 'PALMDOWN', name: 'Spiderweb', color: '#ff8a9a', cost: 30, charge: .08, cd: 6, key: '3', desc: 'Flat hand slammed downward: a web of cuts tears outward from the target.' },
   chain: { char: 'aren', sign: 'PEACE', icon: 'PEACE', name: 'Cleave', color: '#ff5a6a', cost: 22, charge: .35, cd: 1.1, key: '4', desc: 'One brutal cut that adapts to its target: the tougher the foe, the deeper it bites.' },
-  meteor: { char: 'aren', sign: 'FIST', icon: 'FIST', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '5', desc: 'Hold a fist to draw a bow of flame, then loose an arrow that bursts into a firestorm.' },
-  flash: { char: 'aren', sign: 'FIST', swipe: 'any', icon: 'FISTPUNCH', name: 'Black Flash', color: '#ff2a3a', cost: 26, charge: .05, cd: 4, key: '6', desc: 'Throw the fist as a fast punch: black lightning, and the hit lands many times over.' },
+  meteor: { char: 'aren', sign: 'POINT', icon: 'POINT', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '5', desc: 'Point like an arrow and hold to draw a bow of flame, then loose an arrow that bursts into a firestorm.' },
+  flash: { char: 'aren', sign: 'FIST', swipe: 'any', icon: 'FISTPUNCH', name: 'Black Flash', color: '#ff2a3a', cost: 26, charge: .05, cd: 4, key: '6', desc: 'Make a fist and throw it as a fast punch: black lightning, and the hit lands many times over.' },
   heal: { char: 'aren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '7', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
   // ---- REI: shadow-puppet signs call shadow beasts ----
   hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Shadow Hounds', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'The dog shadow: two fingers together, thumb up like an ear. Hounds run down the target, then hunt another.' },
@@ -1752,16 +1759,17 @@ function classify(wl, lm, prev) {
 }
 const AIM_M = .2, AIM_MV = .17;
 const mapU = x => clamp(((1 - x) - AIM_M) / (1 - 2 * AIM_M), 0, 1), mapV = y => clamp((y - AIM_MV) / (1 - 2 * AIM_MV), 0, 1);
-let camOn = !TOUCH && !HASH.includes('nocam'), camState = 'off', handsModel = null, trackFrames = 0, trackFps = 0, lastResult = 0, camStream = null;
+let camOn = (!TOUCH && !HASH.includes('nocam')) || HASH.includes('fakecam'), camState = 'off', handsModel = null, trackFrames = 0, trackFps = 0, lastResult = 0, camStream = null;
 const video = $('cam'), pipC = $('pip'), pip = pipC.getContext('2d');
 async function initCamera() {
   if (camState === 'starting' || camState === 'live' || camState === 'loading') return;
   camState = 'starting'; updCamStat();
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
+    if (HASH.includes('fakecam')) { const fc = document.createElement('canvas'); fc.width = 640; fc.height = 480; const fg = fc.getContext('2d'); setInterval(() => { fg.fillStyle = '#334'; fg.fillRect(0, 0, 640, 480); fg.fillStyle = '#c9a'; fg.fillRect(320 + Math.sin(performance.now() / 300) * 200, 200, 60, 60); }, 33); camStream = fc.captureStream(30); } else // test mode: a moving square instead of a webcam
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: SET.camRes === '360' ? 480 : 640 }, height: { ideal: SET.camRes === '360' ? 360 : 480 }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
     video.srcObject = camStream; await video.play();
   } catch (e) { camState = 'denied'; updCamStat(); return; }
-  if (video.requestVideoFrameCallback && !rvfcOn) { rvfcOn = true; const cb = () => { submitFrame(); video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
+  if (video.requestVideoFrameCallback && !rvfcOn) { rvfcOn = true; const cb = () => { camFrames++; submitFrame(); video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
   camState = 'loading'; updCamStat(); $('pipWrap').classList.remove('hidden');
   if (handsModel || tw) return;
   if (!HASH.includes('noworker')) { startWorker(); return; }
@@ -1778,10 +1786,11 @@ self.onmessage = async e => {
     try {
       const { FilesetResolver, HandLandmarker } = await import(m.tv + '/vision_bundle.mjs');
       const files = await FilesetResolver.forVisionTasks(m.tv + '/wasm');
-      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
       let dg = 'GPU'; try { hl = await HandLandmarker.createFromOptions(files, o('GPU')); } catch (err) { dg = 'CPU'; hl = await HandLandmarker.createFromOptions(files, o('CPU')); }
       self.postMessage({ t: 'ready', delegate: dg });
     } catch (err) { self.postMessage({ t: 'fail', msg: String(err && err.message || err) }); }
+  } else if (m.t === 'opts') { try { hl && hl.setOptions(m.o); } catch (err) {}
   } else if (m.t === 'frame') {
     let r = null; const t0 = performance.now(); try { r = hl.detectForVideo(m.bmp, m.ts); } catch (err) {}
     m.bmp.close(); self.postMessage({ t: 'res', lm: r ? r.landmarks : [], wl: r ? r.worldLandmarks : [], hd: r ? (r.handedness || r.handednesses || []).map(c => c && c[0] ? c[0].categoryName : '') : [], ms: performance.now() - t0 });
@@ -1794,17 +1803,19 @@ function startWorker() {
     const m = e.data;
     if (m.t === 'ready') { twReady = true; trackDelegate = m.delegate + ' worker'; if (m.delegate === 'CPU') tryMainGPU(); }
     else if (m.t === 'fail') { tw.terminate(); tw = null; initMainTracker(); }
-    else if (m.t === 'res') { twBusy = false; trackMsWorker = trackMsWorker ? trackMsWorker * .8 + m.ms * .2 : m.ms; if (trackMode === 'worker') trackMs = trackMsWorker; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl, hd: m.hd }); submitFrame(); }
+    else if (m.t === 'res') { twBusy = false; trackMsWorker = trackMsWorker ? trackMsWorker * .8 + m.ms * .2 : m.ms; stalls = 0; if (++workerN === 40 && !benchTried && trackDelegate === 'CPU worker') tryMainGPU(); if (trackMode === 'worker') trackMs = trackMsWorker; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl, hd: m.hd }); submitFrame(); }
   };
   tw.onerror = () => { if (!twReady) { tw.terminate(); tw = null; initMainTracker(); } };
-  tw.postMessage({ t: 'init', tv: TV, model: MODEL });
+  tw.postMessage({ t: 'init', tv: TV, model: MODEL, numHands: +SET.hands });
 }
-let trackMode = 'worker', mainMs = 0, mainN = 0;
-async function tryMainGPU() { // race a main-thread GPU tracker against the CPU worker
+let stalls = 0, trackMode = 'worker', mainMs = 0, mainN = 0, workerN = 0, benchTried = false, camFrames = 0, camFps = 0;
+function applyHands() { const o = { numHands: +SET.hands }; if (tw) tw.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
+async function tryMainGPU() { // race a main-thread GPU tracker against the worker
+  benchTried = true;
   try {
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
     trackMode = 'main'; mainN = 0; mainMs = 0;
   } catch (e) { handsModel = null; trackMode = 'worker'; }
 }
@@ -1822,21 +1833,24 @@ let lastVidT = -1, lastDetect = 0;
 let lastSubmit = 0;
 function submitFrame() {
   if (!tw || !twReady || twBusy || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
-  const n = performance.now(); if (trackMs > 18 && curPR < Q.pr && n - lastSubmit < 40) return; // only throttle when both the tracker and the game are struggling
+  const n = performance.now(); if (trackMs > 18 && curPR < maxPR() && n - lastSubmit < 40) return; // only throttle when both the tracker and the game are struggling
   lastVidT = video.currentTime; twBusy = true; lastSubmit = n;
   const sw = Math.min(640, video.videoWidth);
   createImageBitmap(video, { resizeWidth: sw, resizeHeight: Math.round(sw * video.videoHeight / video.videoWidth), resizeQuality: 'medium' })
     .then(bmp => tw.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp])).catch(() => { twBusy = false; });
 }
 let rvfcOn = false;
+function restartWorker() { try { tw.terminate(); } catch (e) {} tw = null; twReady = false; twBusy = false; workerN = 0; stalls = 0; startWorker(); }
 function trackStep() {
+  // watchdog: a frame that never comes back is dropped; three in a row and the tracker is restarted
+  if (tw && twBusy && performance.now() - lastSubmit > 1200) { twBusy = false; lastSubmit = performance.now(); if (++stalls >= 3) restartWorker(); }
   if (tw && trackMode === 'worker') { submitFrame(); return; }
   if (!handsModel || !camOn || !camStream || video.readyState < 2 || !video.videoWidth) return;
   const n = performance.now(); if (video.currentTime === lastVidT || n - lastDetect < 14) return; // only new camera frames, max ~70/s
   lastVidT = video.currentTime; lastDetect = n;
-  const t0 = performance.now(); let res; try { res = handsModel.detectForVideo(video, n); } catch (e) { return; }
+  const t0 = performance.now(); let res; try { res = handsModel.detectForVideo(video, n); } catch (e) { if (tw && ++stalls >= 3) { trackMode = 'worker'; stalls = 0; } return; }
   mainMs = mainN ? mainMs * .85 + (performance.now() - t0) * .15 : performance.now() - t0; mainN++; trackMs = mainMs;
-  if (tw && mainN === 25) { if (mainMs < trackMsWorker * .85) { tw.terminate(); tw = null; trackDelegate = 'GPU'; } else { trackMode = 'worker'; trackMs = trackMsWorker; trackDelegate = 'CPU worker'; } }
+  if (tw && mainN === 25) { if (trackDelegate === 'CPU worker' && mainMs < trackMsWorker * .6) { tw.terminate(); tw = null; trackDelegate = 'GPU'; } else { trackMode = 'worker'; trackMs = trackMsWorker; try { handsModel.close(); } catch (e) {} handsModel = null; } }
   onResults({ multiHandLandmarks: res.landmarks, multiHandWorldLandmarks: res.worldLandmarks, hd: (res.handedness || res.handednesses || []).map(c => c && c[0] ? c[0].categoryName : '') });
 }
 function stopCamera() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; camState = 'off'; $('pipWrap').classList.add('hidden'); for (const h of camHands) { h.active = false; h.cur = 'NONE'; } updCamStat(); }
@@ -1852,7 +1866,6 @@ function onResults(r) {
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
   camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .35) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
-  drawPip(dets);
 }
 function feed(h, d, now) {
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side;
@@ -2351,7 +2364,10 @@ function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.
   $('setBack').onclick = () => showMenu(setReturn);
   document.querySelectorAll('#setM .seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
     const k = sg.dataset.k, v = b.dataset.v; SET[k] = v === 'true' ? true : v === 'false' ? false : v; saveSet(); sfx('ui');
-    if (k === 'shadows') setShadows(SET.shadows);
+    if (k === 'shadows' || k === 'gfx') setShadows(SET.shadows && SET.gfx !== 'perf');
+    if (k === 'gfx' && curPR > maxPR()) { curPR = maxPR(); applyPR(); }
+    if (k === 'hands') applyHands();
+    if (k === 'camRes' && camOn && camStream) { stopCamera(); camOn = true; initCamera(); }
     if (k === 'autoRes') { curPR = v === 'off' ? clamp(SET.res * NATIVE, .3, 2) : Math.min(curPR, Q.pr); applyPR(); }
     syncSet();
   }));
@@ -2647,7 +2663,9 @@ let lastRaf = 0;
 function frame(now) { requestAnimationFrame(frame); lastRaf = performance.now(); step(now, true); }
 // a hosting tab keeps simulating while hidden (browsers pause requestAnimationFrame in background tabs)
 setInterval(() => { const n = performance.now(); if (NET.role === 'host' && NET.open && n - lastRaf > 200) step(n, false); }, 50);
+let stepMs = 0;
 function step(now, draw) {
+  const tStep = performance.now();
   if (draw) trackStep();
   const rdt = Math.min(.05, (now - last) / 1000); last = now;
   if (game.timeScale < 1) game.timeScale = Math.min(1, game.timeScale + rdt * .5);
@@ -2721,12 +2739,21 @@ function step(now, draw) {
   adaptQuality(rdt);
   if ((++frameN & 1) || frameN < 4) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
-  drawOverlay(rdt); updHUD();
-  if (trackFrames && now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; frame.fpsT = now; $('pipR').textContent = camState === 'live' ? (trackDelegate ? trackDelegate.replace(' worker', '') + ' · ' : '') + trackFps + ' fps' + (trackMs ? ' · ' + Math.round(trackMs) + 'ms' : '') : ''; }
+  drawOverlay(rdt); updHUD(); stepMs = stepMs * .9 + (performance.now() - tStep) * .1;
+  if (camState === 'live') drawPip();
+  if (now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; camFps = camFrames; camFrames = 0; frame.fpsT = now;
+    if (camState === 'live') {
+      $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}) · game ${Math.round(lastFps)}`;
+      const hint = camFps && camFps < 22 ? `Your camera only sends ${camFps} frames a second, so your hand updates slowly. More light on your hand, or closing other apps using the camera, fixes this.`
+        : trackMs > 28 ? `Hand tracking is slow on this PC (${Math.round(trackMs)}ms). Settings → Hands tracked: 1 and Camera: 360p will help.`
+        : lastFps && lastFps < 40 ? 'The game is running slowly. Settings → Auto resolution: Strong.' : '';
+      $('pipHint').textContent = hint; $('pipHint').style.display = hint ? 'block' : 'none'; const sh = $('setHint'); if (sh) sh.textContent = hint || 'Camera and tracking are keeping up.';
+    } }
 }
 /* ---- automatic quality: drop render resolution (then shadows) when frames run slow, raise it back when there is headroom ---- */
 let curPR = SET.autoRes === 'off' ? clamp(SET.res * NATIVE, .3, 2) : Q.pr, frameN = 0, perfAcc = 0, perfN = 0, refreshFps = 0, lastFps = 0;
 function applyPR() { renderer.setPixelRatio(curPR); renderer.setSize(W, H, false); FX.mat.uniforms.uScale.value = SMK.mat.uniforms.uScale.value = H * curPR / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+const maxPR = () => SET.gfx === 'perf' ? Math.min(Q.pr, .75) : SET.gfx === 'balanced' ? Math.min(Q.pr, 1) : Q.pr;
 function setShadows(on) { if (renderer.shadowMap.enabled === on) return; renderer.shadowMap.enabled = on; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
 // Auto resolution: the further the frame rate falls below the target, the bigger the drop in render resolution;
 // it creeps back up 5% at a time once frames are smooth again. "Strong" pushes twice as hard and may turn shadows off.
@@ -2740,7 +2767,8 @@ function adaptQuality(rdt) {
   if (deficit > .07) {
     if (curPR > floor + .001) { curPR = Math.max(floor, Math.round(curPR * (1 - clamp(deficit * strength, .05, .5)) * 100) / 100); applyPR(); }
     else if (SET.autoRes === 'strong' && renderer.shadowMap.enabled) setShadows(false);
-  } else if (deficit < .03 && curPR < Q.pr) { curPR = Math.min(Q.pr, Math.round((curPR + .05) * 100) / 100); applyPR(); }
+  } else if (deficit < .03 && curPR < maxPR()) { curPR = Math.min(maxPR(), Math.round((curPR + .05) * 100) / 100); applyPR(); }
+  else if (curPR > maxPR()) { curPR = maxPR(); applyPR(); }
 }
 function onResize() {
   W = innerWidth; H = innerHeight; renderer.setPixelRatio(curPR); renderer.setSize(W, H, false); camera.aspect = W / H;
@@ -2752,7 +2780,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camStats: () => ({ stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
