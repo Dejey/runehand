@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1a0f22">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Runehand: cast spells with real hand signs through your webcam and hold the gate against an ogre horde. Solo or online co-op, desktop or phone.">
-<title>Runehand — The Ogre March</title>
+<meta name="description" content="Runehand: cast spells with real hand signs through your webcam and hold the gate against a horde of curses. Solo or online co-op, desktop or phone.">
+<title>Runehand — The Cursed March</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,8 +25,8 @@ canvas{display:block}
 .bar{height:16px;border:2px solid #6b4a1e;border-radius:9px;background:#000a;margin-bottom:6px;position:relative;overflow:hidden}
 .bar>i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;transition:transform .1s}
 .bar>span{position:absolute;inset:0;font:600 10.5px/12px Georgia,serif;text-align:center;text-shadow:0 1px 2px #000;letter-spacing:1px;white-space:nowrap}
-#hpI{background:linear-gradient(#ff7a64,#9e1420)}#mpI{background:linear-gradient(#86d0ff,#1c4cae)}#ulI{background:linear-gradient(#ffe890,#c2800f)}#alI{background:linear-gradient(#8ff0ff,#1a8aa8)}
-#ulBar.full{border-color:#ffd75a;box-shadow:0 0 14px #ffd75a}
+#hpI{background:linear-gradient(#ff7a64,#9e1420)}#mpI{background:linear-gradient(#b09aff,#3a1c9e)}#ulI{background:linear-gradient(#ff7a8a,#8a0a1e)}#alI{background:linear-gradient(#8ff0ff,#1a8aa8)}
+#ulBar.full{border-color:#ff3a50;box-shadow:0 0 14px #ff3a50}
 #alBar{display:none;height:12px}#alBar>span{font-size:9px;line-height:8px}
 #top{left:50%;top:10px;transform:translateX(-50%);text-align:center;width:min(480px,54vw)}
 #waveT{font-size:24px;letter-spacing:4px;text-shadow:0 2px 8px #000;font-weight:700}
@@ -70,6 +70,11 @@ body.touch #pipLabel{font-size:9px}
 @media (max-height:500px){#bars{width:min(240px,30vw)}.bar{height:13px;margin-bottom:4px}.bar>span{font-size:9px;line-height:9px}#waveT{font-size:18px}#scoreV{font-size:20px}#touch{grid-template-columns:repeat(4,50px)}#touch .tb{width:50px;height:50px}#touch .tb b{font-size:20px}}
 .menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#120a1a99,#05030ae8);overflow:auto;padding:16px}
 .hidden{display:none!important}
+.pic{width:30px;height:30px;vertical-align:middle;display:inline-block}
+.pic.big{width:46px;height:46px}.pic.huge{width:64px;height:64px}.pic.inl{width:22px;height:22px;margin:-4px 1px 0}
+.pic.story{width:min(150px,30vw);height:auto;margin:6px auto;display:block;filter:drop-shadow(0 4px 10px #000a)}
+.story .lore{font-size:clamp(14px,1.9vw,18px);max-width:600px;min-height:5.5em}
+#touch .tb .pic{width:34px;height:34px}
 .panel{max-width:880px;width:100%;text-align:center;padding:8px;margin:auto}
 .logo{width:min(120px,22vw);filter:drop-shadow(0 0 18px #ff9a3a88)}
 h1{font-size:clamp(36px,8vw,80px);font-weight:900;letter-spacing:8px;color:var(--gold);text-shadow:0 0 30px #ff7a2a,0 4px 12px #000;line-height:1}
@@ -110,30 +115,31 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 
 <div class="hud" id="bars">
   <div class="bar" id="hpBar"><i id="hpI"></i><span id="hpT">HP</span></div>
-  <div class="bar" id="mpBar"><i id="mpI"></i><span id="mpT">MANA</span></div>
+  <div class="bar" id="mpBar"><i id="mpI"></i><span id="mpT">CURSED ENERGY</span></div>
   <div class="bar" id="alBar"><i id="alI"></i><span id="alT">ALLY MANA</span></div>
-  <div class="bar" id="ulBar"><i id="ulI"></i><span id="ulT">SUNFALL</span></div>
+  <div class="bar" id="ulBar"><i id="ulI"></i><span id="ulT">DOMAIN</span></div>
 </div>
 <div class="hud" id="top"><div id="waveT"></div><div id="waveS"></div>
-  <div id="bossBar"><div id="bossN">OGRE WARLORD</div><div class="bar"><i id="bossI"></i></div></div></div>
+  <div id="bossBar"><div id="bossN">SPECIAL GRADE · THE GRUDGE KING</div><div class="bar"><i id="bossI"></i></div></div></div>
 <div class="hud" id="score"><div id="scoreV">0</div><div id="combo"></div><div id="netS"></div></div>
 <div class="hud" id="book"></div>
 <div class="hud" id="banner"><div id="banT"></div><div id="banS"></div></div>
 <div id="pipWrap" class="hidden"><canvas id="pip" width="208" height="156"></canvas><div id="pipLabel"><span id="pipL">Camera…</span><span id="pipR"></span></div></div>
 <div id="touch"></div>
-<div id="rotate"><b>📱↻</b>Turn your phone sideways to defend the gate.</div>
+<div id="rotate"><b id="rotPic"></b>Turn your phone sideways to defend the gate.</div>
 
 <div class="menu" id="titleM"><div class="panel">
   <img class="logo" src="logo.svg" alt="">
   <h1>RUNEHAND</h1>
-  <div class="sub">— THE OGRE MARCH —</div>
-  <p class="lore">The ogre horde marches on Emberfall, and you are the last hedge-wizard at the gate. Shape runes with your bare hands to burn, freeze and smite them.</p>
+  <div class="sub">— THE CURSED MARCH —</div>
+  <p class="lore">The Grudgestone has cracked, and its curses march on Emberfall. You are Aren, the last sorcerer at the gate. Weave cursed energy through the seals of your hands and cut them down.</p>
   <div class="signs" id="signGrid"></div>
   <p class="tip" id="tipText"></p>
   <div class="btns">
     <button id="soloBtn">PLAY SOLO</button>
     <button class="alt" id="hostBtn">HOST CO-OP</button>
     <button class="alt" id="joinBtn">JOIN CO-OP</button>
+    <button class="alt" id="storyBtn">STORY</button>
   </div>
   <div class="btns"><button class="alt" id="camBtn" style="font-size:12px;padding:7px 14px">HAND CAMERA: ON</button></div>
   <div id="camStat"></div>
@@ -153,12 +159,12 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <div class="small" id="joinStat"></div>
     <div class="btns"><button class="alt" id="lobbyBack2">BACK</button></div>
   </div>
-  <p class="small">Co-op: you share the gate's health and the Sunfall meter, each wizard has their own mana. Ogres come in bigger numbers.</p>
+  <p class="small">Co-op: you share the gate's health and the Domain meter, each sorcerer has their own cursed energy. Curses come in bigger numbers.</p>
 </div></div>
 
 <div class="menu hidden" id="upM"><div class="panel">
-  <h1 style="font-size:clamp(26px,5vw,44px)">CHOOSE A RUNE</h1>
-  <div class="small" id="upHint">Hold the hand sign shown on a rune, or click it</div>
+  <h1 style="font-size:clamp(26px,5vw,44px)">CHOOSE A VOW</h1>
+  <div class="small" id="upHint">Hold the hand sign shown on a vow, or click it</div>
   <div class="cards" id="cards"></div>
 </div></div>
 
@@ -167,9 +173,15 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
   <h1 style="font-size:clamp(28px,6vw,56px);color:#ff9a7a">THE GATE HAS FALLEN</h1>
   <div class="stats" id="overStats"></div>
   <div class="btns"><button id="againBtn">RISE AGAIN</button><button class="alt" id="menuBtn">MAIN MENU</button></div>
-  <div class="small" id="overHint">or hold 🖐️ open palm</div>
+  <div class="small" id="overHint"></div>
 </div></div>
 
+<div class="menu hidden" id="storyM"><div class="panel story">
+  <h1 style="font-size:clamp(24px,4.5vw,42px)">THE CURSE OF EMBERFALL</h1>
+  <div id="storyPic"></div>
+  <div id="storyText"></div>
+  <div class="btns"><button class="alt" id="storyPrev">BACK</button><button id="storyNext">NEXT</button></div>
+</div></div>
 <div class="menu hidden" id="pauseM"><div class="panel">PAUSED<div class="small">Press Esc or P to continue</div></div></div>
 
 <script type="module">
@@ -234,6 +246,12 @@ function grunt(p = 1, len = .45, vol = .35) {
 }
 const SFX = {
   fire() { noise(.32, .4, 'bandpass', 700, 2600, 1.3); tone('sawtooth', 200, 70, .25, .08); },
+  shing() { noise(.13, .35, 'highpass', 6000, 2500, 1.5); tone('triangle', 2600, 1300, .12, .06); },
+  cut() { noise(.18, .45, 'bandpass', 3200, 900, 2); tone('sine', 160, 60, .2, .25); },
+  cleave() { noise(.08, .6, 'highpass', 5000, 0, 1); noise(.35, .55, 'bandpass', 2600, 500, 1.5, AC.currentTime + .05); tone('sine', 120, 40, .35, .4, AC.currentTime + .05); },
+  blue() { tone('sine', 220, 55, 1.1, .35); noise(1.1, .35, 'lowpass', 2500, 120, 1); },
+  red() { tone('square', 320, 70, .45, .12); tone('sine', 90, 30, .6, .6); noise(.6, .55, 'bandpass', 600, 2400, 1.2); },
+  domain() { tone('sawtooth', 55, 50, 3, .12); tone('sine', 110, 108, 3, .2); for (let i = 0; i < 14; i++) noise(.1, .3, 'highpass', 5500, 2500, 1.5, AC.currentTime + .3 + i * .17); },
   fireHit() { noise(.35, .45, 'lowpass', 2200, 260, .7); tone('sine', 130, 45, .3, .3); },
   thunder() { noise(.07, .8, 'highpass', 3500, 0, .7); noise(1.1, .7, 'lowpass', 1400, 70, .5, AC.currentTime + .03); tone('square', 95, 30, .45, .12); },
   ice() { for (let i = 0; i < 6; i++) tone('sine', rand(1700, 3300), 0, .45, .1, AC.currentTime + i * .035); noise(.5, .35, 'highpass', 4200, 1400, 1); },
@@ -287,7 +305,7 @@ renderer.setPixelRatio(Q.pr); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
-const FOGC = new THREE.Color(0xc27c62);
+const FOGC = new THREE.Color(0x8a3e52);
 scene.fog = new THREE.Fog(FOGC, 40, 235);
 scene.background = FOGC.clone();
 const camera = new THREE.PerspectiveCamera(60, W / H, .1, 1000);
@@ -298,11 +316,11 @@ const fxC = $('fx'), fx = fxC.getContext('2d');
 const sunDir = new V3(-.42, .3, -1).normalize();
 const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-  uniforms: { zen: { value: new THREE.Color(0x15122e) }, mid: { value: new THREE.Color(0x5c2f55) }, hor: { value: FOGC }, sunC: { value: new THREE.Color(0xffc27a) }, sunDir: { value: sunDir } },
+  uniforms: { zen: { value: new THREE.Color(0x07050d) }, mid: { value: new THREE.Color(0x3a0e2c) }, hor: { value: FOGC }, sunC: { value: new THREE.Color(0xff3a3a) }, sunDir: { value: sunDir } },
   vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform vec3 zen,mid,hor,sunC,sunDir;varying vec3 vD;
 void main(){vec3 d=normalize(vD);float h=d.y;vec3 c=mix(hor,mid,smoothstep(.0,.22,h));c=mix(c,zen,smoothstep(.18,.75,h));if(h<0.)c=hor;
-float s=max(dot(d,sunDir),0.);c+=sunC*(pow(s,6.)*.5+pow(s,90.)*.5)+vec3(1.,.9,.7)*smoothstep(.9988,.9993,s)*2.5;
+float s=max(dot(d,sunDir),0.);c+=sunC*(pow(s,6.)*.5+pow(s,90.)*.5)+vec3(1.,.38,.32)*smoothstep(.9985,.999,s)*2.2;
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -310,8 +328,8 @@ gl_FragColor=vec4(c,1.);
 }));
 sky.renderOrder = -1; scene.add(sky);
 
-scene.add(new THREE.HemisphereLight(0xffb48a, 0x2b2235, 1.1));
-const sun = new THREE.DirectionalLight(0xffb27a, 2.6);
+scene.add(new THREE.HemisphereLight(0xe0a0c0, 0x2a1a30, 1.15));
+const sun = new THREE.DirectionalLight(0xff7a6a, 2.3);
 sun.position.copy(sunDir).multiplyScalar(160).add(new V3(0, 0, -55)); sun.target.position.set(0, 0, -55);
 scene.add(sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(Q.sh, Q.sh);
@@ -357,18 +375,18 @@ const plasterT = makeTex(128, 128, (g, w, h) => {
   g.save(); g.translate(w / 4, h / 2); g.rotate(.8); g.fillRect(-40, -3, 80, 6); g.restore();
 });
 const thatchT = makeTex(128, 128, (g, w, h) => { g.fillStyle = '#7d6034'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.strokeStyle = `rgba(${120 + Math.random() * 80 | 0},${90 + Math.random() * 60 | 0},${40 + Math.random() * 30 | 0},.6)`; g.beginPath(); const x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); g.lineTo(x + Math.random() * 3 - 1.5, y + 8 + Math.random() * 10); g.stroke(); } });
-const bannerT = makeTex(128, 256, (g, w, h) => {
-  g.fillStyle = '#8a1a1e'; g.fillRect(0, 0, w, h); g.fillStyle = '#5e0f12'; g.fillRect(0, 0, w, 10);
-  g.beginPath(); g.moveTo(0, h - 30); g.lineTo(w / 2, h); g.lineTo(w, h - 30); g.lineTo(w, h); g.lineTo(0, h); g.fillStyle = '#000'; g.globalCompositeOperation = 'destination-out'; g.fill(); g.globalCompositeOperation = 'source-over';
-  g.strokeStyle = '#f0c060'; g.lineWidth = 6; g.beginPath(); g.arc(w / 2, 100, 34, 0, 7); g.stroke();
-  g.beginPath(); g.moveTo(w / 2, 60); g.lineTo(w / 2, 140); g.moveTo(w / 2 - 22, 100); g.lineTo(w / 2, 78); g.lineTo(w / 2 + 22, 100); g.stroke();
+const bannerT = makeTex(128, 256, (g, w, h) => { // a paper talisman (ofuda): cream paper, red border, black brush marks
+  g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3201e'; g.lineWidth = 7; g.strokeRect(10, 10, w - 20, h - 20);
+  g.strokeStyle = '#141014'; g.lineCap = 'round'; let r = 5; const R = () => ((r = r * 16807 % 2147483647) / 2147483647);
+  for (let i = 0; i < 5; i++) { const y = 40 + i * 40; g.lineWidth = 5 + R() * 4; g.beginPath(); g.moveTo(34 + R() * 10, y); g.lineTo(94 - R() * 10, y + R() * 6); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(54 + R() * 20, y - 12); g.lineTo(58 + R() * 16, y + 16); g.stroke(); }
+  g.fillStyle = '#b3201e'; g.beginPath(); g.arc(w / 2, h - 36, 13, 0, 7); g.fill();
 });
 const sm = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .85, metalness: 0, flatShading: true }, o));
 const woodM = new THREE.MeshStandardMaterial({ map: woodT, color: 0xb08a66, roughness: .9 });
 const darkWoodM = new THREE.MeshStandardMaterial({ map: woodT, color: 0x6a5040, roughness: .95 });
 const plasterM = new THREE.MeshStandardMaterial({ map: plasterT, roughness: .95 });
 const thatchM = new THREE.MeshStandardMaterial({ map: thatchT, roughness: 1, flatShading: true });
-const charM = sm(0x2a201c);
+const charM = sm(0x2a201c), roofTileM = sm(0x2e3038, { roughness: .7 }), stoneM = sm(0x6e6a66), toriiM = sm(0xb8231c, { roughness: .6 }), blackM = sm(0x161416);
 const winM = new THREE.MeshBasicMaterial({ color: 0xffb24a });
 const staticG = new THREE.Group(); let BUILD = staticG;
 function mesh(geo, mat, x = 0, y = 0, z = 0, parent = BUILD, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } parent.add(m); return m; }
@@ -378,11 +396,13 @@ const emitters = [];
 function makeHouse(x, z, rot, s, burning) {
   const g = new THREE.Group(), w = 6 * s, d = 5 * s, h = 3.4 * s;
   mesh(new THREE.BoxGeometry(w, h, d), plasterM, 0, h / 2, 0, g);
-  const rg = new THREE.ConeGeometry(1, 3.2 * s, 4); rg.rotateY(Math.PI / 4);
-  const roof = mesh(rg, burning ? charM : thatchM, 0, h + 1.6 * s, 0, g); roof.scale.set(w * 1.18 / Math.SQRT2, 1, d * 1.22 / Math.SQRT2);
+  const rg = new THREE.ConeGeometry(1, 2.1 * s, 4); rg.rotateY(Math.PI / 4);
+  const roof = mesh(rg, burning ? charM : roofTileM, 0, h + 1.0 * s, 0, g); roof.scale.set(w * 1.55 / Math.SQRT2, 1, d * 1.7 / Math.SQRT2);
+  mesh(new THREE.BoxGeometry(w * .55, .35 * s, .35 * s), burning ? charM : roofTileM, 0, h + 2.05 * s, 0, g);
+  mesh(new THREE.BoxGeometry(w * 1.05, .5 * s, d * 1.05), stoneM, 0, .1, 0, g);
   mesh(new THREE.BoxGeometry(1.1 * s, 2 * s, .12), darkWoodM, 0, s, d / 2 + .02, g);
   if (!burning) for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.8 * s, .7 * s, .1), winM, sx * w * .3, h * .6, d / 2 + .03, g, false);
-  mesh(new THREE.BoxGeometry(.7 * s, 2.4 * s, .7 * s), sm(0x6b625a), w * .3, h + 1.3 * s, -d * .2, g);
+  mesh(new THREE.BoxGeometry(w * 1.02, .18 * s, d * 1.02), darkWoodM, 0, h * .55, 0, g);
   g.position.set(x, terrainH(x, z), z); g.rotation.y = rot; staticG.add(g);
   if (burning) emitters.push({ x, y: terrainH(x, z) + h + 1.5 * s, z, r: 2.2 * s, rate: 26, kind: 'fire', smoke: 1 });
 }
@@ -393,8 +413,8 @@ function makeHouse(x, z, rot, s, burning) {
 const torchLights = [];
 for (const sx of [-1, 1]) {
   const px = sx * 8.6, pz = -2.4;
-  mesh(new THREE.CylinderGeometry(.5, .55, 7.5, 10), woodM, px, 3.75, pz);
-  mesh(new THREE.ConeGeometry(.55, 1.1, 10), woodM, px, 8.05, pz);
+  mesh(new THREE.CylinderGeometry(.46, .55, 11.6, 12), toriiM, px, 5.8, pz);
+  mesh(new THREE.CylinderGeometry(.62, .62, .5, 12), blackM, px, .25, pz);
   mesh(new THREE.BoxGeometry(.25, .25, .9), darkWoodM, px - sx * .1, 5.8, pz - .5);
   mesh(new THREE.CylinderGeometry(.2, .12, .5, 8), sm(0x3a2a20), px - sx * .1, 6.05, pz - .95);
   emitters.push({ x: px - sx * .1, y: 6.4, z: pz - .95, r: .25, rate: 30, kind: 'torch' });
@@ -426,7 +446,20 @@ function bakeStatic(root) {
   root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!groups.has(o.material)) groups.set(o.material, []); groups.get(o.material).push(g); });
   for (const [mat, gs] of groups) { const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = !mat.isMeshBasicMaterial; m.receiveShadow = true; scene.add(m); }
 }
+// torii gates, the great gate's crossbeams, stone lanterns and a shrine path lined with talismans
+function torii(x, z, sc, withBeams = true) {
+  const y = terrainH(x, z), hw = 4.2 * sc, hh = 7 * sc;
+  if (withBeams !== 'beams') for (const sx of [-1, 1]) { mesh(new THREE.CylinderGeometry(.34 * sc, .4 * sc, hh, 10), toriiM, x + sx * hw, y + hh / 2, z); mesh(new THREE.CylinderGeometry(.46 * sc, .46 * sc, .4 * sc, 10), blackM, x + sx * hw, y + .2 * sc, z); }
+  mesh(new THREE.BoxGeometry(hw * 2.7, .42 * sc, .8 * sc), toriiM, x, y + hh + .1 * sc, z); mesh(new THREE.BoxGeometry(hw * 2.9, .3 * sc, .95 * sc), blackM, x, y + hh + .45 * sc, z);
+  mesh(new THREE.BoxGeometry(hw * 2.3, .3 * sc, .5 * sc), toriiM, x, y + hh * .8, z); mesh(new THREE.BoxGeometry(.3 * sc, hh * .2, .3 * sc), toriiM, x, y + hh * .9, z);
+}
+{ const sc = 8.6 / 4.2; const y0 = 0; mesh(new THREE.BoxGeometry(22, .55, 1), toriiM, 0, 11.7, -2.4); mesh(new THREE.BoxGeometry(23.5, .4, 1.2), blackM, 0, 12.15, -2.4); mesh(new THREE.BoxGeometry(18.4, .4, .6), toriiM, 0, 10.2, -2.4); mesh(new THREE.BoxGeometry(.45, 1.3, .45), toriiM, 0, 10.95, -2.4); }
+for (const z of [-34, -68, -104]) torii(roadX(z), z, 1.15);
+function lantern(x, z) { const y = terrainH(x, z); mesh(new THREE.BoxGeometry(.9, .3, .9), stoneM, x, y + .15, z); mesh(new THREE.CylinderGeometry(.18, .22, 1.3, 8), stoneM, x, y + .95, z); mesh(new THREE.BoxGeometry(.75, .25, .75), stoneM, x, y + 1.65, z); mesh(new THREE.BoxGeometry(.5, .5, .5), winM, x, y + 2.0, z, BUILD, false); const r = new THREE.ConeGeometry(.75, .6, 4); r.rotateY(Math.PI / 4); mesh(r, stoneM, x, y + 2.55, z); }
+for (const z of [-14, -26, -48, -60, -84, -96]) for (const sx of [-1, 1]) lantern(roadX(z) + sx * 6.5, z);
 bakeStatic(staticG); BUILD = scene;
+// paper talismans hung from the gate's crossbeam, swaying
+for (let i = 0; i < 7; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.42, 1.05, 1, 4), new THREE.MeshStandardMaterial({ map: bannerT, side: THREE.DoubleSide, roughness: .9 })); t.position.set(-6 + i * 2, 9.5, -2.8); t.userData.base = t.geometry.attributes.position.array.slice(); scene.add(t); torchLights.push(t); }
 
 /* ---- trees, rocks, grass ---- */
 function scatter(n, ok) { const out = []; let tries = 0; while (out.length < n && tries++ < n * 30) { const x = rand(-170, 170), z = rand(-300, 20); if (ok(x, z)) out.push([x, z]); } return out; }
@@ -464,10 +497,11 @@ const clearOf = (x, z, m) => Math.abs(x - roadX(z)) > m && !(z > -14 && Math.abs
       c.rotation.y = rand(0, 3); c.renderOrder = -1 + layer * 0;
     }
   }
-  const hold = new THREE.Group(), hm = new THREE.MeshBasicMaterial({ color: 0x1f1520, fog: false }), hw = new THREE.MeshBasicMaterial({ color: 0xff5522, fog: false });
-  mesh(new THREE.BoxGeometry(50, 16, 10), hm, 0, 8, 0, hold, false);
-  for (const x of [-26, -10, 12, 27]) { const th = rand(22, 36); mesh(new THREE.CylinderGeometry(4, 5, th, 8), hm, x, th / 2, 0, hold, false); mesh(new THREE.ConeGeometry(5.5, 9, 8), hm, x, th + 4.5, 0, hold, false); mesh(new THREE.BoxGeometry(1.4, 2.2, 1), hw, x, th * .7, 5, hold, false); }
-  for (let i = 0; i < 6; i++) mesh(new THREE.BoxGeometry(1.2, 1.8, 1), hw, rand(-20, 20), rand(5, 12), 5.2, hold, false);
+  const hold = new THREE.Group(), hm = new THREE.MeshBasicMaterial({ color: 0x140a12, fog: false }), hw = new THREE.MeshBasicMaterial({ color: 0xff3a2a, fog: false });
+  let y = 0; for (let i = 0; i < 5; i++) { const bw = 22 - i * 3.6, bh = 7 - i * .6; mesh(new THREE.BoxGeometry(bw, bh, bw), hm, 0, y + bh / 2, 0, hold, false); mesh(new THREE.BoxGeometry(bw * .5, 1.2, .4), hw, 0, y + bh * .5, bw / 2 + .1, hold, false);
+    const rf = new THREE.ConeGeometry(1, 3.2, 4); rf.rotateY(Math.PI / 4); const r = mesh(rf, hm, 0, y + bh + 1.4, 0, hold, false); r.scale.set(bw * 1.25, 1, bw * 1.25); y += bh + 2.2; }
+  mesh(new THREE.CylinderGeometry(.25, .25, 12, 6), hm, 0, y + 5, 0, hold, false);
+  for (const sx of [-1, 1]) { mesh(new THREE.BoxGeometry(14, 1.6, 1.6), hm, sx * 26, 12, 6, hold, false); for (const px of [-4.5, 4.5]) mesh(new THREE.BoxGeometry(1.2, 12, 1.2), hm, sx * 26 + px, 6, 6, hold, false); }
   hold.position.set(8, terrainH(8, -330) - 4, -330); scene.add(hold);
 }
 
@@ -512,7 +546,7 @@ class PSys {
   }
 }
 const FX = new PSys(TOUCH ? 3000 : 6000, true), SMK = new PSys(TOUCH ? 900 : 1800, false);
-const C = { fire: [1, .55, .15], fire2: [1, .28, .05], ember: [1, .82, .35], shock: [.55, .82, 1], ice: [.7, .95, 1], heal: [.4, 1, .5], gold: [1, .85, .4], orb: [.5, 1, .35], arcane: [.8, .5, 1], wind: [.85, 1, .9], blood: [.5, .05, .05], purple: [.6, .25, .9] };
+const C = { fire: [1, .55, .15], fire2: [1, .28, .05], ember: [1, .82, .35], shock: [.55, .82, 1], ice: [.7, .95, 1], heal: [.4, 1, .5], gold: [1, .85, .4], orb: [.75, .3, 1], arcane: [.8, .5, 1], wind: [.85, 1, .9], blood: [.5, .05, .05], purple: [.6, .25, .9] };
 function burst(x, y, z, n, col, spd, life, size, o = {}) {
   const multi = Array.isArray(col[0]);
   for (let i = 0; i < n; i++) {
@@ -542,11 +576,11 @@ function scorch(x, z, r) {
 /* ================= WARD (shield) ================= */
 const wardMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-  uniforms: { uA: { value: 0 }, uT: { value: 0 }, uHit: { value: 0 }, uC: { value: new THREE.Color(0x5aa8ff) } },
+  uniforms: { uA: { value: 0 }, uT: { value: 0 }, uHit: { value: 0 }, uC: { value: new THREE.Color(0x8a7cff) } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader: `uniform float uA,uT,uHit;uniform vec3 uC;varying vec2 vUv;
-void main(){vec2 g=vec2(vUv.x*22.,vUv.y*9.);g.x+=mod(floor(g.y),2.)*.5;vec2 f=abs(fract(g)-.5);
-float line=smoothstep(.4,.5,max(f.x,f.y));
+void main(){vec2 p=vec2((vUv.x-.5)*2.2,(vUv.y-.45)*1.1);float d=length(p);
+float line=pow(.5+.5*sin(d*38.-uT*7.),6.)*.9+pow(.5+.5*sin(atan(p.y,p.x)*10.+d*6.-uT*2.),12.)*.25;
 float edge=smoothstep(.0,.12,vUv.x)*smoothstep(1.,.88,vUv.x)*smoothstep(0.,.12,vUv.y)*smoothstep(1.,.75,vUv.y);
 float scan=.5+.5*sin(vUv.y*36.-uT*5.);
 float a=(line*.38+.07+scan*.05)*edge*uA+uHit*.4*edge*uA;
@@ -574,126 +608,140 @@ function buildHumanoid(c) {
   P.M = (col, o) => { const m = sm(col, o); mats.push(m); return m; };
   return P;
 }
+function addEyes(parent, list, col) { const m = new THREE.MeshBasicMaterial({ color: col }); for (const [x, y, z, r] of list) part(SPH6, m, parent, x, y, z, r); }
+function addTeeth(parent, x0, x1, y, z, n, len, down, mat) { for (let i = 0; i < n; i++) { const t = part(CONE, mat, parent, x0 + (x1 - x0) * i / Math.max(1, n - 1), y, z, len * .3, len, len * .3); if (down) t.rotation.x = Math.PI; } }
+// Lesser Curse (grade 4): a hunched grey thing with one huge eye and a too-wide mouth
 function buildGoblin() {
-  const P = buildHumanoid({ skin: 0x6f9a3c, eye: 0xffe14a, tY: 1.05, tW: .42, tH: .5, tD: .36, hY: 1.72, hR: .38, sX: .44, sY: 1.32, aL: .7, aR: .1, fR: .13, hX: .18, hpY: .62, lL: .6, lR: .11, baseH: 1.95 });
-  for (const s of [-1, 1]) { const ear = part(CONE, P.skin, P.head, s * .42, .12, 0, .1, .55, .1); ear.rotation.z = -s * 1.25; }
-  const nose = part(CONE, P.skin, P.head, 0, -.02, .4, .07, .3, .07); nose.rotation.x = Math.PI / 2;
-  part(BOX, P.M(0x5a3a22), P.body, 0, .72, 0, .62, .34, .46);
-  part(BOX, P.M(0xb8b8c0, { metalness: .7, roughness: .35 }), P.holdR, 0, 0, .3, .06, .05, .6);
+  const P = buildHumanoid({ skin: 0x9a9384, eye: 0xffe14a, tY: 1.0, tW: .46, tH: .5, tD: .4, hY: 1.6, hZ: .15, hR: .44, sX: .44, sY: 1.28, aL: .95, aR: .09, fR: .12, hX: .18, hpY: .6, lL: .58, lR: .11, baseH: 1.95 });
+  part(SPH, new THREE.MeshBasicMaterial({ color: 0xf2eee0 }), P.head, 0, .12, .24, .27); part(SPH6, new THREE.MeshBasicMaterial({ color: 0x120808 }), P.head, 0, .12, .5, .11);
+  part(BOX, P.M(0x1a0610), P.head, 0, -.22, .34, .52, .12, .12);
+  const tooth = P.M(0xf0ead8); addTeeth(P.head, -.2, .2, -.17, .4, 5, .1, true, tooth); addTeeth(P.head, -.18, .18, -.27, .4, 4, .08, false, tooth);
+  const dark = P.M(0x2a2030); for (let i = 0; i < 3; i++) part(CONE, dark, P.body, 0, 1.0 + i * .18, -.36, .08, .35, .08).rotation.x = -.8;
+  for (const hold of [P.holdL, P.holdR]) for (let i = -1; i <= 1; i++) part(CONE, tooth, hold, i * .05, -.12, .06, .03, .22, .03).rotation.x = Math.PI;
   return P;
 }
+// Spitter Curse (grade 3): bruised purple, a bulb of a head full of eyes, a venom sac on its back
 function buildArcher() {
-  const P = buildHumanoid({ skin: 0x557a3a, eye: 0xff3a2a, tY: 1.3, tW: .5, tH: .6, tD: .4, hY: 2.1, hR: .36, sX: .55, sY: 1.68, aL: .85, aR: .12, fR: .14, hX: .22, hpY: .78, lL: .76, lR: .14, baseH: 2.3 });
-  const leather = P.M(0x5c3d22);
-  part(SPH, leather, P.body, 0, 1.38, 0, .55, .5, .45);
-  part(SPH, P.M(0x3a2a1c), P.head, 0, .16, -.06, .4, .3, .4);
-  part(CYL, leather, P.body, .2, 1.5, -.45, .16, .9, .16).rotation.z = .4;
-  const bowO = new THREE.Group(); P.holdL.add(bowO); bowO.rotation.y = Math.PI / 2;
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(.75, .04, 4, 14, Math.PI), P.M(0x4a2e18)); bow.rotation.z = Math.PI / 2; bowO.add(bow);
-  part(BOX, new THREE.MeshBasicMaterial({ color: 0xdddddd }), bowO, 0, 0, 0, .01, 1.5, .01);
-  P.keep.push([bowO, P.armL]);
+  const P = buildHumanoid({ skin: 0x6a4a7a, eye: 0xff3a3a, tY: 1.25, tW: .5, tH: .58, tD: .42, hY: 2.15, hR: .55, hSy: .9, sX: .55, sY: 1.62, aL: .8, aR: .11, fR: .13, hX: .22, hpY: .78, lL: .76, lR: .14, baseH: 2.4 });
+  addEyes(P.head, [[-.3, .28, .36, .08], [.32, .22, .38, .09], [0, .42, .3, .1], [-.15, -.02, .5, .06], [.2, .05, .48, .07]], 0xffd23a);
+  part(SPH, P.M(0x1a0610), P.head, 0, -.25, .42, .2, .16, .1); addTeeth(P.head, -.12, .12, -.16, .47, 4, .08, true, P.M(0xf0ead8));
+  part(SPH, P.M(0x8a5a9a), P.body, 0, 1.45, -.35, .42, .5, .35);
+  const pus = P.M(0x4a2a5a); for (let i = 0; i < 4; i++) part(SPH6, pus, P.body, (i - 1.5) * .2, 1.75 + (i % 2) * .15, .32, .07);
   return P;
 }
+// Hulking Curse (grade 2): pale and huge, its real mouth is in its belly; a bone for a club
 function buildOgre(o = {}) {
-  const P = buildHumanoid({ skin: o.skin || 0x8d9a62, eye: o.eye || 0xff4a2a, tY: 2.35, tW: 1.25, tH: 1.2, tD: 1.0, hY: 3.7, hZ: .35, hR: .6, sX: 1.3, sY: 3.15, aL: 1.95, aR: .32, fR: .44, hX: .62, hpY: 1.25, lL: 1.2, lR: .36, baseH: 4.5 });
-  part(SPH, P.M(o.belly || 0xa9a57a), P.body, 0, 2.0, .5, 1.0, .9, .7);
-  part(BOX, P.M(0x5b3b24), P.body, 0, 1.35, 0, 2.0, .7, 1.6);
-  const tuskM = P.M(0xf2ead0);
-  for (const s of [-1, 1]) part(CONE, tuskM, P.head, s * .22, -.28, .5, .07, .32, .07);
-  part(BOX, P.skin, P.head, 0, .27, .42, .95, .18, .3);
-  part(SPH, P.skin, P.head, 0, -.05, .6, .16);
+  const P = buildHumanoid({ skin: o.skin || 0xb3ab9c, eye: o.eye || 0xffd23a, tY: 2.35, tW: 1.25, tH: 1.2, tD: 1.0, hY: 3.7, hZ: .35, hR: .5, sX: 1.3, sY: 3.15, aL: 1.95, aR: .32, fR: .44, hX: .62, hpY: 1.25, lL: 1.2, lR: .36, baseH: 4.5 });
+  part(SPH, P.M(o.belly || 0xc9bfae), P.body, 0, 2.0, .5, 1.0, .9, .7);
+  part(SPH, P.M(0x1a0610), P.body, 0, 2.0, 1.12, .62, .32, .14);
+  const tooth = P.M(0xf2ead6); addTeeth(P.body, -.5, .5, 2.22, 1.14, 7, .22, true, tooth); addTeeth(P.body, -.45, .45, 1.78, 1.14, 6, .18, false, tooth);
+  part(BOX, P.M(o.cloth || 0x2a2030), P.body, 0, 1.35, 0, 2.0, .7, 1.6);
+  addEyes(P.head, [[0, .3, .4, .1], [-.28, .18, .36, .07], [.28, .2, .36, .08]], o.eye || 0xffd23a);
+  const spine = P.M(0x2a2030); for (const sx of [-1, 1]) part(CONE, spine, P.body, sx * .7, 3.4, -.4, .14, .7, .14).rotation.z = -sx * .5;
   if (!o.noClub) {
     const club = new THREE.Group(); P.holdR.add(club); club.rotation.x = Math.PI / 2;
-    const wood = P.M(0x6b4423);
-    part(new THREE.CylinderGeometry(.42, .13, 2.6, 7), wood, club, 0, 1.1, 0, 1);
-    const spikeM = P.M(0x9a9aa0, { metalness: .6 });
-    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; const s = part(CONE, spikeM, club, Math.cos(a) * .38, 1.9 + (i % 2) * .4, Math.sin(a) * .38, .08, .3, .08); s.rotation.z = -Math.cos(a) * 1.4; s.rotation.x = Math.sin(a) * 1.4; }
+    const bone = P.M(0xe6dcc6); part(CYL, bone, club, 0, 1.1, 0, .16, 2.4, .16); part(SPH, bone, club, .14, 2.35, 0, .28); part(SPH, bone, club, -.14, 2.35, 0, .28);
   }
   return P;
 }
+// Lanky Curse (grade 2): a long neck, a vertical mouth, a crown of eyes and dragging tendrils; it regrows unless burned
 function buildTroll() {
-  const P = buildHumanoid({ skin: 0x6d8794, eye: 0xfff06a, tY: 2.7, tW: .8, tH: 1.0, tD: .7, hY: 3.65, hZ: .6, hR: .48, hSy: 1.1, sX: .85, sY: 3.35, aL: 2.4, aR: .19, fR: .28, hX: .4, hpY: 1.6, lL: 1.55, lR: .22, baseH: 4.3 });
-  P.torso.rotation.x = .3;
-  const nose = part(CONE, P.skin, P.head, 0, -.08, .6, .13, .65, .13); nose.rotation.x = Math.PI / 2;
-  const moss = P.M(0x3e5a2a);
-  part(SPH, moss, P.head, 0, .35, -.1, .4, .25, .4); part(SPH, moss, P.body, .5, 3.3, -.2, .35); part(SPH, moss, P.body, -.55, 3.2, -.1, .3);
-  part(BOX, P.M(0x4a3b2a), P.body, 0, 1.75, 0, 1.2, .5, .9);
-  const claw = P.M(0xe0d8c0);
-  for (const hold of [P.holdL, P.holdR]) for (let i = -1; i <= 1; i++) part(CONE, claw, hold, i * .12, -.3, .12, .05, .3, .05).rotation.x = Math.PI;
+  const P = buildHumanoid({ skin: 0x7d8a76, eye: 0xfff06a, tY: 2.7, tW: .8, tH: 1.0, tD: .7, hY: 3.85, hZ: .75, hR: .46, hSy: 1.15, sX: .85, sY: 3.35, aL: 2.4, aR: .19, fR: .28, hX: .4, hpY: 1.6, lL: 1.55, lR: .22, baseH: 4.3 });
+  P.torso.rotation.x = .3; part(CYL, P.skin, P.body, 0, 3.4, .4, .16, .8, .16).rotation.x = .7;
+  part(BOX, P.M(0x1a0610), P.head, 0, -.12, .44, .08, .55, .08);
+  addEyes(P.head, [[-.2, .25, .38, .07], [.2, .28, .38, .07], [0, .42, .32, .06], [-.32, .05, .3, .05], [.32, .08, .3, .05], [0, .12, .45, .08]], 0xfff06a);
+  const ten = P.M(0x2a3a2a); for (let i = 0; i < 5; i++) part(CONE, ten, P.head, (i - 2) * .16, .3, -.35, .06, .8, .06).rotation.x = -2.2 + (i % 2) * .3;
+  const claw = P.M(0xe0d8c0); for (const hold of [P.holdL, P.holdR]) for (let i = -1; i <= 1; i++) part(CONE, claw, hold, i * .12, -.3, .12, .05, .35, .05).rotation.x = Math.PI;
   return P;
 }
+// Eye Curse (grade 1): a hooded thing whose whole head is one eye; it throws cursed orbs
 function buildShaman() {
-  const P = buildHumanoid({ skin: 0x7d8a5a, eye: 0x7dff6a, tY: 2.3, tW: .85, tH: .9, tD: .75, hY: 3.25, hZ: .2, hR: .5, sX: .95, sY: 2.85, aL: 1.35, aR: .2, fR: .26, hX: .35, hpY: 1.0, lL: .95, lR: .22, baseH: 3.7 });
-  part(CONE, P.M(0x4a2a6a), P.body, 0, 1.35, 0, 1.25, 2.7, 1.1);
-  part(BOX, P.M(0xe8e0c8), P.head, 0, 0, .44, .56, .62, .14);
-  for (const s of [-1, 1]) { part(SPH6, P.eyeM, P.head, s * .14, .08, .53, .07); const h = part(CONE, P.M(0xd8ccb0), P.head, s * .42, .35, 0, .1, .6, .1); h.rotation.z = -s * .6; }
+  const P = buildHumanoid({ skin: 0x5a4a6a, eye: 0xff2a6a, tY: 2.3, tW: .85, tH: .9, tD: .75, hY: 3.25, hZ: .2, hR: .6, sX: .95, sY: 2.85, aL: 1.35, aR: .2, fR: .26, hX: .35, hpY: 1.0, lL: .95, lR: .22, baseH: 3.7 });
+  part(CONE, P.M(0x161020), P.body, 0, 1.35, 0, 1.25, 2.7, 1.1);
+  part(SPH, new THREE.MeshBasicMaterial({ color: 0xf0ece0 }), P.head, 0, .05, .12, .58);
+  part(SPH6, new THREE.MeshBasicMaterial({ color: 0xc03aff }), P.head, 0, .05, .62, .27, .27, .1); part(SPH6, new THREE.MeshBasicMaterial({ color: 0x100008 }), P.head, 0, .05, .7, .12, .12, .06);
+  const ten = P.M(0x1a1024); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; part(CONE, ten, P.head, Math.cos(a) * .55, Math.sin(a) * .55, -.1, .07, .55, .07).rotation.z = a - Math.PI / 2; }
   const staff = new THREE.Group(); P.holdR.add(staff);
-  part(CYL, P.M(0x4a3020), staff, 0, .9, 0, .07, 3.6, .07);
-  const orbM = new THREE.MeshBasicMaterial({ color: 0x7dff6a });
-  P.orb = part(SPH, orbM, staff, 0, 2.85, 0, .3); P.orb.castShadow = false;
+  part(CYL, P.M(0xd8ccb4), staff, 0, .9, 0, .07, 3.6, .07);
+  P.orb = part(SPH, new THREE.MeshBasicMaterial({ color: 0xb04aff }), staff, 0, 2.85, 0, .3); P.orb.castShadow = false;
   P.keep.push([staff, P.armR]);
   return P;
 }
+// The Grudge King (special grade): black skin, a crown of horns, eyes all over its chest, a bone cleaver
 function buildWarlord() {
-  const P = buildOgre({ skin: 0x8a5446, eye: 0xff2a00, belly: 0x9c6a55, noClub: true });
-  const metal = P.M(0x5a5f66, { metalness: .65, roughness: .4 });
-  for (const s of [-1, 1]) part(SPH, metal, P.body, s * 1.3, 3.3, 0, .62, .45, .62);
-  part(BOX, metal, P.body, 0, 2.6, .55, 1.6, 1.0, .4);
-  part(SPH, metal, P.head, 0, .2, 0, .66, .5, .66);
-  for (const s of [-1, 1]) { const h = part(CONE, P.M(0xe8dcc0), P.head, s * .65, .55, 0, .14, .9, .14); h.rotation.z = -s * .9; }
-  const cape = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), P.M(0x6a1010, { side: THREE.DoubleSide }));
+  const P = buildOgre({ skin: 0x2a2232, eye: 0xff2a1a, belly: 0x3a2c40, cloth: 0x5a0a14, noClub: true });
+  const bone = P.M(0xd8ccb4);
+  for (const sx of [-1, 1]) part(SPH, bone, P.body, sx * 1.3, 3.3, 0, .62, .45, .62);
+  for (let i = 0; i < 5; i++) { const h = part(CONE, bone, P.head, (i - 2) * .22, .55 + (i === 2 ? .2 : 0), -.05, .1, i === 2 ? 1.1 : .8, .1); h.rotation.z = -(i - 2) * .35; }
+  addEyes(P.body, [[-.5, 2.75, .82, .1], [.5, 2.8, .82, .1], [0, 2.95, .85, .12], [-.8, 2.5, .6, .07], [.8, 2.5, .6, .07]], 0xff2a1a);
+  const cape = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), P.M(0x5a0a14, { side: THREE.DoubleSide }));
   cape.position.set(0, 2.2, -.95); cape.rotation.x = .12; P.body.add(cape);
   const axe = new THREE.Group(); P.holdR.add(axe); axe.rotation.x = Math.PI / 2;
-  part(CYL, P.M(0x3a2414), axe, 0, 1.2, 0, .12, 3.4, .12);
-  part(BOX, metal, axe, .55, 2.5, 0, 1.0, 1.3, .12);
+  part(CYL, P.M(0x1a1020), axe, 0, 1.2, 0, .12, 3.4, .12);
+  part(BOX, bone, axe, .6, 2.5, 0, 1.2, 1.5, .12);
   return P;
 }
 const ETYPES = {
-  goblin: { name: 'Goblin', hp: 34, speed: 5.0, dmg: 5, cd: 1.1, wind: .3, radius: .7, h: 1.95, score: 50, ult: 4, stride: .55, build: buildGoblin, pitch: 1.9 },
-  archer: { name: 'Orc Archer', hp: 50, speed: 3.8, dmg: 6, cd: 2.6, wind: .7, radius: .8, h: 2.3, score: 80, ult: 5, stride: .8, range: 42, ranged: 'arrow', build: buildArcher, pitch: 1.45 },
-  ogre: { name: 'Ogre', hp: 170, speed: 2.6, dmg: 16, cd: 2.6, wind: .8, radius: 1.55, h: 4.5, score: 150, ult: 9, stride: 1.5, knockRes: .5, build: buildOgre, pitch: 1 },
-  troll: { name: 'Troll', hp: 130, speed: 3.3, dmg: 11, cd: 1.7, wind: .5, radius: 1.1, h: 4.3, score: 140, ult: 8, stride: 1.6, regen: 9, fireMul: 1.3, build: buildTroll, pitch: 1.25 },
-  shaman: { name: 'Ogre Shaman', hp: 95, speed: 2.9, dmg: 12, cd: 3.6, wind: .9, radius: 1.1, h: 3.7, score: 160, ult: 9, stride: 1.0, range: 52, ranged: 'orb', build: buildShaman, pitch: 1.1 },
-  warlord: { name: 'Ogre Warlord', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord, pitch: .6 },
+  goblin: { name: 'Lesser Curse', hp: 34, speed: 5.0, dmg: 5, cd: 1.1, wind: .3, radius: .7, h: 1.95, score: 50, ult: 4, stride: .55, build: buildGoblin, pitch: 1.9 },
+  archer: { name: 'Spitter Curse', hp: 50, speed: 3.8, dmg: 6, cd: 2.6, wind: .7, radius: .8, h: 2.3, score: 80, ult: 5, stride: .8, range: 42, ranged: 'arrow', build: buildArcher, pitch: 1.45 },
+  ogre: { name: 'Hulking Curse', hp: 170, speed: 2.6, dmg: 16, cd: 2.6, wind: .8, radius: 1.55, h: 4.5, score: 150, ult: 9, stride: 1.5, knockRes: .5, build: buildOgre, pitch: 1 },
+  troll: { name: 'Lanky Curse', hp: 130, speed: 3.3, dmg: 11, cd: 1.7, wind: .5, radius: 1.1, h: 4.3, score: 140, ult: 8, stride: 1.6, regen: 9, fireMul: 1.3, build: buildTroll, pitch: 1.25 },
+  shaman: { name: 'Eye Curse', hp: 95, speed: 2.9, dmg: 12, cd: 3.6, wind: .9, radius: 1.1, h: 3.7, score: 160, ult: 9, stride: 1.0, range: 52, ranged: 'orb', build: buildShaman, pitch: 1.1 },
+  warlord: { name: 'The Grudge King', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord, pitch: .6 },
 };
 const TYPES = Object.keys(ETYPES);
-const iceMat = new THREE.MeshStandardMaterial({ color: 0xbff0ff, emissive: 0x2a6a90, roughness: .1, metalness: .1, transparent: true, opacity: .55, flatShading: true, depthWrite: false });
+const iceMat = new THREE.MeshStandardMaterial({ color: 0x3a6aff, emissive: 0x1a3aaa, roughness: .1, metalness: .1, transparent: true, opacity: .3, flatShading: true, depthWrite: false });
 
 /* ================= GAME STATE ================= */
 const SPELLS = {
-  bolt: { sign: 'POINT', name: 'Firebolt', emoji: '☝️', color: '#ff8a2a', cost: 7, charge: .18, cd: .38, key: '1', desc: 'Fast homing fire. Hold to keep shooting.' },
-  chain: { sign: 'PEACE', name: 'Chain Bolt', emoji: '✌️', color: '#8fd8ff', cost: 22, charge: .35, cd: 1.1, key: '2', desc: 'Lightning that leaps between foes.' },
-  ward: { sign: 'PALM', name: 'Aegis Ward', emoji: '🖐️', color: '#7fb8ff', cost: 14, charge: .12, cd: 0, key: '3', desc: 'Shield up while held. Blocks blows and arrows.' },
-  meteor: { sign: 'FIST', name: 'Meteor', emoji: '✊', color: '#ff4a1a', cost: 45, charge: .9, cd: 4, key: '4', desc: 'Hold, then a burning rock falls where you aim.' },
-  frost: { sign: 'HORNS', name: 'Frost Nova', emoji: '🤘', color: '#a8f0ff', cost: 28, charge: .45, cd: 5, key: '5', desc: 'Freezes everything in a circle solid.' },
-  gale: { sign: 'SHAKA', name: 'Gale', emoji: '🤙', color: '#d8f5d0', cost: 20, charge: .3, cd: 3.5, key: '6', desc: 'A blast of wind hurls foes back.' },
-  heal: { sign: 'THUMB', name: 'Mend', emoji: '👍', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '7', desc: 'Restore the gate\'s health.' },
+  bolt: { sign: 'SWORD', name: 'Dismantle', color: '#eef3ff', cost: 7, charge: .08, cd: .28, key: '1', desc: 'Two fingers together like a blade, then slash the air: an invisible cut flies at your target.' },
+  chain: { sign: 'PEACE', name: 'Cleave', color: '#ff5a6a', cost: 22, charge: .35, cd: 1.1, key: '2', desc: 'One brutal cut that adapts to its target: the tougher the foe, the deeper it bites.' },
+  meteor: { sign: 'FIST', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '3', desc: 'Draw a bow of flame and loose one arrow that bursts into a firestorm.' },
+  frost: { sign: 'HORNS', name: 'Blue', color: '#4aa8ff', cost: 28, charge: .45, cd: 5, key: '4', desc: 'A point of attraction that drags foes together and pins them there.' },
+  gale: { sign: 'SHAKA', name: 'Red', color: '#ff3a3a', cost: 20, charge: .3, cd: 3.5, key: '5', desc: 'Repulsion: a burst that hurls everything in front of you away.' },
+  heal: { sign: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', desc: 'Turn cursed energy back on itself to mend the gate.' },
 };
-const SIGN2SPELL = { POINT: 'bolt', PEACE: 'chain', PALM: 'ward', FIST: 'meteor', HORNS: 'frost', SHAKA: 'gale', THUMB: 'heal' };
-const SIGN_EMOJI = { POINT: '☝️', PEACE: '✌️', PALM: '🖐️', FIST: '✊', HORNS: '🤘', SHAKA: '🤙', THUMB: '👍', THREE: '3️⃣', NONE: '' };
-const DCOL = { fire: '#ffa040', shock: '#9fe0ff', ice: '#bff4ff', wind: '#e0ffe8', holy: '#ffe27a', arcane: '#d0a0ff' };
+const ULT = { name: 'Domain Expansion', color: '#ff2a4a', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' };
+const SIGN2SPELL = Object.fromEntries(Object.entries(SPELLS).map(([id, S]) => [S.sign, id]));
+const DCOL = { blue: '#8ac4ff', red: '#ff8080', slash: '#ffffff', cleave: '#ff8090', fire: '#ffa040', shock: '#9fe0ff', ice: '#bff4ff', wind: '#e0ffe8', holy: '#ffe27a', arcane: '#d0a0ff' };
 const stats = {};
-function resetStats() { Object.assign(stats, { boltDmg: 20, boltCount: 1, chainDmg: 38, chains: 3, meteorR: 8, meteorDmg: 130, frostR: 7, frostT: 3, galeK: 22, galeDmg: 10, galeSlow: false, healAmt: 35, healCd: 10, maxMana: 100, regen: 11, maxHp: 100, mirror: false, wardCost: 14, siphon: false, cdMul: 1, burnMul: 1, armor: 0, dmgMul: 1 }); }
+function resetStats() { Object.assign(stats, { boltDmg: 21, boltCount: 1, chainDmg: 42, chains: 0, meteorR: 8, meteorDmg: 130, frostR: 7, frostT: 3, galeK: 22, galeDmg: 10, galeSlow: false, healAmt: 35, healCd: 10, maxMana: 100, regen: 11, maxHp: 100, mirror: false, wardCost: 14, siphon: false, cdMul: 1, burnMul: 1, armor: 0, dmgMul: 1 }); }
 resetStats();
 const RUNES = [
-  { id: 'ember', e: '🔥', n: 'Ember Rune', d: 'Firebolt damage +30%', a: () => stats.boltDmg *= 1.3 },
-  { id: 'twin', e: '☄️', n: 'Twin Flame', d: 'Firebolt shoots one extra bolt', a: () => stats.boltCount++ },
-  { id: 'storm', e: '⛈️', n: 'Storm Rune', d: 'Chain Bolt leaps to 2 more foes', a: () => stats.chains += 2 },
-  { id: 'thunder', e: '⚡', n: 'Thunder Rune', d: 'Chain Bolt damage +35%', a: () => stats.chainDmg *= 1.35 },
-  { id: 'cata', e: '🌋', n: 'Cataclysm', d: 'Meteor radius +30% and damage +20%', a: () => { stats.meteorR *= 1.3; stats.meteorDmg *= 1.2; } },
-  { id: 'glacier', e: '🧊', n: 'Glacier Rune', d: 'Frost Nova lasts 1.5s longer, +20% radius', a: () => { stats.frostT += 1.5; stats.frostR *= 1.2; } },
-  { id: 'tempest', e: '🌪️', n: 'Tempest', d: 'Gale pushes 50% harder, triple damage, slows', a: () => { stats.galeK *= 1.5; stats.galeDmg *= 3; stats.galeSlow = true; } },
-  { id: 'well', e: '🔮', n: 'Deep Well', d: '+30 max mana for every wizard', a: () => { stats.maxMana += 30; for (const p of players) p.mana += 30; } },
-  { id: 'flow', e: '💧', n: 'Flowing Mana', d: 'Mana comes back 30% faster', a: () => stats.regen *= 1.3 },
-  { id: 'mirror', e: '🪞', n: 'Mirror Ward', d: 'Aegis Ward throws arrows and orbs back, costs 25% less', once: true, a: () => { stats.mirror = true; stats.wardCost *= .75; } },
-  { id: 'vital', e: '❤️', n: 'Vitality', d: '+25 max health and fully heal the gate', a: () => { stats.maxHp += 25; game.hp = stats.maxHp; } },
-  { id: 'siphon', e: '🩸', n: 'Soul Siphon', d: 'Each kill restores 3 health and 5 mana', once: true, a: () => stats.siphon = true },
-  { id: 'quick', e: '⏳', n: 'Quickening', d: 'All cooldowns 15% shorter', a: () => stats.cdMul *= .85 },
-  { id: 'kindle', e: '🕯️', n: 'Kindling', d: 'Burning deals double damage', a: () => stats.burnMul *= 2 },
-  { id: 'gate', e: '🛡️', n: 'Iron Gate', d: 'Take 20% less damage', a: () => stats.armor = 1 - (1 - stats.armor) * .8 },
-  { id: 'mend', e: '🌿', n: 'Greater Mend', d: 'Mend heals 60% more and recharges twice as fast', a: () => { stats.healAmt *= 1.6; stats.healCd /= 2; } },
+  { id: 'ember', e: 'slash', c: '#eef3ff', n: 'Sharpened Edge', d: 'Dismantle cuts 30% deeper', a: () => stats.boltDmg *= 1.3 },
+  { id: 'twin', e: 'cross', c: '#eef3ff', n: 'Twin Cuts', d: 'Dismantle throws one extra slash', a: () => stats.boltCount++ },
+  { id: 'storm', e: 'slash', c: '#ff5a6a', n: 'Wide Cleave', d: 'Cleave also cuts 2 foes standing nearby', a: () => stats.chains += 2 },
+  { id: 'thunder', e: 'cross', c: '#ff5a6a', n: 'Deep Cleave', d: 'Cleave damage +35%', a: () => stats.chainDmg *= 1.35 },
+  { id: 'cata', e: 'arrow', c: '#ff7a1a', n: 'Great Flame', d: 'Open bursts 30% wider and 20% hotter', a: () => { stats.meteorR *= 1.3; stats.meteorDmg *= 1.2; } },
+  { id: 'glacier', e: 'swirl', c: '#4aa8ff', n: 'Heavy Blue', d: 'Blue holds foes 1.5s longer and pulls 20% wider', a: () => { stats.frostT += 1.5; stats.frostR *= 1.2; } },
+  { id: 'tempest', e: 'burst', c: '#ff3a3a', n: 'Crimson Burst', d: 'Red pushes 50% harder, hits 3x as hard, and slows', a: () => { stats.galeK *= 1.5; stats.galeDmg *= 3; stats.galeSlow = true; } },
+  { id: 'well', e: 'drop', c: '#7f6bff', n: 'Deep Reserves', d: '+30 max cursed energy for every sorcerer', a: () => { stats.maxMana += 30; for (const p of players) p.mana += 30; } },
+  { id: 'flow', e: 'drop', c: '#4ad8ff', n: 'Steady Flow', d: 'Cursed energy comes back 30% faster', a: () => stats.regen *= 1.3 },
+  { id: 'vital', e: 'heart', c: '#ff5a6a', n: 'Vitality', d: '+25 max health and fully mend the gate', a: () => { stats.maxHp += 25; game.hp = stats.maxHp; } },
+  { id: 'siphon', e: 'eye', c: '#c06aff', n: 'Soul Siphon', d: 'Each kill restores 3 health and 5 cursed energy', once: true, a: () => stats.siphon = true },
+  { id: 'quick', e: 'hourglass', c: '#ffd36a', n: 'Quickened Seals', d: 'All cooldowns 15% shorter', a: () => stats.cdMul *= .85 },
+  { id: 'kindle', e: 'flame', c: '#ff7a1a', n: 'Lingering Flame', d: 'Burning from Open deals double damage', a: () => stats.burnMul *= 2 },
+  { id: 'gate', e: 'shield', c: '#9ab0c8', n: 'Iron Gate', d: 'Take 20% less damage', a: () => stats.armor = 1 - (1 - stats.armor) * .8 },
+  { id: 'mend', e: 'leaf', c: '#7dff8a', n: 'Perfect Reversal', d: 'Reverse Technique heals 60% more and recharges twice as fast', a: () => { stats.healAmt *= 1.6; stats.healCd /= 2; } },
 ];
-const FLAVOR = ['Goblins scurry ahead of the ogres', 'War drums echo down the valley', 'The horde smells your fear', 'Torches flicker at the gate', 'Something big is coming', 'The ground shakes with every step'];
+const STORY = [
+  'Long ago the people of the valley learned to bury what they feared. Every scream, every grudge, every nightmare was poured into a black stone beneath the mountain fortress of Dreadmaw: the Grudgestone.',
+  'For three hundred years it held. Then, on the night of the red moon, it cracked. All that buried fear came pouring out as cursed spirits: hulking things with mouths in their bellies, crawling things with too many eyes. And they marched.',
+  'Steel barely scratches a curse. Only cursed energy, the same force that made them, can cut them down, and only a sorcerer can shape it, by weaving it through the seals of the hands.',
+  'You are Aren, last apprentice of the sorcerer Maren. She taught you seven seals and one forbidden one. Then she walked up the valley road to stop the horde alone, and did not come back.',
+  'Now the horde comes down that same road, led by the special-grade curse that broke the stone: the Grudge King. The villagers of Emberfall are barricaded behind you. Only the gate stands between them and the dark. Raise your hands, sorcerer.',
+];
+const BEATS = {
+  1: ['CHAPTER I — THE GATE', 'The horde reaches Emberfall. Hold the line.'],
+  3: ['THE EYES OPEN', 'They can smell Maren\'s cursed energy on you.'],
+  5: ['THE GRUDGE KING', 'A special-grade curse, wearing Maren\'s torn cloak like a trophy.'],
+  6: ['CHAPTER II — THE LONG NIGHT', 'The red moon rises. The curses grow bolder.'],
+  8: ['A VOICE IN THE DARK', 'Somewhere up the road, someone is still casting seals…'],
+  10: ['THE GRUDGE KING RETURNS', 'Wreathed in the Grudgestone\'s shadow, and angrier.'],
+  11: ['CHAPTER III — TOWARD DREADMAW', 'Every wave you break weakens the stone.'],
+  15: ['THE GRUDGE AWAKENS', 'The stone throws everything it has at you.'],
+};
+const FLAVOR = ['Lesser curses scurry ahead of the horde', 'War drums echo down the valley', 'The horde smells your fear', 'Torches flicker at the gate', 'Something big is coming', 'The ground shakes with every step'];
 const game = { state: 'title', stateT: 0, wave: 0, hp: 100, ult: 0, score: 0, kills: 0, combo: 0, comboT: 0, queue: [], spawnT: 0, phase: '', phaseT: 0, boss: null, bossFrac: -1, god: false, wardOn: false, wardOwners: new Set(), wardA: 0, wardHit: 0, ultHold: 0, shake: 0, hurt: 0, flashW: 0, flashG: 0, timeScale: 1, left: 0, best: +(localStorage.getItem('runehand_best') || 0), paused: false };
 const players = [{ mana: 100, cds: {}, noMana: 0 }, { mana: 100, cds: {}, noMana: 0 }];
 const PCOL = ['#ffcf5a', '#5ad8ff'];
@@ -704,11 +752,93 @@ const enemies = [], enemyById = new Map(), projs = [], eprojs = [], bolts = [], 
 let EID = 1, PID = 1, upOpts = [];
 const later = (t, f) => timers.push({ t, f });
 
+/* ================= HAND-DRAWN ART (replaces every emoji) ================= */
+// Ink sketches drawn once into small canvases: wobbly doubled outlines, paper fill, a watercolour splash behind.
+const ART = {}, INK = '#2b1a12', PAPER = '#f4e6c8';
+let AR = () => 0;
+const artRng = seed => { let v = seed; return () => ((v = v * 16807 % 2147483647) / 2147483647) * 2 - 1; };
+function rpath(g, pts, closed, w, color = INK) {
+  g.strokeStyle = color; g.lineCap = g.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) { g.lineWidth = w * (pass ? .55 : 1); g.beginPath(); pts.forEach(([x, y], i) => { const jx = x + AR() * w * .45, jy = y + AR() * w * .45; i ? g.lineTo(jx, jy) : g.moveTo(jx, jy); }); if (closed) g.closePath(); g.stroke(); }
+}
+function smoothPts(P, it = 2) { for (let n = 0; n < it; n++) { const Q = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; Q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } P = Q; } return P; }
+function capsulePts(x0, y0, x1, y1, r) { const a = Math.atan2(y1 - y0, x1 - x0), P = []; for (let i = 0; i <= 8; i++) { const t = a - Math.PI / 2 + i / 8 * Math.PI; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); } for (let i = 0; i <= 8; i++) { const t = a + Math.PI / 2 + i / 8 * Math.PI; P.push([x0 + Math.cos(t) * r, y0 + Math.sin(t) * r]); } return P; }
+function inkShape(g, P, fill, w = 2.6) { g.fillStyle = fill; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); rpath(g, P, true, w); }
+function splash(g, cx, cy, r, col) { g.save(); g.globalAlpha = .3; g.fillStyle = col; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(cx + AR() * r * .3, cy + AR() * r * .3, r * (.6 + Math.abs(AR()) * .4), 0, 7); g.fill(); } g.restore(); }
+const POSES = { SWORD: [1, 1, 0, 0, 'in', 'sword'], POINT: [1, 0, 0, 0, 'in'], PEACE: [1, 1, 0, 0, 'in'], THREE: [1, 1, 1, 0, 'in'], PALM: [1, 1, 1, 1, 'out'], FIST: [0, 0, 0, 0, 'in'], HORNS: [1, 0, 0, 1, 'in'], SHAKA: [0, 0, 0, 1, 'out'], THUMB: [0, 0, 0, 0, 'up'] };
+function drawHandPic(g, pose, ox, oy, sc) {
+  g.save(); g.translate(ox, oy); g.scale(sc, sc);
+  const F = pose[5] === 'sword' ? [[52, 44, 0, 8], [61, 47, 0, 8.5], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : [[47, 42, -6, 8.5], [59, 47, -1, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]], ext = pose.slice(0, 4), th = pose[4];
+  // a wizard's sleeve with a gold cuff
+  inkShape(g, [[34, 104], [92, 104], [104, 128], [22, 128]], '#1c2030', 2.4); rpath(g, [[38, 98], [88, 98]], false, 3, '#141018'); rpath(g, [[38, 92], [88, 92]], false, 2.4, '#141018');
+  F.forEach(([x, L, tl, r], i) => { if (ext[i]) { inkShape(g, capsulePts(x, 72, x + tl, 72 - L, r), PAPER); rpath(g, [[x + tl * .55 - r * .5, 72 - L * .5], [x + tl * .55 + r * .4, 72 - L * .52]], false, 1.2); } });
+  if (th === 'out') inkShape(g, capsulePts(46, 96, 24, 72, 8.5), PAPER);
+  inkShape(g, smoothPts([[38, 66], [90, 63], [94, 92], [86, 106], [42, 106], [37, 96]]), PAPER, 2.8);
+  F.forEach(([x, , , r], i) => { if (!ext[i]) { inkShape(g, capsulePts(x, 76, x + 1, 64, r), PAPER, 2.3); rpath(g, [[x - r * .6, 75], [x + r * .6, 75]], false, 1.4); } });
+  if (th === 'in') inkShape(g, capsulePts(42, 100, 66, 84, 8), PAPER);
+  if (th === 'up') inkShape(g, capsulePts(44, 86, 42, 36, 8.5), PAPER);
+  rpath(g, [[50, 92], [64, 96], [80, 92]], false, 1.3);
+  for (let k = 0; k < 4; k++) rpath(g, [[76 + k * 4.5, 103], [82 + k * 4.5, 95]], false, 1.1);
+  g.restore();
+}
+const DOODLES = {
+  slash(g, c) { for (let i = 0; i < 3; i++) { const o = (i - 1) * 17, P = []; for (let k = 0; k <= 10; k++) { const t = k / 10; P.push([34 + o + t * 58, 96 - t * 66 - Math.sin(t * Math.PI) * 10]); } rpath(g, P, false, 8, c); rpath(g, P, false, 2); } },
+  cross(g, c) { for (const [a, b] of [[[30, 32], [98, 96]], [[98, 32], [30, 96]]]) { rpath(g, [a, b], false, 10, c); rpath(g, [a, b], false, 2.2); } },
+  flame(g, c) { inkShape(g, smoothPts([[64, 14], [82, 44], [96, 70], [88, 100], [64, 114], [40, 100], [32, 72], [46, 50], [56, 64], [58, 38]]), c); inkShape(g, smoothPts([[64, 54], [76, 78], [72, 100], [56, 100], [52, 80]]), '#ffe08a', 1.8); },
+  arrow(g, c) { inkShape(g, smoothPts([[96, 20], [112, 30], [104, 52], [86, 48], [78, 34]]), c, 2); rpath(g, [[26, 102], [96, 32]], false, 4); inkShape(g, [[104, 24], [84, 34], [94, 44]], '#3a2a1a', 2); for (const d of [0, 9]) rpath(g, [[26 + d, 102 - d], [16 + d, 100 - d], [22 + d, 92 - d]], false, 2); },
+  swirl(g, c) { const P = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 5, r = 4 + i * .6; P.push([64 + Math.cos(t) * r, 64 + Math.sin(t) * r]); } rpath(g, P, false, 7, c); rpath(g, P, false, 2); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 6, 0, 7); g.fill(); },
+  burst(g, c) { const P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 22 : 48; P.push([64 + Math.cos(a) * r, 64 + Math.sin(a) * r]); } inkShape(g, P, c); g.fillStyle = '#ffd0c0'; g.beginPath(); g.arc(64, 64, 13, 0, 7); g.fill(); },
+  drop(g, c) { inkShape(g, smoothPts([[64, 14], [86, 58], [92, 84], [64, 112], [36, 84], [42, 58]]), c); rpath(g, [[50, 76], [52, 90], [60, 98]], false, 3, '#ffffff'); },
+  heart(g, c) { const P = []; for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2; P.push([64 + 2.6 * 16 * Math.sin(t) ** 3, 62 - 2.6 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } inkShape(g, P, c); },
+  hourglass(g, c) { inkShape(g, [[38, 22], [90, 22], [66, 64], [90, 106], [38, 106], [62, 64]], PAPER); inkShape(g, [[50, 96], [78, 96], [64, 74]], c, 1.6); inkShape(g, [[46, 30], [82, 30], [64, 52]], c, 1.6); rpath(g, [[30, 20], [98, 20]], false, 5); rpath(g, [[30, 108], [98, 108]], false, 5); },
+  shield(g, c) { inkShape(g, smoothPts([[64, 14], [100, 26], [98, 66], [64, 114], [30, 66], [28, 26]], 1), c); rpath(g, [[64, 26], [64, 100]], false, 3); rpath(g, [[38, 54], [90, 54]], false, 3); },
+  eye(g, c) { const P = []; for (let i = 0; i <= 20; i++) { const t = i / 20; P.push([18 + t * 92, 64 - Math.sin(t * Math.PI) * 30]); } for (let i = 20; i >= 0; i--) { const t = i / 20; P.push([18 + t * 92, 64 + Math.sin(t * Math.PI) * 30]); } inkShape(g, P, PAPER); g.fillStyle = c; g.beginPath(); g.arc(64, 64, 20, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); },
+  leaf(g, c) { inkShape(g, smoothPts([[24, 104], [34, 52], [70, 22], [108, 18], [100, 60], [66, 96]]), c); rpath(g, [[24, 104], [56, 70], [96, 26]], false, 2.4); },
+  phone(g) { inkShape(g, smoothPts([[34, 40], [94, 40], [94, 88], [34, 88]], 1), PAPER); rpath(g, [[24, 100], [20, 64], [30, 30]], false, 3); inkShape(g, [[22, 22], [38, 30], [24, 40]], INK, 1); },
+  stone(g, c) { inkShape(g, smoothPts([[30, 90], [36, 46], [64, 24], [94, 40], [100, 86], [64, 104]], 1), '#2a2238'); rpath(g, [[60, 30], [68, 56], [58, 74], [70, 98]], false, 3, c); },
+  moon(g, c) { const P = []; for (let i = 0; i <= 24; i++) { const t = -Math.PI / 2 + i / 24 * Math.PI * 2; P.push([64 + Math.cos(t) * 42, 64 + Math.sin(t) * 42]); } inkShape(g, P, c); g.fillStyle = 'rgba(80,0,0,.35)'; g.beginPath(); g.arc(54, 56, 10, 0, 7); g.arc(76, 78, 7, 0, 7); g.fill(); },
+  gate(g, c) { inkShape(g, [[24, 108], [24, 40], [40, 28], [40, 108]], '#8a5a30'); inkShape(g, [[88, 108], [88, 28], [104, 40], [104, 108]], '#8a5a30'); for (let i = 0; i < 3; i++) rpath(g, [[40, 72 + i * 12], [88, 72 + i * 12]], false, 5, '#6a4020'); g.fillStyle = c; g.beginPath(); g.arc(32, 22, 7, 0, 7); g.arc(96, 22, 7, 0, 7); g.fill(); },
+};
+function makeArt(key, col) {
+  const id = key + '|' + col; if (ART[id]) return ART[id];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); let sd = 7; for (const ch of id) sd = (sd * 31 + ch.charCodeAt(0)) % 2147483646 + 1; AR = artRng(sd);
+  if (POSES[key] || key === 'PALM2') splash(g, 64, 70, 48, col || '#c9a46a');
+  else { g.fillStyle = PAPER; g.globalAlpha = .92; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.globalAlpha = 1; rpath(g, smoothPts(Array.from({ length: 12 }, (_, i) => [64 + Math.cos(i / 12 * 6.283) * 58, 64 + Math.sin(i / 12 * 6.283) * 58])), true, 2.4); }
+  if (POSES[key]) drawHandPic(g, POSES[key], 0, 0, 1);
+  else if (key === 'PALM2') { drawHandPic(g, POSES.PALM, -6, 40, .68); g.save(); g.translate(128, 0); g.scale(-1, 1); drawHandPic(g, POSES.PALM, -6, 40, .68); g.restore(); }
+  else if (DOODLES[key]) { g.save(); g.translate(64, 64); g.scale(.8, .8); g.translate(-64, -64); DOODLES[key](g, col); g.restore(); }
+  return ART[id] = { c, url: c.toDataURL() };
+}
+const pic = (key, col, cls = 'pic') => `<img class="${cls}" src="${makeArt(key, col).url}" alt="">`;
+const signPic = (sign, cls) => { const sp = SIGN2SPELL[sign]; return pic(sign, sp ? SPELLS[sp].color : '#c9a46a', cls); };
+
 /* ================= VISUAL EVENTS (shared by host + guest) ================= */
 const FXF = {
   sfx: (n, a) => sfx(n, a),
   banner: (t, s, d) => banner(t, s, d),
   dn: (x, y, z, v, c, big) => dnums.push({ x, y, z, t: 0, txt: String(v), c, big }),
+  slashHit(x, y, z, big) {
+    cuts.push({ x, y, z, t: 0, big, a: rand(0, 3.14), life: big ? .4 : .22 });
+    burst(x, y, z, big ? 30 : 12, [[1, 1, 1], [1, .35, .4]], big ? 12 : 7, .35, big ? .7 : .45, { g: 3 });
+    if (big) { flashLight(x, y, z, 0xff5a6a, 250, .15); game.shake = Math.max(game.shake, .3); }
+    sfx(big ? 'cleave' : 'cut');
+  },
+  cleave(fl) { for (let i = 0; i < fl.length; i += 3) FXF.slashHit(fl[i], fl[i + 1], fl[i + 2], 1); },
+  blue(x, z, r, dur) {
+    const y = terrainH(x, z) + 2.2, orb = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0x3a8cff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const core = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0xffffff })); core.scale.setScalar(.45); orb.add(core); orb.position.set(x, y, z);
+    addTemp(orb, dur, (o, k) => { const p = 1 + .15 * Math.sin(k * 60); o.scale.setScalar((k < .1 ? k / .1 : k > .9 ? (1 - k) / .1 : 1) * 1.3 * p);
+      for (let i = 0; i < 4; i++) { const a = rand(0, 6.283), d = r * rand(.6, 1.1); FX.emit(x + Math.cos(a) * d, y + rand(-1.5, 1.5), z + Math.sin(a) * d, -Math.cos(a) * d * 2.4, rand(-.5, .5), -Math.sin(a) * d * 2.4, .42, .45, .05, .35, .65, 1, .9); } });
+    const ring = ringMesh(0x4aa8ff); ring.position.set(x, terrainH(x, z) + .15, z); addTemp(ring, .6, (o, k) => { o.scale.setScalar(r * (1.2 - k)); o.material.opacity = .8 * (1 - k); });
+    flashLight(x, y, z, 0x4a8cff, 700, .5); sfx('blue');
+  },
+  red(x) {
+    const ring = ringMesh(0xff3a3a); ring.position.set(x, .3, -5); addTemp(ring, .55, (o, k) => { o.scale.set(4 + k * 26, 1, 2 + k * 14); o.material.opacity = .9 * (1 - k); });
+    for (let i = 0; i < 170; i++) FX.emit(x + rand(-4, 4), rand(1, 4), rand(-4, -2), rand(-8, 8), rand(-1, 3), -rand(30, 65), rand(.4, .8), rand(.4, .8), .1, 1, rand(.1, .3), .15, .9, 0, .9);
+    burst(x, 2.5, -3.5, 40, [[1, .2, .2], [1, .6, .5]], 14, .4, 1.2); flashLight(x, 3, -4, 0xff3030, 900, .35);
+    game.shake = Math.max(game.shake, .45); sfx('red');
+  },
+  domain() { game.domainT = 3; game.flashW = .5; game.shake = Math.max(game.shake, .5); sfx('domain'); },
   boltHit(x, y, z, k) {
     const col = k === 'shock' ? C.shock : k === 'orb' ? C.orb : k === 'arcane' ? C.arcane : [C.fire, C.fire2, C.ember];
     burst(x, y, z, 24, col, 9, .5, .9, { g: 4 }); smoke(x, y, z, 3, 1, 1.2, .15, .4);
@@ -717,6 +847,7 @@ const FXF = {
   meteorHit(x, z, r) {
     const y = terrainH(x, z);
     burst(x, y + .5, z, 150, [C.fire, C.fire2, C.ember], 24 * r / 8, 1, 2.3, { up: 1.5, g: 7 });
+    for (let i = 0; i < 120; i++) { const a = rand(0, 6.283), d = rand(0, r * .45); FX.emit(x + Math.cos(a) * d, y + rand(0, 2), z + Math.sin(a) * d, rand(-1, 1), rand(14, 32), rand(-1, 1), rand(.5, 1.1), rand(1.8, 3.2), .4, ...pick([C.fire, C.fire2, C.ember]), 1, 4, .6); }
     burst(x, y + .3, z, 40, [[.45, .32, .2]], 18, 1.2, .5, { up: 2, g: 20, drag: .5, a: .8 });
     smoke(x, y + 1, z, 30, 3.5, 3.2, .1, r * .5);
     flashLight(x, y + 4, z, 0xff7a2a, 1500, .55); scorch(x, z, r * .85);
@@ -733,8 +864,8 @@ const FXF = {
     for (let i = 0; i < 70; i++) { const a = rand(0, 6.283); FX.emit(x + Math.cos(a) * .5, y + .4, z + Math.sin(a) * .5, Math.cos(a) * r * 2.2, rand(.5, 3), Math.sin(a) * r * 2.2, .6, .8, .2, ...C.ice, 1, 0, 2.5); }
     flashLight(x, y + 2, z, 0x9fe8ff, 500, .35); sfx('ice');
   },
-  shatter(x, y, z) { burst(x, y, z, 40, C.ice, 12, .7, .6, { g: 14 }); sfx('ice'); },
-  thaw(x, y, z) { burst(x, y, z, 14, C.ice, 5, .5, .4, { g: 8 }); },
+  shatter(x, y, z) { burst(x, y, z, 40, [[.35, .65, 1], [1, 1, 1]], 12, .7, .6, { g: 14 }); sfx('cleave'); },
+  thaw(x, y, z) { burst(x, y, z, 14, [[.35, .65, 1]], 5, .5, .4, { g: 8 }); },
   gale(x) {
     for (let i = 0; i < 160; i++) FX.emit(x + rand(-12, 12), rand(.3, 5), rand(-5, -2), rand(-2, 2), rand(-.5, 1), -rand(35, 60), rand(.5, .9), rand(.3, .6), .1, ...C.wind, .55, 0, .8);
     smoke(x, 1, -6, 10, 2, 1.5, .55, 8); game.shake = Math.max(game.shake, .25); sfx('wind');
@@ -766,13 +897,14 @@ const FXF = {
   },
   hurt(d) { game.hurt = Math.min(1, game.hurt + d / 22); game.shake = Math.max(game.shake, .35 + d / 40); sfx('hurt'); },
   kill(x, y, z, boss, pitch, pts) {
-    burst(x, y, z, boss ? 120 : 18, boss ? [C.fire, C.gold, C.ember] : [C.blood, [.3, .3, .25]], boss ? 18 : 6, boss ? 1.2 : .6, boss ? 1.6 : .5, { g: 10 });
-    if (boss) { flashLight(x, y + 3, z, 0xffb060, 1500, .8); sfx('boom'); }
+    burst(x, y, z, boss ? 120 : 22, [[.6, .2, .85], [.35, .1, .5], [1, .3, .4]], boss ? 18 : 7, boss ? 1.2 : .6, boss ? 1.4 : .5, { g: -2, up: 1.5 });
+    smoke(x, y, z, boss ? 40 : 12, boss ? 3 : 1.5, 1.8, .05, boss ? 2 : .7);
+    if (boss) { flashLight(x, y + 3, z, 0xb04aff, 1500, .8); sfx('boom'); }
     sfx('die', pitch);
     dnums.push({ x, y: y + 1.5, z, t: 0, txt: '+' + pts, c: '#ffd36a', big: boss ? 1 : 0, score: 1 });
   },
   summon(x, z) { const y = terrainH(x, z); for (let i = 0; i < 30; i++) SMK.emit(x + rand(-4, 4), y + rand(0, 2), z - rand(1, 6), rand(-1, 1), rand(1, 3), rand(-1, 1), 2, 2, 5, .25, .1, .35, .8, -.2, .5); },
-  nomana(o) { if (o === ME) { floatMsg('Not enough mana', '#8ab8ff'); sfx('fizz'); } },
+  nomana(o) { if (o === ME) { floatMsg('Not enough cursed energy', '#b8a0ff'); sfx('fizz'); } },
   gameover() { showOver(); },
 };
 function fxe(n, ...a) { FXF[n](...a); if (NET.role === 'host' && NET.open) NET.ev.push([n, ...a]); }
@@ -824,7 +956,7 @@ function spawnEnemy(type, x, z) {
   const e = makeEnemyVisual(type, x, z, sc); e.id = EID++;
   const hpMul = (1 + .12 * (game.wave - 1)) * (coop() ? 1.45 : 1);
   Object.assign(e, { hp: T.hp * hpMul, maxHp: T.hp * hpMul, speed: T.speed * rand(.9, 1.1), off: rand(-10, 10), laneX: rand(-7, 7), atkT: rand(0, T.cd * .7), wind: 0, frozenT: 0, burnT: 0, burnAcc: 0, slowT: 0, stunT: 0, kx: 0, kz: 0, summonT: 9, stopZ: T.range ? -T.range + rand(-6, 6) : -4.6 - e.r * .55 });
-  if (T.boss) { game.boss = e; fxe('banner', 'THE OGRE WARLORD', 'Slay him to break the horde', 3); fxe('sfx', 'roar'); }
+  if (T.boss) { game.boss = e; fxe('banner', 'THE GRUDGE KING', 'A special-grade curse. Exorcise it to break the horde', 3.2); fxe('sfx', 'roar'); }
   enemies.push(e); enemyById.set(e.id, e); return e;
 }
 function removeEnemy(e) {
@@ -869,7 +1001,7 @@ function simEnemy(e, dt) {
   if (T.boss) {
     e.summonT -= dt;
     if (e.summonT <= 0) { e.summonT = 13; fxe('sfx', 'roar'); fxe('summon', r2(e.x), r2(e.z)); for (let i = 0; i < 2 + Math.min(3, game.wave / 5 | 0); i++) spawnEnemy('goblin', e.x + rand(-5, 5), e.z - rand(2, 6)); }
-    if (!e.enraged && e.hp < e.maxHp * .5) { e.enraged = true; fxe('banner', 'ENRAGED!', 'The Warlord roars with fury', 2); fxe('sfx', 'roar'); }
+    if (!e.enraged && e.hp < e.maxHp * .5) { e.enraged = true; fxe('banner', 'ENRAGED!', 'The Grudge King howls with fury', 2); fxe('sfx', 'roar'); }
   }
 }
 function separate() {
@@ -888,7 +1020,8 @@ function animEnemy(e, dt, guest) {
   if (e.dead) {
     e.deadT += dt; const k = Math.min(1, e.deadT * 1.8);
     P.root.rotation.x = -k * k * 1.45; const sink = e.deadT > 1.5 ? (e.deadT - 1.5) * 1.3 : 0;
-    P.root.position.set(e.x, e.gy - sink, e.z); setEm(e, 0, 0, 0); removeIce(e);
+    P.root.position.set(e.x, e.gy - sink, e.z); setEm(e, .1, 0, .15); removeIce(e);
+    if (e.deadT < 2.4 && Math.random() < dt * 30) SMK.emit(e.x + rand(-e.r, e.r) * .6, e.gy + rand(0, e.h * .6), e.z + rand(-.5, .5), rand(-.3, .3), rand(1, 2.5), rand(-.3, .3), 1.6, e.h * .25, e.h * .5, .06, .03, .08, .7, -.4, .4);
     if (e.deadT > 3.3) removeEnemy(e); return;
   }
   P.root.position.set(e.x, e.gy + e.hop, e.z); P.root.rotation.y = e.face;
@@ -925,7 +1058,7 @@ function kill(e) {
   game.score += pts; game.ult = Math.min(100, game.ult + e.T.ult);
   if (stats.siphon) { game.hp = Math.min(stats.maxHp, game.hp + 3); for (const p of players) p.mana = Math.min(stats.maxMana, p.mana + 5); }
   fxe('kill', r2(e.x), r2(e.gy + e.h * .5), r2(e.z), e.T.boss ? 1 : 0, e.T.pitch, pts);
-  if (e.T.boss) { game.boss = null; fxe('banner', 'WARLORD SLAIN!', 'The horde wavers…', 3); game.shake = 1.2; }
+  if (e.T.boss) { game.boss = null; fxe('banner', 'CURSE EXORCISED!', 'The Grudge King comes apart in black smoke…', 3); game.shake = 1.2; }
 }
 function damage(e, amt, kind, o = {}) {
   if (e.dead || e.gone) return 0; const T = e.T; let m = stats.dmgMul;
@@ -942,6 +1075,7 @@ function aoe(p, r, dmg, kind, o = {}) {
     if (o.knock) { const kr = 1 - (e.T.knockRes || 0), nx = d > .01 ? dx / d : 0, nz = d > .01 ? dz / d : -1; e.kx += nx * o.knock * kr * f; e.kz += nz * o.knock * kr * f; e.vy += o.knock * .45 * kr * f; e.hop = Math.max(e.hop, .01); e.wind = 0; e.wk = 0; }
     if (o.burn) e.burnT = Math.max(e.burnT, o.burn);
     if (o.freeze) { e.frozenT = Math.max(e.frozenT, e.T.boss ? 1.2 : o.freeze); e.wind = 0; e.wk = 0; }
+    if (o.pull && d > .5) { e.x -= dx / d * Math.min(d - .5, o.pull * .25); e.z = Math.min(e.z - dz / d * Math.min(d - .5, o.pull * .25), -4.4 - e.r * .5); }
     damage(e, dmg * f, kind, o);
   }
 }
@@ -964,22 +1098,27 @@ function wardBlock(d, x, y, z) {
 }
 
 /* ================= PROJECTILES ================= */
-const boltMat = new THREE.MeshBasicMaterial({ color: 0xffc36a }), meteorMat = new THREE.MeshStandardMaterial({ color: 0x3a2418, emissive: 0xff4a10, emissiveIntensity: 1.2, flatShading: true }),
-  arrowMat = new THREE.MeshBasicMaterial({ color: 0x3a2a1a }), orbMat = new THREE.MeshBasicMaterial({ color: 0x8aff6a }), reflMat = new THREE.MeshBasicMaterial({ color: 0xc8a0ff });
+const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: .85 }), boltFire = new THREE.MeshBasicMaterial({ color: 0xffd27a }), SLASHG = new THREE.TorusGeometry(.75, .045, 3, 14, Math.PI * .9), meteorMat = new THREE.MeshStandardMaterial({ color: 0x3a2418, emissive: 0xff4a10, emissiveIntensity: 1.2, flatShading: true }),
+  arrowMat = new THREE.MeshBasicMaterial({ color: 0x2a0a30 }), orbMat = new THREE.MeshBasicMaterial({ color: 0xb04aff }), reflMat = new THREE.MeshBasicMaterial({ color: 0xc8a0ff });
 const ARROWG = new THREE.CylinderGeometry(.04, .04, 1.3, 5);
 const KINDS = ['bolt', 'meteor', 'arrow', 'orb'];
 function projMesh(kind) {
   let m;
-  if (kind === 'bolt') { m = new THREE.Mesh(ICO, boltMat); m.scale.setScalar(.32); }
-  else if (kind === 'meteor') { m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 0), meteorMat); }
+  if (kind === 'bolt') { m = new THREE.Mesh(SLASHG, boltMat); }
+  else if (kind === 'meteor') { m = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 3.2, 6), meteorMat); m.add(sh); const hd = new THREE.Mesh(new THREE.ConeGeometry(.35, .9, 6), boltFire); hd.position.y = 2; m.add(hd); }
   else if (kind === 'arrow') { m = new THREE.Mesh(ARROWG, arrowMat); }
   else { m = new THREE.Mesh(SPH6, orbMat); m.scale.setScalar(.45); }
   scene.add(m); return m;
 }
 function projVisual(kind, mesh, pos, vel, dt, refl) {
   mesh.position.copy(pos);
-  if (kind === 'bolt') { for (let i = 0; i < 3; i++) FX.emit(pos.x + rand(-.1, .1), pos.y + rand(-.1, .1), pos.z + rand(-.1, .1), rand(-1, 1), rand(-1, 1), rand(-1, 1), rand(.2, .35), rand(.5, .8), .1, ...pick([C.fire, C.ember, C.fire2])); }
-  else if (kind === 'meteor') { mesh.rotation.x += dt * 4; mesh.rotation.z += dt * 3; for (let i = 0; i < 6; i++) FX.emit(pos.x + rand(-1, 1), pos.y + rand(-1, 1), pos.z + rand(-1, 1), rand(-2, 2), rand(0, 3), rand(-2, 2), rand(.3, .6), rand(1.6, 2.6), .3, ...pick([C.fire, C.fire2, C.ember])); smoke(pos.x, pos.y, pos.z, 1, 2, 1.5, .15, .6); }
+  if (kind === 'bolt') { // a spinning crescent blade, edge-on to its flight
+    if (vel.lengthSq() > .01) { mesh.lookAt(_v.copy(pos).add(vel)); mesh.rotateZ(time * 25); }
+    FX.emit(pos.x, pos.y, pos.z, 0, 0, 0, .14, .5, .05, .9, .95, 1, .55);
+  } else if (kind === 'meteor') {
+    if (vel.lengthSq() > .01) mesh.quaternion.setFromUnitVectors(UP, _v.copy(vel).normalize());
+    for (let i = 0; i < 7; i++) FX.emit(pos.x + rand(-.4, .4), pos.y + rand(-.4, .4), pos.z + rand(-.4, .4), rand(-1.5, 1.5), rand(0, 2.5), rand(-1.5, 1.5), rand(.25, .5), rand(.9, 1.7), .2, ...pick([C.fire, C.fire2, C.ember]));
+  }
   else if (kind === 'arrow') { if (vel.lengthSq() > .01) mesh.quaternion.setFromUnitVectors(UP, _v.copy(vel).normalize()); }
   else { mesh.material = refl ? reflMat : orbMat; mesh.scale.setScalar(.45 + .08 * Math.sin(time * 20)); for (let i = 0; i < 2; i++) FX.emit(pos.x, pos.y, pos.z, rand(-1, 1), rand(-1, 1), rand(-1, 1), .4, .7, .1, ...(refl ? C.arcane : C.orb), .9); }
 }
@@ -998,17 +1137,18 @@ function simProj(q, dt) {
     for (const e of enemies) {
       if (e.dead || e.gone) continue; const dx = e.x - q.pos.x, dz = e.z - q.pos.z;
       if (dx * dx + dz * dz < (e.r + .35) ** 2 && q.pos.y > e.gy - .3 && q.pos.y < e.gy + e.h + .3) {
-        q.dead = true; damage(e, q.dmg, 'fire'); e.burnT = Math.max(e.burnT, 2.5);
-        for (const o of enemies) if (o !== e && !o.dead && !o.gone && Math.hypot(o.x - e.x, o.z - e.z) < 2.5 + o.r) damage(o, q.dmg * .35, 'fire');
-        fxe('boltHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), 'fire'); return;
+        q.dead = true; damage(e, q.dmg, 'slash');
+        for (const o of enemies) if (o !== e && !o.dead && !o.gone && Math.hypot(o.x - e.x, o.z - e.z) < 2 + o.r) damage(o, q.dmg * .3, 'slash');
+        fxe('slashHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), 0); return;
       }
     }
     if (q.pos.y < terrainH(q.pos.x, q.pos.z) + .1 || (!q.lock && q.pos.distanceTo(q.ground) < 1.2) || q.life <= 0) {
-      q.dead = true; for (const o of enemies) if (!o.dead && !o.gone && Math.hypot(o.x - q.pos.x, o.z - q.pos.z) < 2.2 + o.r) damage(o, q.dmg * .5, 'fire');
-      fxe('boltHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), 'fire');
+      q.dead = true; for (const o of enemies) if (!o.dead && !o.gone && Math.hypot(o.x - q.pos.x, o.z - q.pos.z) < 2 + o.r) damage(o, q.dmg * .5, 'slash');
+      fxe('slashHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), 0);
     }
-  } else if (q.type === 'meteor') {
-    q.t += dt; const k = Math.min(1, q.t / q.dur); q.pos.lerpVectors(q.from, q.to, k);
+  } else if (q.type === 'meteor') { // Open: the flame arrow flies in a shallow arc
+    q.t += dt; const k = Math.min(1, q.t / q.dur), arc = q.arc || 0; q.pos.lerpVectors(q.from, q.to, k); q.pos.y += 4 * arc * k * (1 - k);
+    q.vel.copy(q.to).sub(q.from).divideScalar(q.dur); q.vel.y += 4 * arc * (1 - 2 * k) / q.dur;
     if (k >= 1) { q.dead = true; aoe(q.to, stats.meteorR, stats.meteorDmg, 'fire', { knock: 14, burn: 3, big: true }); fxe('meteorHit', r2(q.to.x), r2(q.to.z), r2(stats.meteorR)); }
   }
 }
@@ -1056,39 +1196,40 @@ function castSpell(sp, h) {
   pl.mana -= S.cost; pl.cds[sp] = (sp === 'heal' ? stats.healCd : S.cd) * stats.cdMul; h.castFlash = .3;
   const pt = a.lock && !a.lock.kind ? new V3(a.lock.x, terrainH(a.lock.x, a.lock.z), a.lock.z) : a.ground;
   switch (sp) {
-    case 'bolt': { const n = stats.boltCount; for (let i = 0; i < n; i++) spawnBolt(h.owner, a.origin, a.lock, a.ground, (i - (n - 1) / 2) * .09); fxe('sfx', 'fire'); break; }
+    case 'bolt': { const n = stats.boltCount; for (let i = 0; i < n; i++) spawnBolt(h.owner, a.origin, a.lock, a.ground, (i - (n - 1) / 2) * .09); fxe('sfx', 'shing'); break; }
     case 'chain': castChain(a); break;
-    case 'meteor': { const from = pt.clone().add(new V3(-28, 75, -35)), dur = .85; projs.push({ id: PID++, type: 'meteor', owner: h.owner, mesh: projMesh('meteor'), from, to: pt.clone(), pos: from.clone(), vel: pt.clone().sub(from).divideScalar(dur), t: 0, dur }); fxe('marker', r2(pt.x), r2(pt.z), r2(stats.meteorR), dur); fxe('sfx', 'whoosh'); break; }
-    case 'frost': aoe(pt, stats.frostR, 15, 'ice', { freeze: stats.frostT }); fxe('frost', r2(pt.x), r2(pt.z), r2(stats.frostR)); break;
+    case 'meteor': { const from = a.origin.clone(), dist = from.distanceTo(pt), dur = clamp(dist / 80, .25, 1.1); projs.push({ id: PID++, type: 'meteor', owner: h.owner, mesh: projMesh('meteor'), from, to: pt.clone(), pos: from.clone(), vel: pt.clone().sub(from).divideScalar(dur), t: 0, dur, arc: dist * .06 }); fxe('marker', r2(pt.x), r2(pt.z), r2(stats.meteorR), dur); fxe('sfx', 'whoosh'); break; }
+    case 'frost': aoe(pt, stats.frostR, 18, 'blue', { freeze: stats.frostT, pull: 16 }); fxe('blue', r2(pt.x), r2(pt.z), r2(stats.frostR), r2(Math.min(2.5, stats.frostT))); break;
     case 'gale': castGale(pt.x); break;
     case 'heal': game.hp = Math.min(stats.maxHp, game.hp + stats.healAmt); fxe('heal'); break;
   }
   return true;
 }
 const flat = pts => pts.flatMap(p => [r2(p.x), r2(p.y), r2(p.z)]);
-function castChain(a) {
-  let first = a.lock; const pts = [a.origin];
-  if (first && first.kind) { first.dead = true; pts.push(first.pos.clone()); fxe('chain', flat(pts)); game.score += 25; return; }
+function castChain(a) { // Cleave: adapts to its target, so tougher foes take a bigger cut
+  let first = a.lock;
+  if (first && first.kind) { first.dead = true; fxe('cleave', flat([first.pos])); game.score += 25; return; }
   if (!first) first = nearestEnemy(a.ground.x, a.ground.z, 12);
-  if (!first) { pts.push(a.ground.clone().setY(a.ground.y + .2)); fxe('chain', flat(pts)); return; }
-  const hit = new Set([first]); let cur = first, dmg = stats.chainDmg;
-  pts.push(chest(first)); damage(first, dmg, 'shock'); first.stunT = Math.max(first.stunT, .35);
-  for (let i = 0; i < stats.chains; i++) { const nx = nearestEnemy(cur.x, cur.z, 17, hit); if (!nx) break; hit.add(nx); dmg *= .82; pts.push(chest(nx)); damage(nx, dmg, 'shock'); nx.stunT = Math.max(nx.stunT, .25); cur = nx; }
-  fxe('chain', flat(pts));
+  if (!first) { fxe('cleave', flat([a.ground.clone().setY(a.ground.y + 1)])); return; }
+  const hit = [first]; for (let i = 0; i < stats.chains; i++) { const nx = nearestEnemy(first.x, first.z, 9, new Set(hit)); if (!nx) break; hit.push(nx); }
+  const pts = hit.map(chest);
+  hit.forEach((e, i) => { const dmg = (stats.chainDmg + e.maxHp * (e.T.boss ? .05 : .16)) * (i ? .7 : 1); damage(e, dmg, 'cleave', { big: i === 0 }); e.stunT = Math.max(e.stunT, .35); });
+  fxe('cleave', flat(pts));
 }
 function castGale(x) {
   for (const e of enemies) {
     if (e.dead || e.gone || Math.abs(e.x - x) > 12 + e.r || e.z < -65) continue;
     const kr = 1 - (e.T.knockRes || 0), f = 1 - clamp((-e.z - 4) / 70, 0, 1) * .5;
     e.kz -= stats.galeK * kr * f; e.vy += 6 * kr; e.hop = Math.max(e.hop, .01); e.wind = 0; e.wk = 0; e.atkT = 0;
-    if (stats.galeSlow) e.slowT = 3; damage(e, stats.galeDmg, 'wind');
+    if (stats.galeSlow) e.slowT = 3; damage(e, stats.galeDmg, 'red');
   }
   for (const p of eprojs) if (!p.reflected && Math.abs(p.pos.x - x) < 14) p.dead = true;
-  fxe('gale', r2(x));
+  fxe('red', r2(x));
 }
-function castSunfall() {
-  game.ult = 0; game.ultHold = 0; fxe('sunfall');
-  alive().sort((a, b) => b.z - a.z).forEach((e, i) => later(.25 + i * .07, () => { if (e.dead || e.gone) return; fxe('sunbeam', r2(e.x), r2(e.z)); damage(e, e.T.boss ? e.maxHp * .2 : 320, 'holy', { big: true }); }));
+function castSunfall() { // Domain Expansion: for three seconds every foe in sight is cut, again and again
+  game.ult = 0; game.ultHold = 0; fxe('domain'); fxe('banner', 'DOMAIN EXPANSION', 'Nothing inside escapes the cuts', 2.4);
+  const list = alive();
+  for (let w = 0; w < 6; w++) list.forEach((e, i) => later(.35 + w * .42 + (i % 7) * .03, () => { if (e.dead || e.gone) return; fxe('slashHit', r2(e.x + rand(-.4, .4)), r2(e.gy + e.h * rand(.3, .9)), r2(e.z), w === 5 ? 1 : 0); damage(e, e.T.boss ? e.maxHp * .035 : 58, 'slash', { big: w === 5 }); }));
   for (const p of eprojs) p.dead = true;
 }
 
@@ -1110,7 +1251,9 @@ function classify(wl, lm, prev) {
   let minY = 9; for (let k = 5; k <= 20; k++) minY = Math.min(minY, lm[k].y);
   const thumbUp = lm[4].y < minY - palm * .3 && lm[4].y < lm[3].y && lm[3].y < lm[2].y;
   const code = (ext[0] ? 8 : 0) | (ext[1] ? 4 : 0) | (ext[2] ? 2 : 0) | (ext[3] ? 1 : 0);
-  const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: 'PEACE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
+  // index + middle held together like a blade = SWORD (Dismantle); spread into a V = PEACE (Cleave)
+  const sword = code === 12 && d3(wl[8], wl[12]) < d3(wl[5], wl[9]) * 1.6;
+  const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: sword ? 'SWORD' : 'PEACE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
   return { sign: map[code] || 'NONE', ext };
 }
 const AIM_M = .13, AIM_MV = .12;
@@ -1124,6 +1267,7 @@ async function initCamera() {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
     video.srcObject = camStream; await video.play();
   } catch (e) { camState = 'denied'; updCamStat(); return; }
+  if (video.requestVideoFrameCallback && !rvfcOn) { rvfcOn = true; const cb = () => { submitFrame(); video.requestVideoFrameCallback(cb); }; video.requestVideoFrameCallback(cb); }
   camState = 'loading'; updCamStat(); $('pipWrap').classList.remove('hidden');
   if (handsModel || tw) return;
   if (!HASH.includes('noworker')) { startWorker(); return; }
@@ -1156,7 +1300,7 @@ function startWorker() {
     const m = e.data;
     if (m.t === 'ready') { twReady = true; trackDelegate = m.delegate + ' worker'; }
     else if (m.t === 'fail') { tw.terminate(); tw = null; initMainTracker(); }
-    else if (m.t === 'res') { twBusy = false; trackMs = trackMs * .8 + m.ms * .2; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl }); }
+    else if (m.t === 'res') { twBusy = false; trackMs = trackMs * .8 + m.ms * .2; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl }); submitFrame(); }
   };
   tw.onerror = () => { if (!twReady) { tw.terminate(); tw = null; initMainTracker(); } };
   tw.postMessage({ t: 'init', tv: TV, model: MODEL });
@@ -1172,13 +1316,16 @@ async function initMainTracker() {
 }
 const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 let lastVidT = -1, lastDetect = 0;
+function submitFrame() {
+  if (!tw || !twReady || twBusy || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
+  lastVidT = video.currentTime; twBusy = true;
+  // the model only looks at ~224px anyway, so send a 320px frame: less to copy and upload
+  createImageBitmap(video, { resizeWidth: 320, resizeHeight: Math.round(320 * video.videoHeight / video.videoWidth), resizeQuality: 'low' })
+    .then(bmp => tw.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp])).catch(() => { twBusy = false; });
+}
+let rvfcOn = false;
 function trackStep() {
-  if (tw) {
-    if (!twReady || twBusy || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
-    lastVidT = video.currentTime; twBusy = true;
-    createImageBitmap(video).then(bmp => tw.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp])).catch(() => { twBusy = false; });
-    return;
-  }
+  if (tw) { submitFrame(); return; }
   if (!handsModel || !camOn || !camStream || video.readyState < 2 || !video.videoWidth) return;
   const n = performance.now(); if (video.currentTime === lastVidT || n - lastDetect < 14) return; // only new camera frames, max ~70/s
   lastVidT = video.currentTime; lastDetect = n;
@@ -1195,7 +1342,7 @@ function onResults(r) {
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .3 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
-  dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.fx.reset(); h.fy.reset(); h.hist.length = 0; h.ext = null; feed(h, d, now); });
+  dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
   camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .35) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
   drawPip(dets);
 }
@@ -1205,10 +1352,18 @@ function feed(h, d, now) {
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
   const cnt = {}; let best = h.sign, bc = 0; for (const s of h.hist) { cnt[s] = (cnt[s] || 0) + 1; if (cnt[s] > bc) { bc = cnt[s]; best = s; } }
   if (bc >= 2 || h.hist.length === 1) h.sign = best;
-  // filtered position plus a little look-ahead along the hand's motion, to hide camera + model delay
-  h.tx = clamp(h.fx.f(mapU(d.cx), now) + clamp(h.fx.dx * .045, -.06, .06), 0, 1);
-  h.ty = clamp(h.fy.f(mapV(d.cy), now) + clamp(h.fy.dx * .045, -.06, .06), 0, 1);
-  if (h.fresh) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; }
+  // Every joint gets its own One Euro filter: it barely smooths fast motion (so it keeps up) and steadies the hand at rest.
+  // The filtered joints + their speeds are then pushed forward to "now" every screen frame in tickHand.
+  if (!h.lf) h.lf = Array.from({ length: 21 }, () => [new OneEuro(1.6, 14, 4), new OneEuro(1.6, 14, 4)]);
+  h.lmF = d.lm.map((p, i) => [h.lf[i][0].f(p.x, now), h.lf[i][1].f(p.y, now)]);
+  h.lmV = h.lf.map(q => [q[0].dx, q[1].dx]); h.tRes = now; h.fresh = false;
+}
+const PRED_LEAD = .05, PRED_MAX = .1, PALM5 = [0, 5, 9, 13, 17];
+function assembleHand(h) { // predicted joint positions for this exact screen frame
+  const pt = clamp(performance.now() / 1000 - h.tRes + PRED_LEAD, 0, PRED_MAX), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
+  for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + clamp(h.lmV[i][0] * pt, -.06, .06); D[i][1] = h.lmF[i][1] + clamp(h.lmV[i][1] * pt, -.06, .06); }
+  let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } h.dcx = cx / 5; h.dcy = cy / 5;
+  h.tx = h.ax = mapU(h.dcx); h.ty = h.ay = mapV(h.dcy);
 }
 function drawPip(dets) {
   const w = pipC.width, h = pipC.height; pip.save(); pip.translate(w, 0); pip.scale(-1, 1); pip.globalAlpha = .85; pip.drawImage(video, 0, 0, w, h); pip.restore();
@@ -1216,40 +1371,43 @@ function drawPip(dets) {
   for (const hd of camHands) {
     if (!hd.active || !hd.lm) continue; const sp = SIGN2SPELL[hd.cur], col = sp ? SPELLS[sp].color : '#ffffff';
     drawHandShape(pip, hd.lm.map(p => [(1 - p.x) * w, p.y * h]), col, .8);
-    labels.push((SIGN_EMOJI[hd.cur] || '✋') + ' ' + (sp ? SPELLS[sp].name : hd.cur === 'THREE' ? 'Three' : '—'));
+    labels.push(sp ? SPELLS[sp].name : hd.cur === 'THREE' ? 'Three' : hd.cur === 'NONE' ? 'Hand' : '—');
   }
   $('pipL').textContent = labels.length ? labels.join('  ') : 'Show your hand';
 }
 function updCamStat() {
-  const s = { off: TOUCH ? 'Hand camera is off — use the rune buttons. Turn it on to cast with real hand signs.' : 'Hand camera is off — mouse + keys 1–7 to play.', starting: 'Asking for your camera…', denied: 'Camera blocked or missing — you can still play with ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys 1–7.'), nomodel: 'Hand-tracking model failed to load (offline?). Use ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys.'), loading: 'Loading the hand-tracking model…', live: '✋ Hand camera ready — show your hand to the camera!' }[camState];
+  const s = { off: TOUCH ? 'Hand camera is off — use the rune buttons. Turn it on to cast with real hand signs.' : 'Hand camera is off — mouse + keys 1–7 to play.', starting: 'Asking for your camera…', denied: 'Camera blocked or missing — you can still play with ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys 1–7.'), nomodel: 'Hand-tracking model failed to load (offline?). Use ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys.'), loading: 'Loading the hand-tracking model…', live: 'Hand camera ready — show your hand to the camera!' }[camState];
   $('camStat').textContent = s; $('camBtn').textContent = 'HAND CAMERA: ' + (camOn ? 'ON' : 'OFF');
 }
 function tickHand(h, dt) {
   if (h.castFlash > 0) h.castFlash -= dt;
   if (!h.active) { h.cur = 'NONE'; h.holdT = 0; h.charge = 0; return; }
-  const k = 1 - Math.exp(-dt * 40); h.ax += (h.tx - h.ax) * k; h.ay += (h.ty - h.ay) * k;
+  if (h.kind === 'cam' && h.lmF) assembleHand(h);
+  else { const k = 1 - Math.exp(-dt * 30); h.ax += (h.tx - h.ax) * k; h.ay += (h.ty - h.ay) * k; }
+  if (h.pax !== undefined && dt > 0) { const vx = (h.ax - h.pax) / dt * (W / H), vy = (h.ay - h.pay) / dt, k = 1 - Math.exp(-dt * 18); h.spd = (h.spd || 0) + (Math.hypot(vx, vy) - (h.spd || 0)) * k; if (Math.hypot(vx, vy) > .3) h.sang = Math.atan2(vy, vx); }
+  h.pax = h.ax; h.pay = h.ay; if (h.swipeT > 0) h.swipeT -= dt;
   let s = h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
 }
 /* ---- mouse / keys / touch (the "virtual hand") ---- */
-const KEYSIGN = { '1': 'POINT', '2': 'PEACE', '3': 'PALM', '4': 'FIST', '5': 'HORNS', '6': 'SHAKA', '7': 'THUMB' };
+const KEYSIGN = Object.fromEntries(Object.values(SPELLS).map(S => [S.key, S.sign])), ULT_KEY = '7';
 let keysDown = [], mouseSign = null, touchSign = null, forcedSign = null, ultKey = false, ultTouch = false, lastMouse = -9, lastAimTouch = -9;
 addEventListener('keydown', e => {
   const k = e.code && e.code.startsWith('Digit') ? e.code.slice(5) : e.key;
   if (KEYSIGN[k] && !keysDown.includes(k)) keysDown.push(k);
-  if (k === '8') ultKey = true;
+  if (k === ULT_KEY) ultKey = true;
   if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && game.state === 'play' && NET.role === 'solo') { game.paused = !game.paused; $('pauseM').classList.toggle('hidden', !game.paused); }
   if (game.state === 'upgrade' && ['1', '2', '3'].includes(k) && !e.repeat) choose(+k - 1);
   initAudio();
 });
-addEventListener('keyup', e => { const k = e.code && e.code.startsWith('Digit') ? e.code.slice(5) : e.key; keysDown = keysDown.filter(x => x !== k); if (k === '8') ultKey = false; });
+addEventListener('keyup', e => { const k = e.code && e.code.startsWith('Digit') ? e.code.slice(5) : e.key; keysDown = keysDown.filter(x => x !== k); if (k === ULT_KEY) ultKey = false; });
 addEventListener('blur', () => { keysDown = []; mouseSign = null; touchSign = null; ultKey = ultTouch = false; });
 const gl = $('gl');
 gl.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; } else { vhand.tx = e.clientX / W; vhand.ty = clamp((e.clientY - 70) / H, 0, 1); lastAimTouch = performance.now() / 1000; } });
 gl.addEventListener('pointerdown', e => {
   initAudio();
-  if (e.pointerType === 'mouse') { mouseSign = e.button === 2 ? 'PALM' : e.button === 0 ? 'POINT' : null; vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; }
+  if (e.pointerType === 'mouse') { mouseSign = e.button === 2 ? 'FIST' : e.button === 0 ? 'SWORD' : null; vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; }
   else { vhand.tx = e.clientX / W; vhand.ty = clamp((e.clientY - 70) / H, 0, 1); lastAimTouch = performance.now() / 1000; }
 });
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouseSign = null; });
@@ -1268,13 +1426,16 @@ function tickVirtual(dt) {
   if (vhand.active) { const s = vhand.sign; if (s !== vhand.cur) { vhand.cur = s; vhand.holdT = 0; vhand.latched = false; } else vhand.holdT += dt; } else { vhand.cur = 'NONE'; vhand.holdT = 0; }
   if (vhand.castFlash > 0) vhand.castFlash -= dt;
 }
+const AUTO_AIM = new Set(['bolt', 'meteor', 'chain']);
 function updLock(h) {
   if (!h.active) { h.lock = null; return; }
   const px = h.ax * W, py = h.ay * H, R = Math.max(70, Math.min(W, H) * .11); let best = null, bd = 1e9;
   for (const e of enemies) { if (e.dead || e.gone || !e.on) continue; const d = Math.hypot(e.sx - px, e.sy - py) - e.sr * .6, lim = h.lock === e ? R * 1.5 : R; if (d < lim && d < bd) { bd = d; best = e; } }
   for (const p of eprojs) { if (p.kind !== 'orb' || p.reflected || p.dead || !p.on) continue; const d = Math.hypot(p.sx - px, p.sy - py); if (d < R * .8 && d - 30 < bd) { bd = d - 30; best = p; } }
+  if (!best && AUTO_AIM.has(SIGN2SPELL[h.cur])) for (const e of enemies) { if (e.dead || e.gone || !e.on) continue; const d = Math.hypot(e.sx - px, e.sy - py) - (h.lock === e ? 200 : 0); if (d < bd) { bd = d; best = e; } }
   h.lock = best;
 }
+const SWIPE = 1.5; // screen-heights per second
 function processCasting(dt) {
   const owners = new Set(), casters = [...localHands(), ...(NET.role === 'host' ? remoteHands : [])]; let palms = 0;
   for (const h of casters) {
@@ -1283,6 +1444,14 @@ function processCasting(dt) {
     const sp = SIGN2SPELL[h.cur]; h.charge = 0; if (!sp) continue;
     const S = SPELLS[sp], pl = players[h.owner];
     if (sp === 'ward') { if (h.holdT >= S.charge && pl.mana > 1) owners.add(h.owner); continue; }
+    if (sp === 'bolt' && h.kind !== 'virt') { // Dismantle with a real hand: blade fingers, then a quick swipe releases one cut
+      h.charge = clamp((h.spd || 0) / SWIPE, 0, 1);
+      if (h.holdT >= S.charge && (h.spd || 0) > SWIPE && !h.swiped && pl.cds.bolt <= 0) {
+        if (pl.mana >= S.cost) { castSpell(sp, h); h.swiped = true; h.swipeT = .3; } else if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('nomana', h.owner); }
+      }
+      if ((h.spd || 0) < SWIPE * .45) h.swiped = false;
+      continue;
+    }
     if (h.latched) continue;
     h.charge = clamp(h.holdT / S.charge, 0, 1);
     if (h.holdT >= S.charge && pl.cds[sp] <= 0) {
@@ -1325,7 +1494,8 @@ function startWave(n) {
   game.wave = n; game.queue = buildWave(n); game.phase = 'intro'; game.phaseT = 0; game.spawnT = .5;
   if (n > 1) game.hp = Math.min(stats.maxHp, game.hp + 12);
   const boss = n % 5 === 0;
-  fxe('banner', boss ? `WAVE ${n} — THE WARLORD` : `WAVE ${n}`, boss ? 'The ground trembles…' : pick(FLAVOR), 2.6); fxe('sfx', 'horn');
+  const beat = BEATS[n];
+  fxe('banner', beat ? beat[0] : boss ? `WAVE ${n} — THE GRUDGE KING` : `WAVE ${n}`, beat ? `Wave ${n} · ${beat[1]}` : boss ? 'The ground trembles…' : pick(FLAVOR), beat ? 3.4 : 2.6); fxe('sfx', 'horn');
   musicLevel = boss ? 2 : 1;
 }
 function updatePlay(dt) {
@@ -1357,9 +1527,9 @@ function gameOver() {
 }
 function showOver() {
   game.state = 'over';
-  $('overStats').innerHTML = `Wave reached <b>${game.wave}</b> · Ogres felled <b>${game.kills}</b><br>Score <b>${game.score.toLocaleString()}</b> · Best <b>${Math.max(game.best, game.score).toLocaleString()}</b>`;
+  $('overStats').innerHTML = `Wave reached <b>${game.wave}</b> · Curses exorcised <b>${game.kills}</b><br>Score <b>${game.score.toLocaleString()}</b> · Best <b>${Math.max(game.best, game.score).toLocaleString()}</b>`;
   const guest = NET.role === 'guest';
-  $('againBtn').classList.toggle('hidden', guest); $('overHint').textContent = guest ? 'Waiting for the host to rise again…' : 'or hold 🖐️ open palm';
+  $('againBtn').classList.toggle('hidden', guest); $('overHint').innerHTML = guest ? 'Waiting for the host to rise again…' : `or hold ${signPic('PALM', 'pic inl')} open palm`;
   showMenu('overM');
 }
 function showUpgrade() {
@@ -1375,11 +1545,11 @@ function choose(i) {
 function pickUpgrade(i) {
   if (game.state !== 'upgrade' || !upOpts[i]) return;
   const r = upOpts[i]; r.a(); taken.add(r.id); hideMenus();
-  fxe('sfx', 'select'); game.state = 'play'; startWave(game.wave + 1); later(.01, () => fxe('banner', r.e + ' ' + r.n, r.d, 1.8));
+  fxe('sfx', 'select'); game.state = 'play'; startWave(game.wave + 1); later(.01, () => fxe('banner', r.n, r.d, 1.8));
 }
 function renderCards(opts) {
-  const signs = [['☝️', '1'], ['✌️', '2'], ['3️⃣', '3']];
-  $('cards').innerHTML = opts.map((r, i) => `<div class="card" data-i="${i}"><div class="ce">${r.e}</div><div class="cn">${r.n}</div><div class="cdsc">${r.d}</div><div class="cs">${TOUCH ? 'Tap' : `Hold ${signs[i][0]} or press ${signs[i][1]}`}</div><div class="pr"></div></div>`).join('');
+  const signs = ['POINT', 'PEACE', 'THREE'];
+  $('cards').innerHTML = opts.map((r, i) => `<div class="card" data-i="${i}"><div class="ce">${pic(r.e, r.c, 'pic huge')}</div><div class="cn">${r.n}</div><div class="cdsc">${r.d}</div><div class="cs">${TOUCH ? 'Tap' : `Hold ${pic(signs[i], '#c9a46a', 'pic inl')} or press ${i + 1}`}</div><div class="pr"></div></div>`).join('');
   $('cards').querySelectorAll('.card').forEach(c => c.onclick = () => { initAudio(); choose(+c.dataset.i); });
 }
 
@@ -1410,8 +1580,8 @@ function joinRoom(code) {
 function wireConn(c) {
   c.on('open', () => {
     NET.open = true; NET.lastIn = performance.now() / 1000; $('alBar').style.display = 'block';
-    if (NET.role === 'host') { $('hostStat').textContent = '⚔️ Your ally has joined! Press START TOGETHER.'; $('startCoopBtn').disabled = false; sfx('select'); }
-    else { $('joinStat').textContent = '⚔️ Joined! Waiting for the host to start…'; c.send({ t: 'hello' }); sfx('select'); }
+    if (NET.role === 'host') { $('hostStat').textContent = 'Your ally has joined! Press START TOGETHER.'; $('startCoopBtn').disabled = false; sfx('select'); }
+    else { $('joinStat').textContent = 'Joined! Waiting for the host to start…'; c.send({ t: 'hello' }); sfx('select'); }
   });
   c.on('data', onNet);
   c.on('close', () => {
@@ -1478,26 +1648,38 @@ function applySnap(m) {
 /* ================= UI / HUD ================= */
 let banT = 0;
 function banner(t, s, d = 2) { $('banT').textContent = t; $('banS').textContent = s || ''; $('banner').style.opacity = 1; banT = d; }
-const MENUS = ['titleM', 'lobbyM', 'upM', 'overM', 'pauseM'];
+const MENUS = ['titleM', 'lobbyM', 'upM', 'overM', 'pauseM', 'storyM'];
+let storyPage = 0;
+const STORY_PICS = [['stone', '#ff4a5a'], ['moon', '#d8323e'], ['POINT', '#eef3ff'], ['PEACE', '#ff5a6a'], ['gate', '#ff9a3a']];
+function showStory(p) {
+  storyPage = clamp(p, 0, STORY.length - 1); showMenu('storyM');
+  $('storyPic').innerHTML = pic(STORY_PICS[storyPage][0], STORY_PICS[storyPage][1], 'pic story');
+  $('storyText').innerHTML = `<p class="lore">${STORY[storyPage]}</p><div class="small">${storyPage + 1} / ${STORY.length}</div>`;
+  $('storyPrev').textContent = storyPage ? 'BACK' : 'CLOSE'; $('storyNext').textContent = storyPage < STORY.length - 1 ? 'NEXT' : 'TO THE GATE';
+}
 function showMenu(id) { for (const m of MENUS) $(m).classList.toggle('hidden', m !== id); }
 function hideMenus() { for (const m of MENUS) $(m).classList.add('hidden'); }
 function toTitle() { game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); }
 {
-  $('signGrid').innerHTML = Object.values(SPELLS).map(S => `<div class="sg" style="--c:${S.color}"><b>${S.emoji}</b><span>${S.name}</span><i>${S.desc}</i></div>`).join('') +
-    `<div class="sg" style="--c:#ffd75a"><b>🖐️🖐️</b><span>Sunfall</span><i>Both palms up when the gold bar is full: light falls on every foe.</i></div>`;
+  $('signGrid').innerHTML = Object.values(SPELLS).map(S => `<div class="sg" style="--c:${S.color}"><b>${signPic(S.sign, 'pic big')}</b><span>${S.name}</span><i>${S.desc}</i></div>`).join('') +
+    `<div class="sg" style="--c:${ULT.color}"><b>${pic('PALM2', ULT.color, 'pic big')}</b><span>${ULT.name}</span><i>${ULT.desc}</i></div>`;
   $('tipText').innerHTML = TOUCH
-    ? 'Hold a <b>rune button</b> to cast · drag anywhere to aim (it auto-aims at the nearest ogre if you don\'t)<br>Turn the hand camera on to cast with real hand signs instead.'
-    : 'Aim with your palm · hold a sign until its ring fills · use <b>both hands</b> at once (🖐️ ward + ☝️ firebolts)<br>No camera? Mouse to aim, hold keys <b>1–7</b> · left click = Firebolt · right click = Ward · <b>8</b> = Sunfall';
+    ? 'Hold a <b>technique button</b> to cast · drag anywhere to aim (it auto-aims at the nearest curse if you don\'t)<br>Turn the hand camera on to cast with real hand signs instead.'
+    : `Aim with your palm · hold a sign until its ring fills · use <b>both hands</b> at once (${signPic('PEACE', 'pic inl')} Cleave + ${signPic('POINT', 'pic inl')} Dismantle)<br>No camera? Mouse to aim, hold keys <b>1–6</b> · left click = Dismantle · right click = Open · with a camera, hold two fingers together and <b>swipe</b> for Dismantle · <b>7</b> = Domain Expansion`;
   const book = $('book');
-  for (const [id, S] of Object.entries(SPELLS)) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${S.emoji}</div><div class="n">${S.name}</div><div class="c">${id === 'ward' ? S.cost + '/s' : S.cost} mana</div><div class="cd"></div>`; book.appendChild(d); }
+  for (const [id, S] of Object.entries(SPELLS)) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${signPic(S.sign, 'pic')}</div><div class="n">${S.name === 'Reverse Technique' ? 'Reverse' : S.name}</div><div class="c">${id === 'ward' ? S.cost + '/s' : S.cost} CE</div><div class="cd"></div>`; book.appendChild(d); }
   const tc = $('touch');
-  for (const [id, S] of [...Object.entries(SPELLS), ['sun', { emoji: '☀️', name: 'Sunfall', color: '#ffd75a' }]]) {
-    const b = document.createElement('div'); b.className = 'tb'; b.id = 'tb_' + id; b.style.setProperty('--c', S.color); b.innerHTML = `<b>${S.emoji}</b><s>${S.name}</s><i></i>`; tc.appendChild(b);
+  for (const [id, S] of [...Object.entries(SPELLS), ['sun', { name: 'Domain', color: ULT.color }]]) {
+    const b = document.createElement('div'); b.className = 'tb'; b.id = 'tb_' + id; b.style.setProperty('--c', S.color); b.innerHTML = `<b>${id === 'sun' ? pic('PALM2', ULT.color) : signPic(S.sign, 'pic')}</b><s>${S.name.split(' ')[0]}</s><i></i>`; tc.appendChild(b);
     const down = e => { e.preventDefault(); initAudio(); try { b.setPointerCapture(e.pointerId); } catch (err) {} if (id === 'sun') ultTouch = true; else { touchSign = S.sign; if (game.state === 'upgrade' || game.state === 'title') {} } b.classList.add('on'); };
     const up = () => { if (id === 'sun') ultTouch = false; else if (touchSign === S.sign) touchSign = null; b.classList.remove('on'); };
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
   $('soloBtn').onclick = () => { netReset(); startGame(); };
+  $('storyBtn').onclick = () => { initAudio(); showStory(0); };
+  $('storyPrev').onclick = () => storyPage ? showStory(storyPage - 1) : toTitle();
+  $('storyNext').onclick = () => storyPage < STORY.length - 1 ? showStory(storyPage + 1) : toTitle();
+  $('rotPic').innerHTML = pic('phone', '#c9a46a', 'pic huge');
   $('hostBtn').onclick = () => { initAudio(); showMenu('lobbyM'); $('lobbyHost').classList.remove('hidden'); $('lobbyJoin').classList.add('hidden'); hostRoom(); };
   $('joinBtn').onclick = () => { initAudio(); showMenu('lobbyM'); $('lobbyHost').classList.add('hidden'); $('lobbyJoin').classList.remove('hidden'); $('joinStat').textContent = ''; setTimeout(() => $('codeIn').focus(), 50); };
   $('joinGoBtn').onclick = () => joinRoom($('codeIn').value);
@@ -1516,16 +1698,16 @@ const spEls = {};
 function updHUD() {
   const pl = players[ME], ally = players[1 - ME];
   setBar('hpI', game.hp / stats.maxHp); setTxt('hpT', `GATE ${Math.ceil(game.hp)} / ${stats.maxHp}`);
-  setBar('mpI', pl.mana / stats.maxMana); setTxt('mpT', `MANA ${Math.floor(pl.mana)}`);
-  setBar('alI', ally.mana / stats.maxMana); setTxt('alT', `ALLY MANA ${Math.floor(ally.mana)}`);
+  setBar('mpI', pl.mana / stats.maxMana); setTxt('mpT', `CURSED ENERGY ${Math.floor(pl.mana)}`);
+  setBar('alI', ally.mana / stats.maxMana); setTxt('alT', `ALLY CURSED ENERGY ${Math.floor(ally.mana)}`);
   setBar('ulI', game.ult / 100); $('ulBar').classList.toggle('full', game.ult >= 100);
-  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'SUNFALL READY — HOLD ☀️' : 'SUNFALL READY — BOTH PALMS 🖐️🖐️') : 'SUNFALL');
+  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'DOMAIN READY — HOLD DOMAIN' : 'DOMAIN READY — RAISE BOTH PALMS') : 'DOMAIN');
   const playing = game.state !== 'title';
   setTxt('waveT', playing && game.wave ? `WAVE ${game.wave}` : ''); setTxt('waveS', playing && game.wave ? `${game.left} foes remain` : '');
   const bf = NET.role === 'guest' ? game.bossFrac : game.boss && !game.boss.dead ? game.boss.hp / game.boss.maxHp : -1;
   $('bossBar').style.display = bf >= 0 ? 'block' : 'none'; if (bf >= 0) setBar('bossI', bf);
   setTxt('scoreV', playing ? game.score.toLocaleString() : ''); setTxt('combo', game.combo > 1 ? `${game.combo}× COMBO` : '');
-  setTxt('netS', coop() ? `⚔️ Co-op · ${NET.role === 'host' ? 'host' : 'joined'}` : '');
+  setTxt('netS', coop() ? `Co-op · ${NET.role === 'host' ? 'host' : 'joined'}` : '');
   const act = new Set(localHands().filter(h => h.active).map(h => SIGN2SPELL[h.cur]).filter(Boolean));
   for (const [id, S] of Object.entries(SPELLS)) {
     const cdMax = (id === 'heal' ? stats.healCd : S.cd) * stats.cdMul || 1, k = clamp((pl.cds[id] || 0) / cdMax, 0, 1);
@@ -1548,8 +1730,8 @@ function screenPositions() {
   for (const p of eprojs) { const [x, y, z] = proj3(p.pos.x, p.pos.y, p.pos.z); p.sx = x; p.sy = y; p.on = z < 1; }
 }
 function drawGhost(h, col) {
-  const lm = h.lm; if (!lm) return; const cx = h.ax * W, cy = h.ay * H, mx = mapU(h.cx) * W, my = mapV(h.cy) * H, s = .55;
-  drawHandShape(fx, lm.map(p => [cx + (mapU(p.x) * W - mx) * s, cy + (mapV(p.y) * H - my) * s]), col, .62);
+  const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = .46;
+  drawHandShape(fx, D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]), col, .62);
 }
 // A solid, glowing "spirit hand": filled palm + thick tapered fingers drawn off-screen, then blended in, so it reads as a hand, not a skeleton.
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], PALM_IDX = [0, 1, 2, 5, 9, 13, 17], FW = [.34, .3, .31, .29, .25];
@@ -1561,23 +1743,46 @@ function handShape(g, P, size, k) {
 }
 function drawHandShape(g, P, col, alpha) {
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2) return;
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  const pad = size * .5; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  // the sleeve runs from the wrist away from the fingers
+  const dx = (P[0][0] - P[9][0]) / size, dy = (P[0][1] - P[9][1]) / size, nx = -dy, ny = dx;
+  const wr = [P[0][0] + dx * size * .05, P[0][1] + dy * size * .05], L = size * 1.9, w0 = size * .52, w1 = size * .95;
+  const sl = [[wr[0] + nx * w0, wr[1] + ny * w0], [wr[0] - nx * w0, wr[1] - ny * w0], [wr[0] + dx * L - nx * w1, wr[1] + dy * L - ny * w1], [wr[0] + dx * L + nx * w1, wr[1] + dy * L + ny * w1]];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [...P, ...sl]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const pad = size * .6; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
   const sc = g === fx ? ODPR : 1, cw = Math.ceil((x1 - x0) * sc), ch = Math.ceil((y1 - y0) * sc);
   if (hC.width < cw || hC.height < ch) { hC.width = Math.max(hC.width, cw); hC.height = Math.max(hC.height, ch); }
-  const pass = (k, a, core) => {
-    hX.setTransform(1, 0, 0, 1, 0, 0); hX.clearRect(0, 0, cw, ch); hX.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
-    hX.lineCap = hX.lineJoin = 'round'; hX.fillStyle = hX.strokeStyle = col; handShape(hX, P, size, k);
-    if (core) { // bright heart in the palm, fading out along the fingers
-      const pc = [(P[0][0] + P[9][0]) / 2, (P[0][1] + P[9][1]) / 2], gr = hX.createRadialGradient(pc[0], pc[1], 0, pc[0], pc[1], size * 1.4);
-      gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.45, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      hX.globalCompositeOperation = 'source-atop'; hX.fillStyle = gr; hX.fillRect(x0, y0, x1 - x0, y1 - y0); hX.globalCompositeOperation = 'source-over';
-    }
-    g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'lighter'; g.drawImage(hC, 0, 0, cw, ch, x0, y0, x1 - x0, y1 - y0); g.restore();
+  const pass = (draw, a, mode) => {
+    hX.setTransform(1, 0, 0, 1, 0, 0); hX.clearRect(0, 0, cw, ch); hX.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); hX.lineCap = hX.lineJoin = 'round';
+    draw(hX); g.save(); g.globalAlpha = a; g.globalCompositeOperation = mode; g.drawImage(hC, 0, 0, cw, ch, x0, y0, x1 - x0, y1 - y0); g.restore();
   };
-  pass(1.75, alpha * .22, false); pass(1, alpha * .7, true);
+  const poly = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
+  pass(x => { x.fillStyle = x.strokeStyle = col; handShape(x, P, size, 2); }, alpha * .3, 'lighter'); // spell aura
+  pass(x => {
+    // robe sleeve: deep indigo with folds, a gold cuff and little stars
+    poly(x, sl); x.fillStyle = '#161a26'; x.fill(); x.lineWidth = size * .07; x.strokeStyle = '#120a26'; x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = size * .05;
+    for (const f of [-.45, 0, .45]) { x.beginPath(); x.moveTo(wr[0] + dx * size * .45 + nx * w0 * f, wr[1] + dy * size * .45 + ny * w0 * f); x.lineTo(wr[0] + dx * L + nx * w1 * f * 1.1, wr[1] + dy * L + ny * w1 * f * 1.1); x.stroke(); }
+    const c0 = size * .1, c1 = size * .26; // a plain dark uniform cuff
+    poly(x, [[wr[0] + dx * c0 + nx * w0 * 1.06, wr[1] + dy * c0 + ny * w0 * 1.06], [wr[0] + dx * c0 - nx * w0 * 1.06, wr[1] + dy * c0 - ny * w0 * 1.06], [wr[0] + dx * c1 - nx * w0 * 1.12, wr[1] + dy * c1 - ny * w0 * 1.12], [wr[0] + dx * c1 + nx * w0 * 1.12, wr[1] + dy * c1 + ny * w0 * 1.12]]);
+    x.fillStyle = '#0c0e16'; x.fill(); x.lineWidth = size * .03; x.strokeStyle = '#3a4058'; x.stroke();
+    // the hand: dark outline, then skin
+    x.fillStyle = x.strokeStyle = '#4a2a16'; handShape(x, P, size, 1.18);
+    x.fillStyle = x.strokeStyle = '#e6bf98'; handShape(x, P, size, 1);
+    // knuckle creases
+    x.strokeStyle = 'rgba(120,70,40,.45)'; x.lineWidth = size * .03;
+    for (const [a, b] of [[5, 6], [9, 10], [13, 14], [17, 18]]) { const mx = (P[a][0] + P[b][0]) / 2, my = (P[a][1] + P[b][1]) / 2, ux = P[b][0] - P[a][0], uy = P[b][1] - P[a][1], ul = Math.hypot(ux, uy) || 1, q = size * .09; x.beginPath(); x.moveTo(mx - uy / ul * q, my + ux / ul * q); x.lineTo(mx + uy / ul * q, my - ux / ul * q); x.stroke(); }
+    // black sorcerer's markings: two bands round the wrist and one across each knuckle
+    x.strokeStyle = '#141018'; x.lineCap = 'round';
+    for (const b of [.02, .16]) { x.lineWidth = size * .07; x.beginPath(); x.moveTo(P[0][0] - dx * size * b + nx * size * .34, P[0][1] - dy * size * b + ny * size * .34); x.lineTo(P[0][0] - dx * size * b - nx * size * .34, P[0][1] - dy * size * b - ny * size * .34); x.stroke(); }
+    x.lineWidth = size * .045; for (const [a, b] of [[5, 6], [9, 10], [13, 14], [17, 18]]) { const t = .25, mx = P[a][0] + (P[b][0] - P[a][0]) * t, my = P[a][1] + (P[b][1] - P[a][1]) * t, ux = P[b][0] - P[a][0], uy = P[b][1] - P[a][1], ul = Math.hypot(ux, uy) || 1, q = size * .08; x.beginPath(); x.moveTo(mx - uy / ul * q, my + ux / ul * q); x.lineTo(mx + uy / ul * q, my - ux / ul * q); x.stroke(); }
+  }, Math.min(1, alpha * 1.25), 'source-over');
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (const t of [4, 8, 12, 16, 20]) { g.globalAlpha = alpha * .9; g.fillStyle = col; g.beginPath(); g.arc(P[t][0], P[t][1], size * .1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(P[t][0], P[t][1], size * .045, 0, 7); g.fill(); }
+  const pc = [(P[0][0] + P[5][0] + P[17][0]) / 3, (P[0][1] + P[5][1] + P[17][1]) / 3], gr = g.createRadialGradient(pc[0], pc[1], 0, pc[0], pc[1], size * .5);
+  gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = alpha * .55; g.fillStyle = gr; g.beginPath(); g.arc(pc[0], pc[1], size * .5, 0, 7); g.fill();
+  // cursed energy licking off the hand like flames (always rises up the screen)
+  for (let i = 0; i < 9; i++) { const p = P[[0, 2, 4, 6, 8, 12, 16, 20, 17][i]], fl = size * (.25 + .25 * Math.abs(Math.sin(time * 7 + i * 1.7))), fw = size * .1, wob = Math.sin(time * 11 + i) * fw * .6;
+    g.globalAlpha = alpha * .55; g.fillStyle = i % 3 ? col : '#3a5cff'; g.beginPath(); g.moveTo(p[0] - fw, p[1]); g.quadraticCurveTo(p[0] - fw * .6 + wob, p[1] - fl * .6, p[0] + wob * 1.5, p[1] - fl); g.quadraticCurveTo(p[0] + fw * .6 + wob, p[1] - fl * .6, p[0] + fw, p[1]); g.fill(); }
+  for (const t of [4, 8, 12, 16, 20]) { g.globalAlpha = alpha * (.6 + .3 * Math.sin(time * 9 + t)); g.fillStyle = col; g.beginPath(); g.arc(P[t][0], P[t][1], size * .09, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(P[t][0], P[t][1], size * .035, 0, 7); g.fill(); }
   g.restore();
 }
 function drawReticle(h, col, ally, owner) {
@@ -1589,10 +1794,19 @@ function drawReticle(h, col, ally, owner) {
   let ch = h.charge; if (NET.role === 'guest' && !ally && sp && sp !== 'ward') ch = h.latched ? 0 : clamp(h.holdT / S.charge, 0, 1);
   if (cd > .02 && sp !== 'bolt') { fx.strokeStyle = '#888'; fx.lineWidth = 4; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); fx.stroke(); }
   else if (ch > 0) { fx.strokeStyle = c; fx.lineWidth = 5; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + ch * 6.283); fx.stroke(); }
+  if (h.swipeT > 0) { const k = 1 - h.swipeT / .3, a = h.sang || 0; fx.save(); fx.rotate(a); fx.globalAlpha = 1 - k;
+    for (const [w, c2] of [[10, '#ff3a50'], [3, '#ffffff']]) { fx.strokeStyle = c2; fx.lineWidth = w * (1 - k * .5); fx.beginPath(); fx.arc(-30, 0, 70, -.55, .55); fx.stroke(); }
+    fx.restore(); fx.globalAlpha = 1; }
+  if (sp === 'meteor' && ch > 0 && !(cd > .02)) { // the flame bow being drawn
+    fx.strokeStyle = '#ffb040'; fx.lineWidth = 4; fx.beginPath(); fx.arc(0, 0, r + 22, Math.PI * .62, Math.PI * 1.38); fx.stroke();
+    const bx = Math.cos(Math.PI * .62) * (r + 22), by = Math.sin(Math.PI * .62) * (r + 22), pull = -(r + 22) + 14 + ch * 26;
+    fx.lineWidth = 1.5; fx.strokeStyle = '#fff2c0'; fx.beginPath(); fx.moveTo(bx, by); fx.lineTo(-pull - 6, 0); fx.lineTo(bx, -by); fx.stroke();
+    fx.strokeStyle = '#ff7a1a'; fx.lineWidth = 3; fx.beginPath(); fx.moveTo(-pull - 6, 0); fx.lineTo(r + 4, 0); fx.stroke();
+  }
   if (sp === 'ward' && game.wardOn) { fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 9, 0, 7); fx.stroke(); }
   if (h.castFlash > 0) { const k = 1 - h.castFlash / .3; fx.globalAlpha = 1 - k; fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 10 + k * 30, 0, 7); fx.stroke(); }
   fx.globalAlpha = ally ? .7 : 1;
-  if (S) { fx.font = `${ally ? 14 : 18}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; fx.textAlign = 'center'; fx.fillText(S.emoji, 0, r + 30); }
+  if (S) { const z = ally ? 22 : 34; fx.drawImage(makeArt(h.cur, S.color).c, -z / 2, r + 8, z, z); }
   if (ally) { fx.font = '700 10px Cinzel,Georgia'; fx.fillStyle = col; fx.textAlign = 'center'; fx.fillText('ALLY', 0, -r - 8); }
   fx.restore();
   const l = h.lock; if (!ally && l && isAlive(l) && (l.kind ? l.on : l.on)) {
@@ -1600,6 +1814,22 @@ function drawReticle(h, col, ally, owner) {
     fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { fx.moveTo(lx + sx * s, ly + sy * s * .6); fx.lineTo(lx + sx * s, ly + sy * s); fx.lineTo(lx + sx * s * .6, ly + sy * s); }
     fx.stroke();
+  }
+}
+const cuts = [];
+function drawCuts(dt) {
+  for (let i = cuts.length - 1; i >= 0; i--) {
+    const c = cuts[i]; c.t += dt; if (c.t > c.life) { cuts.splice(i, 1); continue; }
+    const [x, y, z] = proj3(c.x, c.y, c.z); if (z > 1) continue; const k = c.t / c.life, L = (c.big ? 150 : 55) * (.6 + k * .6), n = c.big ? 4 : 2;
+    for (let j = 0; j < n; j++) { const a = c.a + j * (Math.PI / n) + .3, dx = Math.cos(a) * L, dy = Math.sin(a) * L * .7, ox = (j - n / 2) * 6;
+      for (const [w, col, al] of [[c.big ? 9 : 5, '#ff3a50', .45], [c.big ? 3 : 2, '#ffffff', 1]]) { fx.globalAlpha = al * (1 - k); fx.strokeStyle = col; fx.lineWidth = w * (1 - k * .6); fx.beginPath(); fx.moveTo(x - dx + ox, y - dy); fx.lineTo(x + dx + ox, y + dy); fx.stroke(); } }
+  }
+  fx.globalAlpha = 1;
+  if (game.domainT > 0) { // the domain: darkness closing in, cuts raining across the whole view
+    const k = Math.min(1, game.domainT, 3 - game.domainT + .001); fx.fillStyle = `rgba(30,0,8,${.45 * Math.min(1, k * 2)})`; fx.fillRect(0, 0, W, H);
+    const g = fx.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(120,0,20,${.6 * Math.min(1, k * 2)})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H);
+    fx.lineCap = 'round'; for (let i = 0; i < 6; i++) { const x = rand(0, W), y = rand(0, H * .8), a = rand(-.9, .9) + (Math.random() < .5 ? 0 : Math.PI / 2), L = rand(60, 220); fx.strokeStyle = Math.random() < .5 ? '#ffffff' : '#ff4a5a'; fx.globalAlpha = rand(.4, .9); fx.lineWidth = rand(1, 3); fx.beginPath(); fx.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); fx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); fx.stroke(); }
+    fx.globalAlpha = 1;
   }
 }
 function drawLightning(b) {
@@ -1619,6 +1849,7 @@ function drawOverlay(dt) {
     const w = clamp(e.sr * 1.2, 26, 70), x = e.tx - w / 2, y = e.ty - 10; fx.fillStyle = '#000a'; fx.fillRect(x - 1, y - 1, w + 2, 6); fx.fillStyle = e.frozen ? '#9fe8ff' : e.burn ? '#ff9a3a' : '#e8483a'; fx.fillRect(x, y, w * f, 4);
   }
   for (const b of bolts) drawLightning(b);
+  drawCuts(dt);
   fx.textAlign = 'center';
   for (const d of dnums) {
     const [x, y, z] = proj3(d.x, d.y, d.z); if (z > 1) continue; const a = 1 - d.t / (d.score ? 1.3 : .9);
@@ -1635,7 +1866,7 @@ function drawOverlay(dt) {
       const x = h.ax * W, y = h.ay * H; fx.strokeStyle = col; fx.lineWidth = 2; fx.beginPath(); fx.arc(x, y, 16, 0, 7); fx.stroke();
       const need = game.state === 'upgrade' ? .9 : 1, valid = game.state === 'upgrade' ? ['POINT', 'PEACE', 'THREE'].includes(h.cur) : h.cur === 'PALM';
       if (valid) { fx.lineWidth = 5; fx.beginPath(); fx.arc(x, y, 24, -Math.PI / 2, -Math.PI / 2 + clamp(h.holdT / need, 0, 1) * 6.283); fx.stroke(); }
-      if (h.kind === 'cam' && SIGN_EMOJI[h.cur]) { fx.font = '20px "Segoe UI Emoji",sans-serif'; fx.fillText(SIGN_EMOJI[h.cur], x, y + 44); }
+      if (h.kind === 'cam' && POSES[h.cur]) fx.drawImage(makeArt(h.cur, SIGN2SPELL[h.cur] ? SPELLS[SIGN2SPELL[h.cur]].color : '#c9a46a').c, x - 18, y + 28, 36, 36);
     } else drawReticle(h, col, false, h.owner);
   }
   if (game.state === 'play') {
@@ -1643,9 +1874,9 @@ function drawOverlay(dt) {
     if (NET.role === 'guest') for (const a of allyHands) drawReticle({ ax: a[0], ay: a[1], cur: a[2], charge: a[3], castFlash: 0 }, PCOL[0], true, 0);
   }
   if (game.ultHold > 0) {
-    const k = clamp(game.ultHold / 1.2, 0, 1); fx.strokeStyle = '#ffd75a'; fx.lineWidth = 8;
+    const k = clamp(game.ultHold / 1.2, 0, 1); fx.strokeStyle = '#ff3a50'; fx.lineWidth = 8;
     fx.beginPath(); fx.arc(W / 2, H / 2, 70, -Math.PI / 2, -Math.PI / 2 + k * 6.283); fx.stroke();
-    fx.font = '700 18px Cinzel,Georgia'; fx.fillStyle = '#ffe9a0'; fx.fillText('SUNFALL', W / 2, H / 2 + 6);
+    fx.font = '700 16px Cinzel,Georgia'; fx.fillStyle = '#ffb0b8'; fx.fillText('DOMAIN', W / 2, H / 2 + 6);
   }
   if (msgFloat) { msgFloat.t += dt; const a = 1 - msgFloat.t / 1.2; if (a <= 0) msgFloat = null; else { fx.globalAlpha = a; fx.font = '700 18px Cinzel,Georgia'; fx.fillStyle = msgFloat.c; fx.fillText(msgFloat.txt, W / 2, H * .62 - msgFloat.t * 20); fx.globalAlpha = 1; } }
   if (game.flashW > 0) { fx.fillStyle = `rgba(255,245,215,${game.flashW * .8})`; fx.fillRect(0, 0, W, H); }
@@ -1722,13 +1953,14 @@ function step(now, draw) {
     if (em.smoke && Math.random() < rdt * 4) smoke(em.x, em.y + 1, em.z, 1, 2.5, 4, .1, em.r * .5);
   }
   if (Math.random() < rdt * 8) FX.emit(rand(-30, 30), rand(.5, 4), rand(-60, -5), rand(-.3, .3), rand(.3, .9), rand(-.3, .3), rand(2, 4), .18, .05, ...C.ember, .8, 0, .2);
+  if (Math.random() < rdt * 10) FX.emit(rand(-40, 40), rand(.5, 9), rand(-90, -8), rand(-.4, .4), rand(.1, .5), rand(-.4, .4), rand(3, 5), .3, .1, .55, .2, .8, .6, 0, .2);
   for (const L of torchLights) { if (L.isPointLight) L.intensity = 28 + Math.sin(time * 13 + L.position.x) * 5 + rand(-3, 3); else { const p = L.geometry.attributes.position, b = L.userData.base; for (let i = 0; i < p.count; i++) { const y = b[i * 3 + 1]; p.setZ(i, Math.sin(time * 2.4 + y * 1.6) * .12 * (1.6 - y) * .6); } p.needsUpdate = true; } }
   for (const f of flashPool) { if (f.t > 0) { f.t -= rdt; f.L.intensity = f.i * Math.max(0, f.t / f.d); } else f.L.intensity = 0; }
   for (let i = temps.length - 1; i >= 0; i--) { const t = temps[i]; t.t += dt; const k = t.t / t.life; if (k >= 1) { scene.remove(t.o); temps.splice(i, 1); continue; } t.fn(t.o, k); }
   for (let i = bolts.length - 1; i >= 0; i--) { bolts[i].t += rdt; if (bolts[i].t > bolts[i].life) bolts.splice(i, 1); }
   for (let i = dnums.length - 1; i >= 0; i--) { dnums[i].t += rdt; if (dnums[i].t > 1.3) dnums.splice(i, 1); }
   FX.update(dt); SMK.update(dt);
-  game.hurt = Math.max(0, game.hurt - rdt * 1.2); game.flashW = Math.max(0, game.flashW - rdt * 1.6); game.flashG = Math.max(0, game.flashG - rdt * 1.2);
+  game.hurt = Math.max(0, game.hurt - rdt * 1.2); game.flashW = Math.max(0, game.flashW - rdt * 1.6); if (game.domainT > 0) game.domainT -= rdt; game.flashG = Math.max(0, game.flashG - rdt * 1.2);
   if (banT > 0) { banT -= rdt; if (banT <= 0) $('banner').style.opacity = 0; }
   // network
   if (NET.open) {
@@ -1768,7 +2000,7 @@ requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
 window.__rh = {
-  game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
+  game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
   spawn: (t, x, z) => spawnEnemy(t, x, z), god: v => { game.god = v; }, ult: () => { game.ult = 100; },
