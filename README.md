@@ -6,7 +6,7 @@ Weave cursed energy through real hand signs on your webcam and hold the gate of 
 
 | Sign | Technique |
 |---|---|
-| Two fingers together, then swipe | Dismantle: an invisible cut flies at your target |
+| Flat hand swept sideways | Dismantle: an invisible cut flies at your target |
 | V sign | Cleave: one cut that bites deeper into tougher curses |
 | Fist | Open: a flame arrow that bursts into a firestorm |
 | Horns | Blue: drags curses together and pins them |
@@ -14,7 +14,11 @@ Weave cursed energy through real hand signs on your webcam and hold the gate of 
 | Thumbs up | Reverse Technique: mends the gate |
 | Both palms | Domain Expansion: everything in sight is cut apart |
 
-- A five-page backstory (the Grudgestone, Aren and Maren) plus story beats between waves
+- Three seasons, each a playable story with its own map, chapters, dialogue, special-grade boss and ending:
+  - Season 1, The Cursed March: Emberfall and the shrine road to the Grudgestone
+  - Season 2, Night School: curses flood Kirisame Academy at night
+  - Season 3, Midnight Station: a city district sealed under a curtain of darkness
+- Settings: auto resolution (off / gentle / strong) that drops resolution harder the more the game lags, lowest resolution, target frame rate, shadows, FPS display
 - Curses from grade 4 up to the special-grade Grudge King
 - Solo or 2-player online co-op (share a 5-letter room code)
 - Phones and tablets: touch technique buttons, or the front camera
