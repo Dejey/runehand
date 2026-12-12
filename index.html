@@ -45,6 +45,7 @@ canvas{display:block}
 .sp .k{position:absolute;left:4px;top:2px;font:9px monospace;opacity:.5}
 .sp.act{border-color:var(--c);box-shadow:0 0 12px var(--c),inset 0 0 10px var(--c)}
 .sp.nom{filter:grayscale(.8) brightness(.65)}
+.sp.locked,#touch .tb.locked{filter:grayscale(1) brightness(.35)}.sp.locked::after,#touch .tb.locked::after{content:'TAME';position:absolute;left:0;right:0;top:40%;font:700 11px Cinzel,Georgia;color:#c8d0ff;text-align:center;letter-spacing:2px}
 #banner{left:0;right:0;top:27%;text-align:center;opacity:0;transition:opacity .35s;padding:0 10px}
 #banT{font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:6px;color:var(--gold);text-shadow:0 0 24px #ff7a2a,0 3px 10px #000}
 #banS{font:clamp(13px,1.8vw,18px) Georgia,serif;margin-top:6px;text-shadow:0 2px 6px #000}
@@ -169,10 +170,12 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <div class="code" id="roomCode">·····</div>
     <div class="small" id="hostStat">Opening a room…</div>
     <div class="set" style="max-width:420px"><label>Season</label><div class="seg" id="coopSeason"><button data-v="0" class="on">1 · MARCH</button><button data-v="1">2 · SCHOOL</button><button data-v="2">3 · STATION</button></div></div>
+    <div class="set" style="max-width:420px"><label>You play as</label><div class="seg charSeg"><button data-v="aren" class="on">AREN</button><button data-v="rei">REI</button><button data-v="maren">MAREN</button></div></div>
     <div class="btns"><button id="startCoopBtn" disabled>START TOGETHER</button><button class="alt" id="lobbyBack1">BACK</button></div>
   </div>
   <div id="lobbyJoin" class="hidden">
     <div class="small">Type the code your friend sees on their screen.</div>
+    <div class="set" style="max-width:420px"><label>You play as</label><div class="seg charSeg"><button data-v="aren" class="on">AREN</button><button data-v="rei">REI</button><button data-v="maren">MAREN</button></div></div>
     <div class="btns"><input id="codeIn" maxlength="5" placeholder="CODE" autocomplete="off"><button id="joinGoBtn">JOIN</button></div>
     <div class="small" id="joinStat"></div>
     <div class="btns"><button class="alt" id="lobbyBack2">BACK</button></div>
@@ -206,6 +209,12 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
   <div class="small">Hold 1, 2 or 3 fingers, or click. Each season is its own story, map and special-grade curse.</div>
   <div class="cards" id="seasonCards"></div>
   <div class="btns"><button class="alt" id="seasonBack">BACK</button></div>
+</div></div>
+<div class="menu hidden" id="charM"><div class="panel">
+  <h1 style="font-size:clamp(26px,5vw,46px)">CHOOSE YOUR SORCERER</h1>
+  <div class="small">Hold 1, 2 or 3 fingers, or click. Each sorcerer has their own techniques, hand signs and domain.</div>
+  <div class="cards" id="charCards"></div>
+  <div class="btns"><button class="alt" id="charBack">BACK</button></div>
 </div></div>
 <div class="menu hidden" id="setM"><div class="panel">
   <h1 style="font-size:clamp(26px,5vw,44px)">SETTINGS</h1>
@@ -363,6 +372,22 @@ const SFX = {
   horn() { bell(147, .25, now(), .7); taiko(.5, now(.05), 75); taiko(.45, now(.45), 68); },
   fanfare() { [294, 349, 392, 440, 523, 587].forEach((f, i) => pluck(f, .14, now(i * .1))); },
   defeat() { bell(98, .3, now(), .9, 3); [440, 392, 349, 294].forEach((f, i) => pluck(f, .12, now(.3 + i * .28))); },
+  web() { snd({ f0: 90, f1: 40, dur: .4, vol: .7 }); for (let i = 0; i < 8; i++) snd({ noise: true, dur: .07, vol: .3, at: now(.05 + i * .03), filt: ['bandpass', rand(2500, 6000), 0, 3], a: .001 }); },
+  blackflash() { snd({ noise: true, dur: .05, vol: .9, filt: ['highpass', 2000], a: .001 }); snd({ type: 'sawtooth', f0: 220, f1: 40, dur: .5, vol: .4, dist: true, filt: ['lowpass', 2400, 200] }); snd({ f0: 55, f1: 30, dur: .7, vol: .8, rev: .3 }); },
+  worldcut() { snd({ noise: true, dur: .9, vol: .7, filt: ['bandpass', 400, 7000, 1.5], a: .02, rev: .5 }); snd({ f0: 40, f1: 25, dur: 1.2, vol: .8 }); snd({ f0: 3000, f1: 800, dur: .6, vol: .1, fm: [700, 900] }); },
+  howl() { snd({ type: 'sawtooth', f0: 380, f1: 520, dur: .45, vol: .1, a: .08, filt: ['bandpass', 900, 0, 4], fm: [6, 20] }); snd({ type: 'sawtooth', f0: 300, f1: 420, dur: .45, vol: .08, at: now(.08), a: .08, filt: ['bandpass', 800, 0, 4] }); },
+  bite() { snd({ noise: true, dur: .06, vol: .4, filt: ['bandpass', 1200, 0, 3], a: .001 }); snd({ f0: 140, f1: 60, dur: .12, vol: .3 }); },
+  owl() { snd({ f0: 900, f1: 1400, dur: .35, vol: .12, fm: [30, 200], a: .05, rev: .4 }); },
+  owlhit() { SFX.thunder(); },
+  trumpet() { snd({ type: 'sawtooth', f0: 220, f1: 420, dur: .9, vol: .18, a: .1, filt: ['bandpass', 1200, 0, 2], fm: [7, 25], rev: .5 }); },
+  splash() { snd({ f0: 80, f1: 25, dur: 1, vol: .9 }); snd({ noise: true, dur: 1.2, vol: .6, filt: ['lowpass', 3000, 400, .7], rev: .3 }); },
+  croak() { for (let i = 0; i < 2; i++) snd({ type: 'square', f0: 110, f1: 80, dur: .14, vol: .14, at: now(i * .18), filt: ['bandpass', 500, 0, 5], fm: [40, 40] }); },
+  patter() { for (let i = 0; i < 26; i++) snd({ noise: true, dur: .025, vol: .12, at: now(i * .045 + Math.random() * .02), filt: ['bandpass', rand(1500, 3500), 0, 4], a: .001 }); },
+  lapse() { snd({ f0: 600, f1: 1400, dur: .12, vol: .08, fm: [90, 120] }); },
+  purple() { snd({ noise: true, dur: .6, vol: .4, a: .4, filt: ['bandpass', 300, 3000, 2] }); snd({ type: 'sawtooth', f0: 55, f1: 110, dur: 1.4, vol: .3, a: .3, dist: true, filt: ['lowpass', 600, 2200], rev: .5 }); snd({ f0: 880, f1: 220, dur: 1.2, vol: .12, at: now(.4), fm: [440, 300], rev: .6 }); },
+  sight() { [1320, 1760, 2640].forEach((f, i) => snd({ f0: f, dur: .7, vol: .07, at: now(i * .05), rev: .7 })); },
+  garden() { snd({ f0: 45, f1: 30, dur: 3, vol: .5, a: .5 }); for (let i = 0; i < 10; i++) SFX.bite && setTimeout(() => sfx('bite'), 400 + i * 260); bell(73, .25, now(.1), .8, 3); },
+  voidd() { snd({ noise: true, dur: .09, vol: .7, filt: ['bandpass', 1500, 0, 1], a: .001, rev: .6 }); for (const [f, det] of [[220, -6], [330, 5], [440, 2], [660, -3]]) snd({ f0: f, dur: 3, vol: .06, a: .8, det, rev: .8 }); bell(330, .2, now(.2), .9, 3); },
   // kept for older names
   fire() { SFX.shing(); }, thunder() { SFX.cleave(); }, ice() { SFX.blue(); }, wind() { SFX.red(); }, sunfall() { SFX.domain(); }, beam() { SFX.cut(); },
 };
@@ -863,6 +888,18 @@ function buildWarlord3() {
   const lamp = new THREE.Group(); P.holdR.add(lamp); part(BOX, P.M(0x2a2a30), lamp, 0, -.5, 0, .5, .7, .5); part(BOX, new THREE.MeshBasicMaterial({ color: 0xffe07a }), lamp, 0, -.5, 0, .38, .55, .55);
   return P;
 }
+// wild shikigami (shadow beasts, not curses): beat one in its taming ritual to summon it from then on
+function buildWildRabbit() { const P = buildHumanoid({ skin: 0x14141e, eye: 0xffffff, tY: .9, tW: .55, tH: .55, tD: .6, hY: 1.5, hZ: .2, hR: .42, sX: .35, sY: 1.1, aL: .4, aR: .1, fR: .12, hX: .25, hpY: .5, lL: .5, lR: .14, baseH: 1.9 });
+  for (const sx of [-1, 1]) { const ear = part(CONE, P.skin, P.head, sx * .18, .72, -.05, .12, .9, .12); ear.rotation.z = -sx * .15; } addEyes(P.head, [[-.16, .08, .36, .07], [.16, .08, .36, .07]], 0xffffff); return P; }
+function buildWildToad() { const P = buildHumanoid({ skin: 0x0e1a14, eye: 0xffe14a, tY: 1.1, tW: 1.5, tH: .9, tD: 1.3, hY: 1.6, hZ: .9, hR: .7, hSy: .6, sX: 1.1, sY: 1.2, aL: .7, aR: .2, fR: .3, hX: .7, hpY: .5, lL: .5, lR: .3, baseH: 2.6 });
+  addEyes(P.head, [[-.4, .35, .3, .18], [.4, .35, .3, .18]], 0xffe14a); part(BOX, P.M(0x400a1a), P.head, 0, -.15, .55, .9, .08, .1); return P; }
+function buildWildOwl() { const P = buildHumanoid({ skin: 0x10101a, eye: 0xffe14a, tY: 1.4, tW: .7, tH: .8, tD: .6, hY: 2.3, hR: .5, sX: .7, sY: 1.9, aL: 1.6, aR: .12, fR: .14, hX: .2, hpY: .7, lL: .7, lR: .08, baseH: 2.9 });
+  for (const arm of [P.armL, P.armR]) part(BOX, P.skin, arm, 0, -.8, 0, .08, 1.6, .9);
+  addEyes(P.head, [[-.2, .1, .42, .12], [.2, .1, .42, .12]], 0xffe14a); part(CONE, P.M(0x3a3020), P.head, 0, -.1, .5, .08, .25, .08).rotation.x = Math.PI / 2; for (const sx of [-1, 1]) part(CONE, P.skin, P.head, sx * .28, .45, 0, .1, .35, .1); return P; }
+function buildWildTusker() { const P = buildHumanoid({ skin: 0x101a3a, eye: 0xffffff, tY: 2.6, tW: 1.9, tH: 1.6, tD: 2.4, hY: 3.4, hZ: 2.0, hR: .9, sX: 1.4, sY: 2.2, aL: 2.1, aR: .45, fR: .5, hX: 1.0, hpY: 2.1, lL: 2.1, lR: .45, baseH: 5.2 });
+  const tr = part(CYL, P.skin, P.head, 0, -.8, .7, .25, 1.8, .25); tr.rotation.x = .4;
+  for (const sx of [-1, 1]) { part(CONE, P.M(0xf0ead8), P.head, sx * .45, -.6, .6, .12, 1.1, .12).rotation.x = 2.4; part(BOX, P.skin, P.head, sx * .95, 0, -.1, .2, 1.2, 1.0); }
+  addEyes(P.head, [[-.4, .2, .75, .1], [.4, .2, .75, .1]], 0xffffff); return P; }
 const ETYPES = {
   goblin: { name: 'Lesser Curse', hp: 34, speed: 5.0, dmg: 5, cd: 1.1, wind: .3, radius: .7, h: 1.95, score: 50, ult: 4, stride: .55, build: buildGoblin, pitch: 1.9 },
   archer: { name: 'Spitter Curse', hp: 50, speed: 3.8, dmg: 6, cd: 2.6, wind: .7, radius: .8, h: 2.3, score: 80, ult: 5, stride: .8, range: 42, ranged: 'arrow', build: buildArcher, pitch: 1.45 },
@@ -872,40 +909,85 @@ const ETYPES = {
   warlord: { name: 'The Grudge King', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord, pitch: .6 },
   warlord2: { name: 'The Hollow Choir', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord2, pitch: .6 },
   warlord3: { name: 'The Midnight Conductor', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord3, pitch: .6 },
+  wild_rabbit: { name: 'Wild Shadow Rabbit', hp: 230, speed: 7, dmg: 6, cd: .9, wind: .2, radius: .8, h: 1.9, score: 400, ult: 10, stride: .5, build: buildWildRabbit, pitch: 1.9, tames: 'rabbits' },
+  wild_toad: { name: 'Wild Bog Toad', hp: 420, speed: 2.4, dmg: 14, cd: 2.2, wind: .6, radius: 1.6, h: 2.6, score: 600, ult: 14, stride: 1.2, knockRes: .4, build: buildWildToad, pitch: 1.2, tames: 'frog' },
+  wild_owl: { name: 'Wild Thunder Owl', hp: 380, speed: 4.2, dmg: 12, cd: 2.4, wind: .7, radius: 1.2, h: 2.9, score: 700, ult: 14, stride: 1, range: 46, ranged: 'orb', build: buildWildOwl, pitch: 1.1, tames: 'owl' },
+  wild_tusker: { name: 'Wild Shadow Tusker', hp: 1100, speed: 1.6, dmg: 26, cd: 3.6, wind: 1.1, radius: 2.4, h: 5.2, score: 1500, ult: 25, stride: 2.4, knockRes: .85, build: buildWildTusker, pitch: .6, tames: 'tusker' },
 };
 const TYPES = Object.keys(ETYPES);
 const iceMat = new THREE.MeshLambertMaterial({ color: 0x3a6aff, emissive: 0x1a3aaa, transparent: true, opacity: .3, flatShading: true, depthWrite: false });
 
 /* ================= GAME STATE ================= */
+// swipe: 'side' / 'down' / 'any' = released by moving the hand fast in that direction (a held sign of the same shape casts the held technique)
 const SPELLS = {
-  bolt: { sign: 'PALM', name: 'Dismantle', color: '#eef3ff', cost: 7, charge: .08, cd: .28, key: '1', desc: 'Flat hand, then sweep it sideways through the air: an invisible cut flies at your target.' },
-  chain: { sign: 'PEACE', name: 'Cleave', color: '#ff5a6a', cost: 22, charge: .35, cd: 1.1, key: '2', desc: 'One brutal cut that adapts to its target: the tougher the foe, the deeper it bites.' },
-  meteor: { sign: 'FIST', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '3', desc: 'Draw a bow of flame and loose one arrow that bursts into a firestorm.' },
-  frost: { sign: 'HORNS', name: 'Blue', color: '#4aa8ff', cost: 28, charge: .45, cd: 5, key: '4', desc: 'A point of attraction that drags foes together and pins them there.' },
-  gale: { sign: 'SHAKA', name: 'Red', color: '#ff3a3a', cost: 20, charge: .3, cd: 3.5, key: '5', desc: 'Repulsion: a burst that hurls everything in front of you away.' },
-  heal: { sign: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', desc: 'Turn cursed energy back on itself to mend the gate.' },
+  // ---- AREN: cuts and flame (Sukuna-style) ----
+  bolt: { char: 'aren', sign: 'PALM', swipe: 'side', icon: 'PALMSIDE', name: 'Dismantle', color: '#eef3ff', cost: 7, charge: .08, cd: .28, key: '1', repeat: true, desc: 'Flat hand swept sideways: an invisible cut flies at your target.' },
+  world: { char: 'aren', sign: 'SWORD', swipe: 'side', icon: 'SWORDSIDE', name: 'World Cutting Slash', color: '#ffffff', cost: 60, charge: .1, cd: 14, key: '2', desc: 'Two blade fingers swept sideways: one enormous cut across the whole lane.' },
+  web: { char: 'aren', sign: 'PALM', swipe: 'down', icon: 'PALMDOWN', name: 'Spiderweb', color: '#ff8a9a', cost: 30, charge: .08, cd: 6, key: '3', desc: 'Flat hand slammed downward: a web of cuts tears outward from the target.' },
+  chain: { char: 'aren', sign: 'PEACE', icon: 'PEACE', name: 'Cleave', color: '#ff5a6a', cost: 22, charge: .35, cd: 1.1, key: '4', desc: 'One brutal cut that adapts to its target: the tougher the foe, the deeper it bites.' },
+  meteor: { char: 'aren', sign: 'FIST', icon: 'FIST', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '5', desc: 'Hold a fist to draw a bow of flame, then loose an arrow that bursts into a firestorm.' },
+  flash: { char: 'aren', sign: 'FIST', swipe: 'any', icon: 'FISTPUNCH', name: 'Black Flash', color: '#ff2a3a', cost: 26, charge: .05, cd: 4, key: '6', desc: 'Throw the fist as a fast punch: black lightning, and the hit lands many times over.' },
+  heal: { char: 'aren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '7', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
+  // ---- REI: shadow-puppet signs call shadow beasts ----
+  hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Shadow Hounds', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'The dog shadow: two fingers together, thumb up like an ear. Hounds run down the target, then hunt another.' },
+  rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a flood of shadow rabbits trips up every curse on the field.' },
+  frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises and pins a curse with its tongue.' },
+  tusker: { char: 'rei', tame: true, sign: 'FIST', icon: 'FIST', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'A giant of shadow and floodwater drops onto the curses.' },
+  owl: { char: 'rei', tame: true, sign: 'SHAKA', icon: 'SHAKA', name: 'Thunder Owl', color: '#ffe14a', cost: 22, charge: .35, cd: 1.6, key: '5', desc: 'Thumb and pinky spread like wings: a shadow owl dives and strikes with lightning.' },
+  rest: { char: 'rei', sign: 'THUMB', icon: 'THUMB', name: 'Shadow Mend', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Shadows knit the gate back together.' },
+  // ---- MAREN: the limitless ----
+  lapse: { char: 'maren', sign: 'PEACE', icon: 'PEACE', name: 'Blue Points', color: '#4aa8ff', cost: 8, charge: .18, cd: .42, key: '1', repeat: true, desc: 'Small points of attraction fired fast at long range. Hold to keep firing.' },
+  gale: { char: 'maren', sign: 'POINT', icon: 'POINT', name: 'Reversal: Red', color: '#ff3a3a', cost: 22, charge: .3, cd: 3, key: '2', desc: 'Red gathers at your fingertip: a blast of repulsion hurls everything away.' },
+  frost: { char: 'maren', sign: 'PALM', icon: 'PALM', name: 'Lapse: Blue', color: '#4aa8ff', cost: 28, charge: .45, cd: 5, key: '3', desc: 'An open hand pulls: curses are dragged together and pinned in place.' },
+  purple: { char: 'maren', sign: 'SWORD', icon: 'SWORD', name: 'Hollow Purple', color: '#b04aff', cost: 60, charge: 1.4, cd: 9, key: '4', desc: 'Two blade fingers: Blue and Red crash together into a sphere that erases the lane.' },
+  sight: { char: 'maren', sign: 'SHAKA', icon: 'SHAKA', name: 'Clear Sight', color: '#9ad8ff', cost: 25, charge: .3, cd: 10, key: '5', desc: 'See every curse at once: all of them take 50% more damage for 6 seconds.' },
+  mend2: { char: 'maren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
 };
-const ULT = { name: 'Domain Expansion', color: '#ff2a4a', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' };
-const SIGN2SPELL = Object.fromEntries(Object.entries(SPELLS).map(([id, S]) => [S.sign, id])); SIGN2SPELL.SWORD = 'bolt'; // two blade fingers work for Dismantle too
-const DCOL = { blue: '#8ac4ff', red: '#ff8080', slash: '#ffffff', cleave: '#ff8090', fire: '#ffa040', shock: '#9fe0ff', ice: '#bff4ff', wind: '#e0ffe8', holy: '#ffe27a', arcane: '#d0a0ff' };
+const CHARS = {
+  aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'PALM2', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
+    ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'PALM2', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' } },
+  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with only the Shadow Hounds. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
+    ult: { name: 'Shadow Garden', color: '#3a4aff', icon: 'PALM2', desc: 'Both palms: the ground turns to shadow and swallows every curse in sight.' } },
+  maren: { name: 'MAREN', title: 'The Limitless', color: '#4aa8ff', pic: 'maren', ultSign: 'CROSS', blurb: 'Blue, Red and Hollow Purple at long range. Many arrows and orbs simply stop before they reach her.',
+    ult: { name: 'Boundless Void', color: '#9aa8ff', icon: 'CROSS', desc: 'Cross your fingers (middle over index) when the domain bar is full: every curse in sight freezes, then shatters.' } },
+};
+const KITS = {}, PRIMARY = {};
+for (const c in CHARS) { KITS[c] = {}; PRIMARY[c] = {}; }
+for (const [id, S] of Object.entries(SPELLS)) { (KITS[S.char][S.sign] = KITS[S.char][S.sign] || []).push(id); }
+for (const c in KITS) for (const sg in KITS[c]) PRIMARY[c][sg] = KITS[c][sg].find(id => !SPELLS[id].swipe) || KITS[c][sg][0];
+const TAMED = new Set((() => { try { return JSON.parse(localStorage.getItem('runehand_tamed') || '[]'); } catch (e) { return []; } })());
+const tamedOf = owner => owner === ME ? TAMED : (players[owner] && players[owner].tamed) || new Set();
+const isLocked = (id, owner) => !!SPELLS[id].tame && !tamedOf(owner).has(id);
+const TAME_ORDER = ['rabbits', 'frog', 'owl', 'tusker'], WILD = { rabbits: 'wild_rabbit', frog: 'wild_toad', owl: 'wild_owl', tusker: 'wild_tusker' };
+const charOf = owner => (players[owner] && players[owner].char) || 'aren';
+const kitOf = owner => KITS[charOf(owner)] || KITS.aren;
+let SIGN2SPELL = PRIMARY.aren, ULT = CHARS.aren.ult;
+const cdOf = id => (SPELLS[id].heal ? stats.healCd : SPELLS[id].cd * (id === 'flash' ? stats.flashCd : id === 'purple' ? stats.purpleCd : 1)) * stats.cdMul;
+const DCOL = { shadow: '#a8b0ff', purple: '#d89aff', flash: '#ff4a5a', blue: '#8ac4ff', red: '#ff8080', slash: '#ffffff', cleave: '#ff8090', fire: '#ffa040', shock: '#9fe0ff', ice: '#bff4ff', wind: '#e0ffe8', holy: '#ffe27a', arcane: '#d0a0ff' };
 const stats = {};
-function resetStats() { Object.assign(stats, { boltDmg: 21, boltCount: 1, chainDmg: 42, chains: 0, meteorR: 8, meteorDmg: 130, frostR: 7, frostT: 3, galeK: 22, galeDmg: 10, galeSlow: false, healAmt: 35, healCd: 10, maxMana: 100, regen: 11, maxHp: 100, mirror: false, wardCost: 14, siphon: false, cdMul: 1, burnMul: 1, armor: 0, dmgMul: 1 }); }
+function resetStats() { Object.assign(stats, { webR: 6, webDmg: 55, flashMul: 1, flashCd: 1, worldDmg: 230, hounds: 2, summonMul: 1, purpleR: 3.5, purpleCd: 1, lapseCount: 1, boltDmg: 21, boltCount: 1, chainDmg: 42, chains: 0, meteorR: 8, meteorDmg: 130, frostR: 7, frostT: 3, galeK: 22, galeDmg: 10, galeSlow: false, healAmt: 35, healCd: 10, maxMana: 100, regen: 11, maxHp: 100, mirror: false, wardCost: 14, siphon: false, cdMul: 1, burnMul: 1, armor: 0, dmgMul: 1 }); }
 resetStats();
 const RUNES = [
-  { id: 'ember', e: 'slash', c: '#eef3ff', n: 'Sharpened Edge', d: 'Dismantle cuts 30% deeper', a: () => stats.boltDmg *= 1.3 },
-  { id: 'twin', e: 'cross', c: '#eef3ff', n: 'Twin Cuts', d: 'Dismantle throws one extra slash', a: () => stats.boltCount++ },
-  { id: 'storm', e: 'slash', c: '#ff5a6a', n: 'Wide Cleave', d: 'Cleave also cuts 2 foes standing nearby', a: () => stats.chains += 2 },
-  { id: 'thunder', e: 'cross', c: '#ff5a6a', n: 'Deep Cleave', d: 'Cleave damage +35%', a: () => stats.chainDmg *= 1.35 },
-  { id: 'cata', e: 'arrow', c: '#ff7a1a', n: 'Great Flame', d: 'Open bursts 30% wider and 20% hotter', a: () => { stats.meteorR *= 1.3; stats.meteorDmg *= 1.2; } },
-  { id: 'glacier', e: 'swirl', c: '#4aa8ff', n: 'Heavy Blue', d: 'Blue holds foes 1.5s longer and pulls 20% wider', a: () => { stats.frostT += 1.5; stats.frostR *= 1.2; } },
-  { id: 'tempest', e: 'burst', c: '#ff3a3a', n: 'Crimson Burst', d: 'Red pushes 50% harder, hits 3x as hard, and slows', a: () => { stats.galeK *= 1.5; stats.galeDmg *= 3; stats.galeSlow = true; } },
+  { id: 'ember', ch: 'aren', e: 'slash', c: '#eef3ff', n: 'Sharpened Edge', d: 'Dismantle cuts 30% deeper', a: () => stats.boltDmg *= 1.3 },
+  { id: 'twin', ch: 'aren', e: 'cross', c: '#eef3ff', n: 'Twin Cuts', d: 'Dismantle throws one extra slash', a: () => stats.boltCount++ },
+  { id: 'storm', ch: 'aren', e: 'slash', c: '#ff5a6a', n: 'Wide Cleave', d: 'Cleave also cuts 2 foes standing nearby', a: () => stats.chains += 2 },
+  { id: 'thunder', ch: 'aren', e: 'cross', c: '#ff5a6a', n: 'Deep Cleave', d: 'Cleave damage +35%', a: () => stats.chainDmg *= 1.35 },
+  { id: 'cata', ch: 'aren', e: 'arrow', c: '#ff7a1a', n: 'Great Flame', d: 'Open bursts 30% wider and 20% hotter', a: () => { stats.meteorR *= 1.3; stats.meteorDmg *= 1.2; } },
+  { id: 'glacier', ch: 'maren', e: 'swirl', c: '#4aa8ff', n: 'Heavy Blue', d: 'Blue holds foes 1.5s longer and pulls 20% wider', a: () => { stats.frostT += 1.5; stats.frostR *= 1.2; } },
+  { id: 'tempest', ch: 'maren', e: 'burst', c: '#ff3a3a', n: 'Crimson Burst', d: 'Red pushes 50% harder, hits 3x as hard, and slows', a: () => { stats.galeK *= 1.5; stats.galeDmg *= 3; stats.galeSlow = true; } },
   { id: 'well', e: 'drop', c: '#7f6bff', n: 'Deep Reserves', d: '+30 max cursed energy for every sorcerer', a: () => { stats.maxMana += 30; for (const p of players) p.mana += 30; } },
   { id: 'flow', e: 'drop', c: '#4ad8ff', n: 'Steady Flow', d: 'Cursed energy comes back 30% faster', a: () => stats.regen *= 1.3 },
   { id: 'vital', e: 'heart', c: '#ff5a6a', n: 'Vitality', d: '+25 max health and fully mend the gate', a: () => { stats.maxHp += 25; game.hp = stats.maxHp; } },
   { id: 'siphon', e: 'eye', c: '#c06aff', n: 'Soul Siphon', d: 'Each kill restores 3 health and 5 cursed energy', once: true, a: () => stats.siphon = true },
   { id: 'quick', e: 'hourglass', c: '#ffd36a', n: 'Quickened Seals', d: 'All cooldowns 15% shorter', a: () => stats.cdMul *= .85 },
-  { id: 'kindle', e: 'flame', c: '#ff7a1a', n: 'Lingering Flame', d: 'Burning from Open deals double damage', a: () => stats.burnMul *= 2 },
+  { id: 'kindle', ch: 'aren', e: 'flame', c: '#ff7a1a', n: 'Lingering Flame', d: 'Burning from Open deals double damage', a: () => stats.burnMul *= 2 },
   { id: 'gate', e: 'shield', c: '#9ab0c8', n: 'Iron Gate', d: 'Take 20% less damage', a: () => stats.armor = 1 - (1 - stats.armor) * .8 },
+  { id: 'web', ch: 'aren', e: 'cross', c: '#ff8a9a', n: 'Wide Web', d: 'Spiderweb spreads 30% wider and cuts 25% deeper', a: () => { stats.webR *= 1.3; stats.webDmg *= 1.25; } },
+  { id: 'flash2', ch: 'aren', e: 'burst', c: '#ff2a3a', n: 'Second Flash', d: 'Black Flash hits 30% harder and recharges 30% faster', a: () => { stats.flashMul *= 1.3; stats.flashCd *= .7; } },
+  { id: 'pack', ch: 'rei', e: 'eye', c: '#8a9aff', n: 'Bigger Pack', d: 'Shadow Hounds: one more hound runs with the pack', a: () => stats.hounds++ },
+  { id: 'beasts', ch: 'rei', e: 'drop', c: '#6a7aff', n: 'Deeper Shadows', d: 'Every shadow beast hits 30% harder', a: () => stats.summonMul *= 1.3 },
+  { id: 'hollow', ch: 'maren', e: 'swirl', c: '#b04aff', n: 'Hollow Focus', d: 'Hollow Purple is 40% bigger and recharges 25% faster', a: () => { stats.purpleR *= 1.4; stats.purpleCd *= .75; } },
+  { id: 'lapse2', ch: 'maren', e: 'drop', c: '#4aa8ff', n: 'Twin Points', d: 'Blue Points fires two at once', a: () => stats.lapseCount++ },
   { id: 'mend', e: 'leaf', c: '#7dff8a', n: 'Perfect Reversal', d: 'Reverse Technique heals 60% more and recharges twice as fast', a: () => { stats.healAmt *= 1.6; stats.healCd /= 2; } },
 ];
 let STORY = [
@@ -922,9 +1004,9 @@ let BEATS = {
 };
 const FLAVOR = ['Lesser curses scurry ahead of the horde', 'War drums echo down the valley', 'The horde smells your fear', 'Torches flicker at the gate', 'Something big is coming', 'The ground shakes with every step'];
 const game = { state: 'title', stateT: 0, wave: 0, hp: 100, ult: 0, score: 0, kills: 0, combo: 0, comboT: 0, queue: [], spawnT: 0, phase: '', phaseT: 0, boss: null, bossFrac: -1, god: false, wardOn: false, wardOwners: new Set(), wardA: 0, wardHit: 0, ultHold: 0, shake: 0, hurt: 0, flashW: 0, flashG: 0, timeScale: 1, left: 0, best: +(localStorage.getItem('runehand_best') || 0), paused: false };
-const players = [{ mana: 100, cds: {}, noMana: 0 }, { mana: 100, cds: {}, noMana: 0 }];
+const players = [{ mana: 100, cds: {}, noMana: 0, char: 'aren' }, { mana: 100, cds: {}, noMana: 0, char: 'aren' }];
 const PCOL = ['#ffcf5a', '#5ad8ff'];
-function resetPlayers() { for (const p of players) { p.mana = stats.maxMana; p.cds = { bolt: 0, chain: 0, ward: 0, meteor: 0, frost: 0, gale: 0, heal: 0 }; p.noMana = 0; } }
+function resetPlayers() { for (const p of players) { p.mana = stats.maxMana; p.cds = Object.fromEntries(Object.keys(SPELLS).map(k => [k, 0])); p.noMana = 0; } }
 resetPlayers();
 let ME = 0;
 const enemies = [], enemyById = new Map(), projs = [], eprojs = [], bolts = [], dnums = [], timers = [], taken = new Set();
@@ -944,10 +1026,10 @@ function smoothPts(P, it = 2) { for (let n = 0; n < it; n++) { const Q = []; for
 function capsulePts(x0, y0, x1, y1, r) { const a = Math.atan2(y1 - y0, x1 - x0), P = []; for (let i = 0; i <= 8; i++) { const t = a - Math.PI / 2 + i / 8 * Math.PI; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); } for (let i = 0; i <= 8; i++) { const t = a + Math.PI / 2 + i / 8 * Math.PI; P.push([x0 + Math.cos(t) * r, y0 + Math.sin(t) * r]); } return P; }
 function inkShape(g, P, fill, w = 2.6) { g.fillStyle = fill; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); rpath(g, P, true, w); }
 function splash(g, cx, cy, r, col) { g.save(); g.globalAlpha = .3; g.fillStyle = col; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(cx + AR() * r * .3, cy + AR() * r * .3, r * (.6 + Math.abs(AR()) * .4), 0, 7); g.fill(); } g.restore(); }
-const POSES = { SWORD: [1, 1, 0, 0, 'in', 'sword'], POINT: [1, 0, 0, 0, 'in'], PEACE: [1, 1, 0, 0, 'in'], THREE: [1, 1, 1, 0, 'in'], PALM: [1, 1, 1, 1, 'out'], FIST: [0, 0, 0, 0, 'in'], HORNS: [1, 0, 0, 1, 'in'], SHAKA: [0, 0, 0, 1, 'out'], THUMB: [0, 0, 0, 0, 'up'] };
+const POSES = { DOG: [1, 1, 0, 0, 'up2', 'sword'], OK: [0, 1, 1, 1, 'ok'], CROSS: [1, 1, 0, 0, 'in', 'cross'], SWORD: [1, 1, 0, 0, 'in', 'sword'], POINT: [1, 0, 0, 0, 'in'], PEACE: [1, 1, 0, 0, 'in'], THREE: [1, 1, 1, 0, 'in'], PALM: [1, 1, 1, 1, 'out'], FIST: [0, 0, 0, 0, 'in'], HORNS: [1, 0, 0, 1, 'in'], SHAKA: [0, 0, 0, 1, 'out'], THUMB: [0, 0, 0, 0, 'up'] };
 function drawHandPic(g, pose, ox, oy, sc) {
   g.save(); g.translate(ox, oy); g.scale(sc, sc);
-  const F = pose[5] === 'sword' ? [[52, 44, 0, 8], [61, 47, 0, 8.5], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : [[47, 42, -6, 8.5], [59, 47, -1, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]], ext = pose.slice(0, 4), th = pose[4];
+  const F = pose[5] === 'cross' ? [[47, 46, 16, 8.5], [61, 47, -14, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : pose[5] === 'sword' ? [[52, 44, 0, 8], [61, 47, 0, 8.5], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : [[47, 42, -6, 8.5], [59, 47, -1, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]], ext = pose.slice(0, 4), th = pose[4];
   // a wizard's sleeve with a gold cuff
   inkShape(g, [[34, 104], [92, 104], [104, 128], [22, 128]], '#1c2030', 2.4); rpath(g, [[38, 98], [88, 98]], false, 3, '#141018'); rpath(g, [[38, 92], [88, 92]], false, 2.4, '#141018');
   F.forEach(([x, L, tl, r], i) => { if (ext[i]) { inkShape(g, capsulePts(x, 72, x + tl, 72 - L, r), PAPER); rpath(g, [[x + tl * .55 - r * .5, 72 - L * .5], [x + tl * .55 + r * .4, 72 - L * .52]], false, 1.2); } });
@@ -955,6 +1037,8 @@ function drawHandPic(g, pose, ox, oy, sc) {
   inkShape(g, smoothPts([[38, 66], [90, 63], [94, 92], [86, 106], [42, 106], [37, 96]]), PAPER, 2.8);
   F.forEach(([x, , , r], i) => { if (!ext[i]) { inkShape(g, capsulePts(x, 76, x + 1, 64, r), PAPER, 2.3); rpath(g, [[x - r * .6, 75], [x + r * .6, 75]], false, 1.4); } });
   if (th === 'in') inkShape(g, capsulePts(42, 100, 66, 84, 8), PAPER);
+  if (th === 'up2') inkShape(g, capsulePts(42, 88, 30, 50, 8), PAPER); // the dog's ear
+  if (th === 'ok') { inkShape(g, capsulePts(44, 96, 30, 66, 8), PAPER); inkShape(g, capsulePts(46, 72, 34, 60, 8), PAPER); g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.arc(33, 63, 6, 0, 7); g.stroke(); }
   if (th === 'up') inkShape(g, capsulePts(44, 86, 42, 36, 8.5), PAPER);
   rpath(g, [[50, 92], [64, 96], [80, 92]], false, 1.3);
   for (let k = 0; k < 4; k++) rpath(g, [[76 + k * 4.5, 103], [82 + k * 4.5, 95]], false, 1.1);
@@ -988,13 +1072,20 @@ const DOODLES = {
 function makeArt(key, col) {
   const id = key + '|' + col; if (ART[id]) return ART[id];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); let sd = 7; for (const ch of id) sd = (sd * 31 + ch.charCodeAt(0)) % 2147483646 + 1; AR = artRng(sd);
+  const motion = /(SIDE|DOWN|PUNCH)$/.exec(key); if (motion) key = key.slice(0, -motion[1].length);
   if (POSES[key] || key === 'PALM2') splash(g, 64, 70, 48, col || '#c9a46a');
   else { g.fillStyle = PAPER; g.globalAlpha = .92; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.globalAlpha = 1; rpath(g, smoothPts(Array.from({ length: 12 }, (_, i) => [64 + Math.cos(i / 12 * 6.283) * 58, 64 + Math.sin(i / 12 * 6.283) * 58])), true, 2.4); }
   if (POSES[key]) drawHandPic(g, POSES[key], 0, 0, 1);
   else if (key === 'PALM2') { drawHandPic(g, POSES.PALM, -6, 40, .68); g.save(); g.translate(128, 0); g.scale(-1, 1); drawHandPic(g, POSES.PALM, -6, 40, .68); g.restore(); }
+  if (motion) { g.save(); g.strokeStyle = INK; g.lineCap = 'round';
+    if (motion[1] === 'SIDE') for (let i = 0; i < 3; i++) rpath(g, [[4, 50 + i * 14], [26, 48 + i * 14]], false, 3);
+    if (motion[1] === 'DOWN') { for (let i = 0; i < 3; i++) rpath(g, [[38 + i * 22, 4], [40 + i * 22, 20]], false, 3); for (let i = 0; i < 5; i++) rpath(g, [[64, 122], [64 + Math.cos(i * .8 + .3) * 40, 122 - Math.sin(i * .8 + .3) * 14]], false, 1.6); }
+    if (motion[1] === 'PUNCH') { g.strokeStyle = '#ff2a3a'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; rpath(g, [[64 + Math.cos(a) * 46, 70 + Math.sin(a) * 46], [64 + Math.cos(a) * 60, 70 + Math.sin(a) * 60]], false, 3, i % 2 ? '#1a0a10' : '#ff2a3a'); } }
+    g.restore(); }
   else if (DOODLES[key]) { g.save(); g.translate(64, 64); g.scale(.8, .8); g.translate(-64, -64); DOODLES[key](g, col); g.restore(); }
   return ART[id] = { c, url: c.toDataURL() };
 }
+const iconPic = (id, cls) => pic(SPELLS[id].icon || SPELLS[id].sign, SPELLS[id].color, cls);
 const pic = (key, col, cls = 'pic') => `<img class="${cls}" src="${makeArt(key, col).url}" alt="">`;
 const signPic = (sign, cls) => { const sp = SIGN2SPELL[sign]; return pic(sign, sp ? SPELLS[sp].color : '#c9a46a', cls); };
 
@@ -1024,7 +1115,33 @@ const FXF = {
     burst(x, 2.5, -3.5, 40, [[1, .2, .2], [1, .6, .5]], 14, .4, 1.2); flashLight(x, 3, -4, 0xff3030, 900, .35);
     game.shake = Math.max(game.shake, .45); sfx('red');
   },
-  domain() { game.domainT = 3; game.flashW = .5; game.shake = Math.max(game.shake, .5); sfx('domain'); },
+  domain(kind) { game.domainT = 3; game.domainKind = kind || 'cut'; game.flashW = kind === 'void' ? .9 : .5; game.shake = Math.max(game.shake, .5); sfx(kind === 'shadow' ? 'garden' : kind === 'void' ? 'voidd' : 'domain'); },
+  web(x, z, r) { const y = terrainH(x, z) + .08, g = new THREE.Group(); g.position.set(x, y, z); const m = new THREE.MeshBasicMaterial({ color: 0xffe0e6, transparent: true, opacity: .95, depthWrite: false });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, sp = new THREE.Mesh(BOX, m); sp.scale.set(r, .06, .12); sp.position.set(Math.cos(a) * r / 2, 0, Math.sin(a) * r / 2); sp.rotation.y = -a; g.add(sp); }
+    for (const rr of [.35, .7, 1]) { const ring = new THREE.Mesh(RINGG, m); ring.scale.setScalar(r * rr); g.add(ring); }
+    addTemp(g, .9, (o, k) => { m.opacity = .95 * (1 - k); o.scale.setScalar(.6 + .4 * Math.min(1, k * 5)); });
+    FXF.slashHit(x, y + 1, z, 1); smoke(x, y, z, 14, 2, 1.4, .3, r * .5); sfx('web'); },
+  blackFlash(x, y, z) { for (let i = 0; i < 5; i++) { const a = rand(0, 6.283), L = rand(2.5, 5); bolts.push({ pts: [new V3(x, y, z), new V3(x + Math.cos(a) * L * .5, y + rand(-1, 1.5), z + Math.sin(a) * L * .4), new V3(x + Math.cos(a) * L, y + rand(-1.5, 2), z + Math.sin(a) * L * .6)], t: 0, life: .35, black: true }); }
+    burst(x, y, z, 40, [[1, .1, .15], [.3, 0, .05]], 14, .5, .9); for (let i = 0; i < 20; i++) SMK.emit(x, y, z, rand(-6, 6), rand(-2, 5), rand(-6, 6), .6, 1, 2.2, .02, .01, .02, .9, 0, 2);
+    flashLight(x, y, z, 0xff2030, 600, .2); game.shake = Math.max(game.shake, .55); game.flashW = Math.max(game.flashW, .15); sfx('blackflash'); },
+  worldCut(z0) { cuts.push({ world: true, x: 0, y: 1.5, z: z0, t: 0, life: .8 }); game.shake = Math.max(game.shake, 1); game.flashW = Math.max(game.flashW, .3); sfx('worldcut'); },
+  bite(x, y, z) { for (let i = 0; i < 12; i++) SMK.emit(x, y, z, rand(-3, 3), rand(0, 3), rand(-3, 3), .5, .5, 1.2, .03, .03, .07, .8, 0, 2); burst(x, y, z, 10, [[.6, .65, 1]], 5, .3, .35); sfx('bite'); },
+  poof(x, y, z) { for (let i = 0; i < 10; i++) SMK.emit(x, y, z, rand(-1, 1), rand(.5, 2), rand(-1, 1), .7, .6, 1.6, .03, .03, .06, .7, -.2, 1); },
+  owlHit(x, y, z) { bolts.push({ pts: [new V3(x, y + 14, z), new V3(x + rand(-1, 1), y + 7, z), new V3(x, y, z)], t: 0, life: .3 }); burst(x, y, z, 30, [C.shock, [1, .9, .4]], 10, .5, .7); flashLight(x, y + 2, z, 0xffe080, 500, .2); sfx('owlhit'); },
+  tuskerHit(x, z) { const y = terrainH(x, z); burst(x, y + .5, z, 120, [[.3, .55, 1], [.7, .85, 1]], 20, 1, 1.4, { up: 1.8, g: 14 }); smoke(x, y + 1, z, 26, 3.5, 2.6, .05, 4); scorch(x, z, 7); game.shake = Math.max(game.shake, .9); sfx('splash'); },
+  frog(fx0, fz0, tx, tz) { const y0 = terrainH(fx0, fz0), g = new THREE.Group(), fm = new THREE.MeshLambertMaterial({ color: 0x0e1a14, flatShading: true }); part(SPH, fm, g, 0, .9, 0, 1.4, .9, 1.2); for (const sx of [-1, 1]) { part(SPH, fm, g, sx * .6, 1.6, .5, .35); part(SPH6, eyeY, g, sx * .6, 1.75, .78, .12); }
+    const ty = terrainH(tx, tz), tongue = new THREE.Mesh(CYL, new THREE.MeshBasicMaterial({ color: 0xd04a6a })); const from = new V3(0, 1.1, 1), to = new V3(tx - fx0, ty + 1.2 - y0, tz - fz0), len = from.distanceTo(to); tongue.scale.set(.12, len, .12); tongue.position.copy(from).add(to).multiplyScalar(.5); tongue.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize()); g.add(tongue);
+    g.position.set(fx0, y0, fz0); g.rotation.y = 0; addTemp(g, 1.4, (o, k) => { o.position.y = y0 - 1.6 + Math.min(1, k * 6) * 1.6 - Math.max(0, k - .8) * 8; tongue.visible = k < .5; });
+    smoke(fx0, y0, fz0, 10, 1.5, 1, .03, 1); sfx('croak'); },
+  rabbits() { for (let i = 0; i < 240; i++) { const x = rand(-16, 16), z = rand(-3, 2); SMK.emit(x, .4, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1.2, 2), .5, .7, .02, .02, .04, .95, 9, .1); if (i % 3 === 0) FX.emit(x, .6, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1, 1.6), .15, .1, 1, 1, 1, .9, 9, .1); } sfx('patter'); },
+  blueHit(x, y, z) { for (let i = 0; i < 24; i++) { const a = rand(0, 6.283), r = rand(1.5, 3); FX.emit(x + Math.cos(a) * r, y + rand(-1, 1), z + Math.sin(a) * r, -Math.cos(a) * r * 4, 0, -Math.sin(a) * r * 4, .3, .45, .05, .35, .65, 1, .9); } sfx('cut'); },
+  purpleCast() { game.flashW = Math.max(game.flashW, .35); game.shake = Math.max(game.shake, .6); sfx('purple'); },
+  purpleHit(x, y, z) { burst(x, y, z, 50, [[.7, .3, 1], [1, 1, 1]], 16, .7, 1.2); flashLight(x, y, z, 0xb04aff, 700, .3); },
+  sight() { game.sightT = 1.2; sfx('sight'); },
+  stopped(x, y, z) { burst(x, y, z, 10, [[.7, .85, 1]], 3, .5, .4); },
+  tamed(id) { if (charOf(ME) === 'rei' && !TAMED.has(id)) { TAMED.add(id); try { localStorage.setItem('runehand_tamed', JSON.stringify([...TAMED])); } catch (e) {} for (const k in spEls) delete spEls[k]; } fxe_local_banner(id); },
+  notTamed(o, id) { if (o === ME) { floatMsg(SPELLS[id].name + ' is not tamed yet: beat it in a taming ritual', '#8a9aff'); sfx('fizz'); } },
+  compSign(c, icon) { const m = comps.find(q => q.c === c); if (m) { m.signT = 1.3; m.icon = icon; m.castT = .6; } },
   boltHit(x, y, z, k) {
     const col = k === 'shock' ? C.shock : k === 'orb' ? C.orb : k === 'arcane' ? C.arcane : [C.fire, C.fire2, C.ember];
     burst(x, y, z, 24, col, 9, .5, .9, { g: 4 }); smoke(x, y, z, 3, 1, 1.2, .15, .4);
@@ -1092,7 +1209,7 @@ const FXF = {
   summon(x, z) { const y = terrainH(x, z); for (let i = 0; i < 30; i++) SMK.emit(x + rand(-4, 4), y + rand(0, 2), z - rand(1, 6), rand(-1, 1), rand(1, 3), rand(-1, 1), 2, 2, 5, .25, .1, .35, .8, -.2, .5); },
   nomana(o) { if (o === ME) { floatMsg('Not enough cursed energy', '#b8a0ff'); sfx('fizz'); } },
   gameover() { showOver(); },
-  say(who, txt, dur) { showSay(who, txt, dur); },
+  say(who, txt, dur) { showSay(who, txt, dur); const c = who && who.toLowerCase(); if (CHARS[c]) { if (SEASON_IDX !== 0 || (travel && travel.ending)) revealed.add(c); const m = comps.find(q => q.c === c); if (m) m.talkT = Math.max(4, dur || 0); } },
   letterbox(on) { document.body.classList.toggle('cine', !!on); },
   endScreen(w, k, sc) { showEnd(w, k, sc); },
 };
@@ -1117,6 +1234,7 @@ function showEnd(w, k, sc) {
 }
 function fxe(n, ...a) { FXF[n](...a); if (NET.role === 'host' && NET.open) NET.ev.push([n, ...a]); }
 let msgFloat = null;
+const fxe_local_banner = id => { banner('TAMED!', SPELLS[id].name + ' now answers your shadow sign', 2.6); sfx('select'); };
 function floatMsg(t, c) { msgFloat = { t: 0, txt: t, c }; }
 
 /* ================= ENEMIES ================= */
@@ -1193,7 +1311,7 @@ function simEnemy(e, dt) {
   e.burn = e.burnT > 0;
   if (e.frozenT > 0) { e.frozenT -= dt; if (e.frozenT <= 0) { e.slowT = 2; fxe('thaw', r2(e.x), r2(e.gy + e.h * .5), r2(e.z)); } }
   e.frozen = e.frozenT > 0;
-  if (e.stunT > 0) e.stunT -= dt; if (e.slowT > 0) e.slowT -= dt;
+  if (e.stunT > 0) e.stunT -= dt; if (e.slowT > 0) e.slowT -= dt; if (e.markT > 0) e.markT -= dt; e.marked = e.markT > 0;
   e.x += e.kx * dt; e.z += e.kz * dt; const kd = Math.exp(-dt * 3.2); e.kx *= kd; e.kz *= kd;
   if (e.hop > 0 || e.vy > 0) { e.vy -= 24 * dt; e.hop = Math.max(0, e.hop + e.vy * dt); if (e.hop <= 0) e.vy = 0; }
   const wallZ = -4.4 - e.r * .5; if (e.z > wallZ) e.z = wallZ; e.x = clamp(e.x, -75, 75); e.z = Math.max(e.z, -170);
@@ -1269,11 +1387,13 @@ function kill(e) {
   game.score += pts; game.ult = Math.min(100, game.ult + e.T.ult);
   if (stats.siphon) { game.hp = Math.min(stats.maxHp, game.hp + 3); for (const p of players) p.mana = Math.min(stats.maxMana, p.mana + 5); }
   fxe('kill', r2(e.x), r2(e.gy + e.h * .5), r2(e.z), e.T.boss ? 1 : 0, e.T.pitch, pts);
+  if (e.T.tames) fxe('tamed', e.T.tames);
   if (e.T.boss) { game.boss = null; fxe('banner', 'CURSE EXORCISED!', e.T.name + ' comes apart in black smoke…', 3); game.shake = 1.2; }
 }
 function damage(e, amt, kind, o = {}) {
   if (e.dead || e.gone) return 0; const T = e.T; let m = stats.dmgMul;
   if (kind === 'fire') m *= (T.fireMul || 1); if (kind === 'shock') m *= (T.shockMul || 1);
+  if (e.markT > 0) m *= 1.5;
   if (o.big && e.frozenT > 0) { m *= 1.6; e.frozenT = 0; e.frozen = false; fxe('shatter', r2(e.x), r2(e.gy + e.h * .5), r2(e.z)); }
   const d = amt * m; e.hp -= d; e.flash = .12;
   fxe('dn', r2(e.x + rand(-.4, .4)), r2(e.gy + e.h * 1.02), r2(e.z), Math.round(d), DCOL[kind] || '#fff', o.big ? 1 : 0);
@@ -1286,6 +1406,7 @@ function aoe(p, r, dmg, kind, o = {}) {
     if (o.knock) { const kr = 1 - (e.T.knockRes || 0), nx = d > .01 ? dx / d : 0, nz = d > .01 ? dz / d : -1; e.kx += nx * o.knock * kr * f; e.kz += nz * o.knock * kr * f; e.vy += o.knock * .45 * kr * f; e.hop = Math.max(e.hop, .01); e.wind = 0; e.wk = 0; }
     if (o.burn) e.burnT = Math.max(e.burnT, o.burn);
     if (o.freeze) { e.frozenT = Math.max(e.frozenT, e.T.boss ? 1.2 : o.freeze); e.wind = 0; e.wk = 0; }
+    if (o.stun) e.stunT = Math.max(e.stunT, o.stun);
     if (o.pull && d > .5) { e.x -= dx / d * Math.min(d - .5, o.pull * .25); e.z = Math.min(e.z - dz / d * Math.min(d - .5, o.pull * .25), -4.4 - e.r * .5); }
     damage(e, dmg * f, kind, o);
   }
@@ -1312,12 +1433,18 @@ function wardBlock(d, x, y, z) {
 const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: .85 }), boltFire = new THREE.MeshBasicMaterial({ color: 0xffd27a }), SLASHG = new THREE.TorusGeometry(.75, .045, 3, 14, Math.PI * .9), meteorMat = new THREE.MeshLambertMaterial({ color: 0x3a2418, emissive: 0xff4a10, emissiveIntensity: 1.2, flatShading: true }),
   arrowMat = new THREE.MeshBasicMaterial({ color: 0x2a0a30 }), orbMat = new THREE.MeshBasicMaterial({ color: 0xb04aff }), reflMat = new THREE.MeshBasicMaterial({ color: 0xc8a0ff });
 const ARROWG = new THREE.CylinderGeometry(.04, .04, 1.3, 5);
-const KINDS = ['bolt', 'meteor', 'arrow', 'orb'];
+const KINDS = ['bolt', 'meteor', 'arrow', 'orb', 'hound', 'owl', 'tusker', 'blueorb', 'purple'];
+const shadowM = new THREE.MeshLambertMaterial({ color: 0x0a0b16, flatShading: true }), eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), eyeY = new THREE.MeshBasicMaterial({ color: 0xffe14a });
 function projMesh(kind) {
   let m;
   if (kind === 'bolt') { m = new THREE.Mesh(SLASHG, boltMat); }
   else if (kind === 'meteor') { m = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 3.2, 6), meteorMat); m.add(sh); const hd = new THREE.Mesh(new THREE.ConeGeometry(.35, .9, 6), boltFire); hd.position.y = 2; m.add(hd); }
   else if (kind === 'arrow') { m = new THREE.Mesh(ARROWG, arrowMat); }
+  else if (kind === 'hound') { m = new THREE.Group(); part(BOX, shadowM, m, 0, 0, 0, .55, .5, 1.3); const hd = part(CONE, shadowM, m, 0, .15, .85, .3, .6, .3); hd.rotation.x = Math.PI / 2; for (const sx of [-1, 1]) { part(CONE, shadowM, m, sx * .15, .45, .55, .08, .3, .08); part(SPH6, eyeW, m, sx * .12, .25, .78, .05); part(CYL, shadowM, m, sx * .2, -.4, .45, .07, .5, .07); part(CYL, shadowM, m, sx * .2, -.4, -.45, .07, .5, .07); } }
+  else if (kind === 'owl') { m = new THREE.Group(); part(SPH, shadowM, m, 0, 0, 0, .55, .5, .7); for (const sx of [-1, 1]) { const wg = part(BOX, shadowM, m, sx * 1.1, 0, 0, 1.6, .06, .7); wg.name = 'wing' + sx; part(SPH6, eyeY, m, sx * .2, .18, .55, .09); } }
+  else if (kind === 'tusker') { m = new THREE.Group(); const tm = new THREE.MeshLambertMaterial({ color: 0x101a3a, flatShading: true }); part(BOX, tm, m, 0, 0, 0, 3.4, 2.6, 4.6); part(BOX, tm, m, 0, .6, 2.6, 2.2, 2, 1.6); const tr = part(CYL, tm, m, 0, -.6, 3.6, .3, 2.2, .3); tr.rotation.x = .5; for (const sx of [-1, 1]) { part(CONE, eyeW, m, sx * .7, -.2, 3.4, .14, 1.4, .14).rotation.x = 2.2; part(SPH6, eyeW, m, sx * .7, 1, 3.4, .14); for (const sz of [-1, 1]) part(CYL, tm, m, sx * 1.2, -1.9, sz * 1.5, .45, 1.6, .45); } }
+  else if (kind === 'blueorb') { m = new THREE.Mesh(SPH6, new THREE.MeshBasicMaterial({ color: 0x4aa8ff })); m.scale.setScalar(.38); part(SPH6, eyeW, m, 0, 0, 0, .45); }
+  else if (kind === 'purple') { m = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0xb04aff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(stats.purpleR * .8); part(SPH, eyeW, m, 0, 0, 0, .45); }
   else { m = new THREE.Mesh(SPH6, orbMat); m.scale.setScalar(.45); }
   scene.add(m); return m;
 }
@@ -1331,6 +1458,14 @@ function projVisual(kind, mesh, pos, vel, dt, refl) {
     for (let i = 0; i < 7; i++) FX.emit(pos.x + rand(-.4, .4), pos.y + rand(-.4, .4), pos.z + rand(-.4, .4), rand(-1.5, 1.5), rand(0, 2.5), rand(-1.5, 1.5), rand(.25, .5), rand(.9, 1.7), .2, ...pick([C.fire, C.fire2, C.ember]));
   }
   else if (kind === 'arrow') { if (vel.lengthSq() > .01) mesh.quaternion.setFromUnitVectors(UP, _v.copy(vel).normalize()); }
+  else if (kind === 'hound' || kind === 'owl' || kind === 'tusker') {
+    if (vel.lengthSq() > .01) mesh.lookAt(_v.copy(pos).add(vel));
+    if (kind === 'owl') mesh.children.forEach(c => { if (c.name) c.rotation.z = Math.sin(time * 18) * .5 * (c.name === 'wing1' ? 1 : -1); });
+    if (Math.random() < .7) SMK.emit(pos.x + rand(-.3, .3), pos.y, pos.z + rand(-.3, .3), 0, rand(.3, 1), 0, .8, kind === 'tusker' ? 2.5 : .6, kind === 'tusker' ? 4 : 1.2, .04, .04, .08, .7, -.2, .5);
+    if (kind === 'tusker') for (let i = 0; i < 3; i++) FX.emit(pos.x + rand(-2, 2), pos.y - 1, pos.z + rand(-2, 2), rand(-2, 2), rand(-4, 0), rand(-2, 2), .5, .5, .1, .3, .55, 1, .8, 6);
+  }
+  else if (kind === 'blueorb') { for (let i = 0; i < 2; i++) FX.emit(pos.x, pos.y, pos.z, rand(-.5, .5), rand(-.5, .5), rand(-.5, .5), .3, .5, .05, .35, .65, 1, .9); }
+  else if (kind === 'purple') { mesh.rotation.y += dt * 3; for (let i = 0; i < 10; i++) { const a = rand(0, 6.283), r = stats.purpleR * rand(.6, 1.2); FX.emit(pos.x + Math.cos(a) * r, pos.y + rand(-r, r) * .6, pos.z + Math.sin(a) * r, 0, rand(0, 1), 0, .5, rand(.6, 1.2), .1, ...pick([[.7, .3, 1], [1, 1, 1], [.4, .2, .9]]), .9); } }
   else { mesh.material = refl ? reflMat : orbMat; mesh.scale.setScalar(.45 + .08 * Math.sin(time * 20)); for (let i = 0; i < 2; i++) FX.emit(pos.x, pos.y, pos.z, rand(-1, 1), rand(-1, 1), rand(-1, 1), .4, .7, .1, ...(refl ? C.arcane : C.orb), .9); }
 }
 const lockPos = l => l.kind ? l.pos.clone() : chest(l);
@@ -1338,6 +1473,14 @@ const isAlive = l => l.kind ? !l.dead : !l.dead && !l.gone;
 function spawnBolt(owner, origin, lock, ground, off) {
   const dir = (lock ? lockPos(lock) : ground.clone()).sub(origin).normalize(); if (off) dir.applyAxisAngle(UP, off);
   projs.push({ id: PID++, type: 'bolt', owner, mesh: projMesh('bolt'), pos: origin.clone(), vel: dir.multiplyScalar(58), lock, ground: ground.clone(), life: 3, dmg: stats.boltDmg });
+}
+function homeAndHit(q, dt, speed, onHit) {
+  if (q.lock && !isAlive(q.lock)) q.lock = null;
+  if (q.lock) q.vel.lerp(lockPos(q.lock).sub(q.pos).normalize().multiplyScalar(speed), Math.min(1, dt * 8));
+  q.pos.addScaledVector(q.vel, dt); q.life -= dt;
+  for (const p of eprojs) if (p.kind === 'orb' && !p.dead && !p.reflected && p.pos.distanceTo(q.pos) < 1.4) { p.dead = true; q.dead = true; onHit(null, q.pos.clone()); return; }
+  for (const e of enemies) { if (e.dead || e.gone) continue; const dx = e.x - q.pos.x, dz = e.z - q.pos.z; if (dx * dx + dz * dz < (e.r + .45) ** 2 && q.pos.y > e.gy - .3 && q.pos.y < e.gy + e.h + .3) { q.dead = true; onHit(e, q.pos.clone()); return; } }
+  if (q.pos.y < terrainH(q.pos.x, q.pos.z) + .1 || (!q.lock && q.ground && q.pos.distanceTo(q.ground) < 1.2) || q.life <= 0) { q.dead = true; onHit(null, q.pos.clone()); }
 }
 function simProj(q, dt) {
   if (q.type === 'bolt') {
@@ -1357,6 +1500,26 @@ function simProj(q, dt) {
       q.dead = true; for (const o of enemies) if (!o.dead && !o.gone && Math.hypot(o.x - q.pos.x, o.z - q.pos.z) < 2 + o.r) damage(o, q.dmg * .5, 'slash');
       fxe('slashHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), 0);
     }
+  } else if (q.type === 'hound') {
+    if (q.lock && (q.lock.dead || q.lock.gone)) q.lock = null;
+    if (!q.lock) { let b = null, bd = 60; for (const e of enemies) { if (e.dead || e.gone || q.hitSet.has(e)) continue; const d = Math.hypot(e.x - q.pos.x, e.z - q.pos.z); if (d < bd) { bd = d; b = e; } } q.lock = b; }
+    q.life -= dt; if (!q.lock || q.life <= 0) { q.dead = true; fxe('poof', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); return; }
+    const t = q.lock, dx = t.x - q.pos.x, dz = t.z - q.pos.z, d = Math.hypot(dx, dz) || 1;
+    q.vel.set(dx / d * 30, 0, dz / d * 30); q.pos.x += q.vel.x * dt; q.pos.z += q.vel.z * dt; q.pos.y = terrainH(q.pos.x, q.pos.z) + .7 + Math.abs(Math.sin(time * 18)) * .3;
+    if (d < t.r + .9) { damage(t, q.dmg * stats.summonMul, 'shadow'); t.stunT = Math.max(t.stunT, .4); q.hitSet.add(t); fxe('bite', r2(q.pos.x), r2(q.pos.y + .3), r2(q.pos.z)); q.hits--; q.lock = null; if (q.hits <= 0) { q.dead = true; fxe('poof', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); } }
+  } else if (q.type === 'owl' || q.type === 'blueorb') {
+    homeAndHit(q, dt, q.type === 'owl' ? 48 : 62, (e, p) => {
+      if (q.type === 'owl') { aoe(p, 3.5, 45 * stats.summonMul, 'shock', { stun: .9 }); fxe('owlHit', r2(p.x), r2(p.y), r2(p.z)); }
+      else { if (e) { damage(e, q.dmg || 18, 'blue'); e.slowT = Math.max(e.slowT, 1); for (const o of enemies) if (o !== e && !o.dead && !o.gone) { const ddx = e.x - o.x, ddz = e.z - o.z, dd = Math.hypot(ddx, ddz); if (dd < 5 && dd > .6) { o.x += ddx / dd * 1.2; o.z = Math.min(o.z + ddz / dd * 1.2, -4.4 - o.r * .5); } } } fxe('blueHit', r2(p.x), r2(p.y), r2(p.z)); }
+    });
+  } else if (q.type === 'tusker') {
+    q.t += dt; const k = Math.min(1, q.t / q.dur); q.pos.lerpVectors(q.from, q.to, k * k);
+    if (k >= 1) { q.dead = true; aoe(q.to, 9, 120 * stats.summonMul, 'shadow', { knock: 16, big: true }); fxe('tuskerHit', r2(q.to.x), r2(q.to.z)); }
+  } else if (q.type === 'purple') {
+    q.pos.addScaledVector(q.vel, dt); q.life -= dt; const R = stats.purpleR;
+    for (const e of enemies) { if (e.dead || e.gone || q.hitSet.has(e)) continue; if (Math.hypot(e.x - q.pos.x, e.z - q.pos.z) < R + e.r) { q.hitSet.add(e); damage(e, e.T.boss ? e.maxHp * .1 : 170, 'purple', { big: true }); } }
+    for (const p of eprojs) if (p.pos.distanceTo(q.pos) < R + 1.5) p.dead = true;
+    if (q.life <= 0 || q.pos.z < -175 || Math.abs(q.pos.x) > 80) { q.dead = true; fxe('purpleHit', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); }
   } else if (q.type === 'meteor') { // Open: the flame arrow flies in a shallow arc
     q.t += dt; const k = Math.min(1, q.t / q.dur), arc = q.arc || 0; q.pos.lerpVectors(q.from, q.to, k); q.pos.y += 4 * arc * k * (1 - k);
     q.vel.copy(q.to).sub(q.from).divideScalar(q.dur); q.vel.y += 4 * arc * (1 - 2 * k) / q.dur;
@@ -1383,6 +1546,7 @@ function simEProj(p, dt) {
       else { p.dead = true; wardBlock(p.dmg * .6, p.pos.x, p.pos.y, p.pos.z); }
       return;
     }
+    if (inPlayChars().has('maren') && Math.random() < .5) { p.dead = true; fxe('stopped', r2(p.pos.x), r2(p.pos.y), r2(p.pos.z)); return; }
   }
   if (p.pos.z > CAM.z - 3.4) { p.dead = true; hurtPlayer(p.dmg); return; }
   if (p.life <= 0 || p.pos.y < terrainH(p.pos.x, p.pos.z) - .2) p.dead = true;
@@ -1402,9 +1566,10 @@ function aimInfo(h) {
 }
 function castSpell(sp, h) {
   const pl = players[h.owner], S = SPELLS[sp];
-  if (sp === 'heal' && game.hp >= stats.maxHp - .5) return false;
+  if (isLocked(sp, h.owner)) { if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('notTamed', h.owner, sp); } return false; }
+  if (S.heal && game.hp >= stats.maxHp - .5) return false;
   const a = aimInfo(h);
-  pl.mana -= S.cost; pl.cds[sp] = (sp === 'heal' ? stats.healCd : S.cd) * stats.cdMul; h.castFlash = .3;
+  pl.mana -= S.cost; pl.cds[sp] = cdOf(sp); h.castFlash = .3;
   const pt = a.lock && !a.lock.kind ? new V3(a.lock.x, terrainH(a.lock.x, a.lock.z), a.lock.z) : a.ground;
   switch (sp) {
     case 'bolt': { const n = stats.boltCount; for (let i = 0; i < n; i++) spawnBolt(h.owner, a.origin, a.lock, a.ground, (i - (n - 1) / 2) * .09); fxe('sfx', 'shing'); break; }
@@ -1412,7 +1577,18 @@ function castSpell(sp, h) {
     case 'meteor': { const from = a.origin.clone(), dist = from.distanceTo(pt), dur = clamp(dist / 80, .25, 1.1); projs.push({ id: PID++, type: 'meteor', owner: h.owner, mesh: projMesh('meteor'), from, to: pt.clone(), pos: from.clone(), vel: pt.clone().sub(from).divideScalar(dur), t: 0, dur, arc: dist * .06 }); fxe('marker', r2(pt.x), r2(pt.z), r2(stats.meteorR), dur); fxe('sfx', 'whoosh'); break; }
     case 'frost': aoe(pt, stats.frostR, 18, 'blue', { freeze: stats.frostT, pull: 16 }); fxe('blue', r2(pt.x), r2(pt.z), r2(stats.frostR), r2(Math.min(2.5, stats.frostT))); break;
     case 'gale': castGale(pt.x); break;
-    case 'heal': game.hp = Math.min(stats.maxHp, game.hp + stats.healAmt); fxe('heal'); break;
+    case 'heal': case 'rest': case 'mend2': game.hp = Math.min(stats.maxHp, game.hp + stats.healAmt); fxe('heal'); break;
+    case 'web': castWeb(pt); break;
+    case 'flash': castFlash(a, pt); break;
+    case 'world': castWorld(a); break;
+    case 'owl': spawnSummon('owl', h.owner, a, pt); break;
+    case 'hounds': for (let i = 0; i < stats.hounds; i++) spawnSummon('hound', h.owner, a, pt, i); fxe('sfx', 'howl'); break;
+    case 'tusker': { const from = pt.clone().add(new V3(0, 45, -4)), dur = .75; projs.push({ id: PID++, type: 'tusker', owner: h.owner, mesh: projMesh('tusker'), from, to: pt.clone(), pos: from.clone(), vel: pt.clone().sub(from).divideScalar(dur), t: 0, dur }); fxe('marker', r2(pt.x), r2(pt.z), 9, dur); fxe('sfx', 'trumpet'); break; }
+    case 'frog': castFrog(a, pt); break;
+    case 'rabbits': castRabbits(); break;
+    case 'lapse': { const n = stats.lapseCount; for (let i = 0; i < n; i++) spawnOrb(h.owner, a, (i - (n - 1) / 2) * .08, 18); fxe('sfx', 'lapse'); break; }
+    case 'purple': castPurple(a); break;
+    case 'sight': castSight(); break;
   }
   return true;
 }
@@ -1436,6 +1612,109 @@ function castGale(x) {
   }
   for (const p of eprojs) if (!p.reflected && Math.abs(p.pos.x - x) < 14) p.dead = true;
   fxe('red', r2(x));
+}
+// ---- Aren ----
+function castWeb(pt) { // Spiderweb: cuts tear outward from where the hand struck
+  for (const e of enemies) { if (e.dead || e.gone) continue; const d = Math.hypot(e.x - pt.x, e.z - pt.z); if (d > stats.webR + e.r) continue; damage(e, stats.webDmg * (1 - .4 * clamp(d / stats.webR, 0, 1)), 'slash', { big: d < 2 }); e.stunT = Math.max(e.stunT, .8); e.wind = 0; e.wk = 0; }
+  fxe('web', r2(pt.x), r2(pt.z), r2(stats.webR));
+}
+function castFlash(a, pt) { // Black Flash: one punch, distorted space, the hit lands many times over
+  const t = a.lock && !a.lock.kind ? a.lock : nearestEnemy(pt.x, pt.z, 14);
+  if (!t) { fxe('blackFlash', r2(pt.x), r2(pt.y + 1.5), r2(pt.z)); return; }
+  damage(t, 95 * 2.5 * stats.flashMul, 'flash', { big: true }); t.stunT = Math.max(t.stunT, 1); t.kz -= 8 * (1 - (t.T.knockRes || 0)); t.vy += 5; t.hop = Math.max(t.hop, .01);
+  for (const o of enemies) if (o !== t && !o.dead && !o.gone && Math.hypot(o.x - t.x, o.z - t.z) < 3 + o.r) damage(o, 40 * stats.flashMul, 'flash');
+  fxe('blackFlash', r2(t.x), r2(t.gy + t.h * .55), r2(t.z)); game.ult = Math.min(100, game.ult + 6);
+}
+function castWorld(a) { // World Cutting Slash: the space itself is cut, all the way across the lane
+  const z0 = a.lock && !a.lock.kind ? a.lock.z : a.ground.z;
+  for (const e of enemies) if (!e.dead && !e.gone && Math.abs(e.z - z0) < 6 + e.r) damage(e, e.T.boss ? e.maxHp * .12 : stats.worldDmg, 'slash', { big: true });
+  for (const p of eprojs) if (Math.abs(p.pos.z - z0) < 6) p.dead = true;
+  fxe('worldCut', r2(z0));
+}
+// ---- Rei ----
+function spawnSummon(kind, owner, a, pt, i = 0, dmg) {
+  const lock = a.lock && !a.lock.kind ? a.lock : nearestEnemy(pt.x, pt.z, 40);
+  if (kind === 'hound') { const pos = new V3((i % 2 ? 1 : -1) * (2 + i * .8), 0, -5); pos.y = terrainH(pos.x, pos.z) + .7; projs.push({ id: PID++, type: 'hound', owner, mesh: projMesh('hound'), pos, vel: new V3(0, 0, -30), lock, hits: dmg ? 1 : 2, hitSet: new Set(), life: 7, dmg: dmg || 30 }); }
+  else { const pos = new V3(rand(-3, 3), 16, 3); projs.push({ id: PID++, type: 'owl', owner, mesh: projMesh('owl'), pos, vel: new V3(0, -10, -30), lock, ground: pt.clone(), life: 4 }); fxe('sfx', 'owl'); }
+}
+function castFrog(a, pt) { // the toad pins one curse with its tongue
+  const t = a.lock && !a.lock.kind ? a.lock : nearestEnemy(pt.x, pt.z, 14);
+  if (!t) { fxe('frog', r2(pt.x), r2(pt.z), r2(pt.x), r2(pt.z)); return; }
+  t.frozenT = Math.max(t.frozenT, t.T.boss ? 1 : 2.8); t.wind = 0; t.wk = 0; damage(t, 35 * stats.summonMul, 'shadow');
+  fxe('frog', r2(t.x - 1.6), r2(t.z + 2.2), r2(t.x), r2(t.z));
+}
+function castRabbits() { // the field floods with rabbits: everything stumbles
+  for (const e of enemies) { if (e.dead || e.gone || e.z < -75) continue; e.slowT = Math.max(e.slowT, 4.5); e.atkT = 0; e.wind = 0; e.wk = 0; damage(e, 8 * stats.summonMul, 'shadow'); }
+  for (const p of eprojs) if (!p.reflected && p.pos.z > -60) p.dead = true;
+  fxe('rabbits');
+}
+// ---- Maren ----
+function spawnOrb(owner, a, off, dmg) {
+  const lock = a.lock || null, dir = (lock ? lockPos(lock) : a.ground.clone()).sub(a.origin).normalize(); if (off) dir.applyAxisAngle(UP, off);
+  projs.push({ id: PID++, type: 'blueorb', owner, mesh: projMesh('blueorb'), pos: a.origin.clone(), vel: dir.multiplyScalar(62), lock, ground: a.ground.clone(), life: 3, dmg });
+}
+function castPurple(a) { // Hollow Purple: a sphere that rolls down the lane erasing what it touches
+  const tgt = a.lock && !a.lock.kind ? chest(a.lock) : a.ground.clone().setY(a.ground.y + 2.5), from = new V3(0, 3.2, -3.5), dir = tgt.sub(from); dir.y = 0; dir.normalize();
+  projs.push({ id: PID++, type: 'purple', owner: 0, mesh: projMesh('purple'), pos: from, vel: dir.multiplyScalar(34), hitSet: new Set(), life: 6 });
+  fxe('purpleCast');
+}
+function castSight() { for (const e of enemies) if (!e.dead && !e.gone) e.markT = 6; fxe('sight'); }
+// ---- domains ----
+function castUlt(owner) { const c = charOf(owner); if (c === 'rei') return castGarden(); if (c === 'maren') return castVoid(); castSunfall(); }
+function castGarden() {
+  game.ult = 0; game.ultHold = 0; fxe('domain', 'shadow'); fxe('banner', 'DOMAIN EXPANSION: SHADOW GARDEN', 'The ground drinks every curse in sight', 2.6);
+  const list = alive(); list.forEach(e => { e.frozenT = Math.max(e.frozenT, e.T.boss ? 1.5 : 3.2); e.wind = 0; e.wk = 0; });
+  for (let w = 0; w < 5; w++) list.forEach((e, i) => later(.4 + w * .55 + (i % 7) * .03, () => { if (e.dead || e.gone) return; fxe('bite', r2(e.x), r2(e.gy + e.h * .4), r2(e.z)); damage(e, e.T.boss ? e.maxHp * .04 : 70, 'shadow', { big: w === 4 }); }));
+  for (const p of eprojs) p.dead = true;
+}
+function castVoid() {
+  game.ult = 0; game.ultHold = 0; fxe('domain', 'void'); fxe('banner', 'DOMAIN EXPANSION: BOUNDLESS VOID', 'Infinite information. Nothing inside can move.', 2.6);
+  const list = alive(); list.forEach(e => { e.frozenT = Math.max(e.frozenT, e.T.boss ? 2 : 4.5); e.wind = 0; e.wk = 0; e.markT = 6; });
+  list.forEach((e, i) => later(2.6 + (i % 9) * .05, () => { if (e.dead || e.gone) return; fxe('purpleHit', r2(e.x), r2(e.gy + e.h * .5), r2(e.z)); damage(e, e.T.boss ? e.maxHp * .18 : 260, 'purple', { big: true }); }));
+  for (const p of eprojs) p.dead = true;
+}
+const PERSON = { aren: { cloth: 0x161a26, pants: 0x101218, hair: 0x1a1620, skin: 0xe6bf98 }, rei: { cloth: 0x141428, pants: 0x14141c, hair: 0x16182a, skin: 0xecc8a4 }, maren: { cloth: 0x3a2a5a, pants: 0x2a2040, hair: 0xe8e8f0, skin: 0xe0c0a0 } };
+const CAST = [['aren'], ['maren', 'rei', 'aren'], ['rei', 'aren']]; // who is with you in each season's story
+const COMP_SLOTS = [[-4.3, .2], [4.3, .2]], COMP_ATTACK = { aren: ['bolt', 'PALMSIDE'], rei: ['hounds', 'DOG'], maren: ['lapse', 'PEACE'] };
+const comps = [], revealed = new Set();
+function buildPerson(c) {
+  const o = PERSON[c], P = buildHumanoid({ skin: o.skin, eye: 0x161010, tY: 1.28, tW: .34, tH: .46, tD: .24, hY: 1.98, hR: .23, sX: .4, sY: 1.64, aL: .72, aR: .075, fR: .085, hX: .13, hpY: .84, lL: .84, lR: .09, baseH: 2.2 });
+  const cloth = new THREE.MeshLambertMaterial({ color: o.cloth, flatShading: true }), pants = new THREE.MeshLambertMaterial({ color: o.pants, flatShading: true }), hair = new THREE.MeshLambertMaterial({ color: o.hair, flatShading: true });
+  for (const [limb, m] of [[P.armL, cloth], [P.armR, cloth], [P.legL, pants], [P.legR, pants]]) limb.children[0].material = m;
+  P.torso.material = cloth; part(SPH, cloth, P.body, 0, 1.5, 0, .42, .3, .3);
+  part(SPH, hair, P.head, 0, .08, -.05, .26, .22, .26);
+  if (c === 'aren') part(BOX, new THREE.MeshLambertMaterial({ color: 0xb3201e }), P.head, 0, .1, 0, .5, .06, .5);
+  if (c === 'rei') { part(BOX, hair, P.head, 0, -.06, -.1, .52, .32, .34); part(SPH6, new THREE.MeshBasicMaterial({ color: 0x4ad0ff }), P.head, .21, .12, .08, .045); }
+  if (c === 'maren') { part(CONE, cloth, P.head, 0, .16, -.04, .34, .6, .34); part(CONE, cloth, P.body, 0, .62, 0, .5, 1.3, .45); }
+  P.root.scale.setScalar(1.18); return P;
+}
+function wantedComps() {
+  if (!game.story || game.state === 'title' || game.state === 'over' || game.state === 'ended') return [];
+  const players_ = new Set([charOf(0), ...(coop() ? [charOf(1)] : [])]);
+  return [...new Set([...(CAST[SEASON_IDX] || []), ...revealed])].filter(c => !players_.has(c)).slice(0, 2);
+}
+function updateComps(dt) {
+  const want = wantedComps();
+  for (let i = comps.length - 1; i >= 0; i--) if (!want.includes(comps[i].c)) { scene.remove(comps[i].P.root); comps.splice(i, 1); }
+  for (const c of want) if (!comps.find(m => m.c === c)) { const P = buildPerson(c); scene.add(P.root); comps.push({ c, P, fireT: rand(1.5, 3), signT: 0, castT: 0, talkT: 0, icon: '' }); }
+  comps.forEach((m, i) => {
+    const [sx, sz] = COMP_SLOTS[i], P = m.P; P.root.position.set(sx, terrainH(sx, sz), sz);
+    m.signT -= dt; m.castT -= dt; m.talkT -= dt;
+    let tgt = null; for (const e of enemies) if (!e.dead && !e.gone && (!tgt || e.z > tgt.z)) tgt = e;
+    const face = m.talkT > 0 ? Math.atan2(CAM.x - sx, CAM.z - sz) : tgt ? Math.atan2(tgt.x - sx, tgt.z - sz) : Math.PI;
+    let df = face - P.root.rotation.y; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; P.root.rotation.y += df * Math.min(1, dt * 6);
+    P.body.position.y = Math.sin(time * 2 + i) * .015; P.head.rotation.y = Math.sin(time * .7 + i) * .2;
+    const k = m.castT > 0 ? 1 : 0; P.armR.rotation.x = lerp(P.armR.rotation.x, k ? -1.7 : Math.sin(time * 1.5 + i) * .05, Math.min(1, dt * 10)); P.armL.rotation.x = lerp(P.armL.rotation.x, k ? -1.3 : -Math.sin(time * 1.5 + i) * .05, Math.min(1, dt * 10));
+    // they fight too (the host decides; everyone sees the result)
+    if (NET.role !== 'guest' && game.state === 'play' && game.phase === 'fight' && tgt && tgt.on) {
+      m.fireT -= dt;
+      if (m.fireT <= 0) { m.fireT = rand(2.8, 3.8); const [sp, icon] = COMP_ATTACK[m.c], origin = new V3(sx, P.root.position.y + 2.2, sz), a = { origin, ground: new V3(tgt.x, tgt.gy, tgt.z), lock: tgt };
+        if (sp === 'bolt') { spawnBolt(0, origin, tgt, a.ground); projs[projs.length - 1].dmg = 14; fxe('sfx', 'shing'); }
+        else if (sp === 'hounds') spawnSummon('hound', 0, a, a.ground, 0, 18);
+        else { spawnOrb(0, a, 0, 14); fxe('sfx', 'lapse'); }
+        fxe('compSign', m.c, icon); }
+    }
+  });
 }
 function castSunfall() { // Domain Expansion: for three seconds every foe in sight is cut, again and again
   game.ult = 0; game.ultHold = 0; fxe('domain'); fxe('banner', 'DOMAIN EXPANSION', 'Nothing inside escapes the cuts', 2.4);
@@ -1464,7 +1743,11 @@ function classify(wl, lm, prev) {
   const code = (ext[0] ? 8 : 0) | (ext[1] ? 4 : 0) | (ext[2] ? 2 : 0) | (ext[3] ? 1 : 0);
   // index + middle held together like a blade = SWORD (Dismantle); spread into a V = PEACE (Cleave)
   const sword = code === 12 && d3(wl[8], wl[12]) < d3(wl[5], wl[9]) * 1.6;
-  const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: sword ? 'SWORD' : 'PEACE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
+  const thumbOut = d3(wl[4], wl[5]) > d3(wl[0], wl[5]) * .6;                         // thumb held away from the hand
+  const ku = [lm[9].x - lm[5].x, lm[9].y - lm[5].y], kl = Math.hypot(ku[0], ku[1]) || 1; // knuckle line, index -> middle
+  const crossed = code === 12 && ((lm[8].x - lm[5].x) * ku[0] + (lm[8].y - lm[5].y) * ku[1]) / kl > ((lm[12].x - lm[5].x) * ku[0] + (lm[12].y - lm[5].y) * ku[1]) / kl + kl * .15;
+  const ring = code === 7 && d3(wl[4], wl[8]) < d3(wl[5], wl[9]) * 1.4;              // thumb and index touching, other three up
+  const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: crossed ? 'CROSS' : sword ? (thumbOut ? 'DOG' : 'SWORD') : 'PEACE', 7: ring ? 'OK' : 'NONE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
   return { sign: map[code] || 'NONE', ext };
 }
 const AIM_M = .2, AIM_MV = .17;
@@ -1595,7 +1878,7 @@ function drawPip(dets) {
   const labels = [];
   for (const hd of camHands) {
     if (!hd.active || !hd.lm) continue; const sp = SIGN2SPELL[hd.cur], col = sp ? SPELLS[sp].color : '#ffffff';
-    drawHandShape(pip, hd.lm.map(p => [(1 - p.x) * w, p.y * h]), col, .8);
+    drawHandShape(pip, hd.lm.map(p => [(1 - p.x) * w, p.y * h]), col, .8, charOf(ME));
     labels.push(sp ? SPELLS[sp].name : hd.cur === 'THREE' ? 'Three' : hd.cur === 'NONE' ? 'Hand' : '—');
   }
   $('pipL').textContent = labels.length ? labels.join('  ') : 'Show your hand';
@@ -1616,11 +1899,11 @@ function tickHand(h, dt) {
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
 }
 /* ---- mouse / keys / touch (the "virtual hand") ---- */
-const KEYSIGN = Object.fromEntries(Object.values(SPELLS).map(S => [S.key, S.sign])), ULT_KEY = '7';
+let KEYSPELL = {}; const ULT_KEY = '8';
 let keysDown = [], mouseSign = null, touchSign = null, forcedSign = null, ultKey = false, ultTouch = false, lastMouse = -9, lastAimTouch = -9;
 addEventListener('keydown', e => {
   const k = e.code && e.code.startsWith('Digit') ? e.code.slice(5) : e.key;
-  if (KEYSIGN[k] && !keysDown.includes(k)) keysDown.push(k);
+  if (KEYSPELL[k] && !keysDown.includes(k)) keysDown.push(k);
   if (k === ULT_KEY) ultKey = true;
   if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && game.state === 'play' && NET.role === 'solo') { game.paused = !game.paused; $('pauseM').classList.toggle('hidden', !game.paused); }
   if (game.state === 'upgrade' && ['1', '2', '3'].includes(k) && !e.repeat) choose(+k - 1);
@@ -1632,14 +1915,16 @@ const gl = $('gl');
 gl.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; } else { vhand.tx = e.clientX / W; vhand.ty = clamp((e.clientY - 70) / H, 0, 1); lastAimTouch = performance.now() / 1000; } });
 gl.addEventListener('pointerdown', e => {
   initAudio();
-  if (e.pointerType === 'mouse') { mouseSign = e.button === 2 ? 'FIST' : e.button === 0 ? 'PALM' : null; vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; }
+  if (e.pointerType === 'mouse') { mouseSign = e.button === 2 ? KEYSPELL['5'] || KEYSPELL['3'] : e.button === 0 ? KEYSPELL['1'] : null; vhand.tx = e.clientX / W; vhand.ty = e.clientY / H; lastMouse = performance.now() / 1000; }
   else { vhand.tx = e.clientX / W; vhand.ty = clamp((e.clientY - 70) / H, 0, 1); lastAimTouch = performance.now() / 1000; }
 });
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouseSign = null; });
 gl.addEventListener('contextmenu', e => e.preventDefault());
 function tickVirtual(dt) {
   const now = performance.now() / 1000;
-  const sign = forcedSign || touchSign || (keysDown.length ? KEYSIGN[keysDown[keysDown.length - 1]] : null) || mouseSign || 'NONE';
+  const vs = touchSign || (keysDown.length ? KEYSPELL[keysDown[keysDown.length - 1]] : null) || mouseSign || null;
+  vhand.vspell = forcedSign ? null : vs;
+  const sign = forcedSign || (vs ? SPELLS[vs].sign : 'NONE');
   const camLive = camState === 'live' && now - lastResult < 2;
   vhand.active = !!forcedSign || TOUCH || keysDown.length > 0 || !!mouseSign || now - lastMouse < 2.5 || !camLive;
   if (TOUCH && now - lastAimTouch > 1.5 && game.state === 'play') {
@@ -1651,41 +1936,50 @@ function tickVirtual(dt) {
   if (vhand.active) { const s = vhand.sign; if (s !== vhand.cur) { vhand.cur = s; vhand.holdT = 0; vhand.latched = false; } else vhand.holdT += dt; } else { vhand.cur = 'NONE'; vhand.holdT = 0; }
   if (vhand.castFlash > 0) vhand.castFlash -= dt;
 }
-const AUTO_AIM = new Set(['bolt', 'meteor', 'chain']);
+const AUTO_AIM = new Set(['bolt', 'meteor', 'chain', 'flash', 'web', 'owl', 'hounds', 'tusker', 'frog', 'lapse', 'purple', 'frost', 'gale']);
 function updLock(h) {
   if (!h.active) { h.lock = null; return; }
   const px = h.ax * W, py = h.ay * H, R = Math.max(70, Math.min(W, H) * .11); let best = null, bd = 1e9;
   for (const e of enemies) { if (e.dead || e.gone || !e.on) continue; const d = Math.hypot(e.sx - px, e.sy - py) - e.sr * .6, lim = h.lock === e ? R * 1.5 : R; if (d < lim && d < bd) { bd = d; best = e; } }
   for (const p of eprojs) { if (p.kind !== 'orb' || p.reflected || p.dead || !p.on) continue; const d = Math.hypot(p.sx - px, p.sy - py); if (d < R * .8 && d - 30 < bd) { bd = d - 30; best = p; } }
-  if (!best && AUTO_AIM.has(SIGN2SPELL[h.cur])) for (const e of enemies) { if (e.dead || e.gone || !e.on) continue; const d = Math.hypot(e.sx - px, e.sy - py) - (h.lock === e ? 200 : 0); if (d < bd) { bd = d; best = e; } }
+  if (!best && (kitOf(h.owner)[h.cur] || (h.vspell ? [h.vspell] : [])).some(id => AUTO_AIM.has(id))) for (const e of enemies) { if (e.dead || e.gone || !e.on) continue; const d = Math.hypot(e.sx - px, e.sy - py) - (h.lock === e ? 200 : 0); if (d < bd) { bd = d; best = e; } }
   h.lock = best;
 }
 const SWIPE = 1.5; // screen-heights per second
 function processCasting(dt) {
-  const owners = new Set(), casters = [...localHands(), ...(NET.role === 'host' ? remoteHands : [])]; let palms = 0;
+  const owners = new Set(), casters = [...localHands(), ...(NET.role === 'host' ? remoteHands : [])]; let palms = 0, palmOwner = -1, crossOwner = -1;
   for (const h of casters) {
     if (!h.active) { h.charge = 0; continue; }
-    if (h.cur === 'PALM') palms++;
-    const sp = SIGN2SPELL[h.cur]; h.charge = 0; if (!sp) continue;
-    const S = SPELLS[sp], pl = players[h.owner];
-    if (sp === 'ward') { if (h.holdT >= S.charge && pl.mana > 1) owners.add(h.owner); continue; }
-    if (sp === 'bolt' && h.kind !== 'virt') { // Dismantle with a real hand: blade fingers, then a quick swipe releases one cut
-      h.charge = clamp((h.spd || 0) / SWIPE * Math.abs(Math.cos(h.sang || 0)), 0, 1);
-      if (h.holdT >= S.charge && (h.spd || 0) > SWIPE && Math.abs(Math.cos(h.sang || 0)) > .72 && !h.swiped && pl.cds.bolt <= 0) {
-        if (pl.mana >= S.cost) { castSpell(sp, h); h.swiped = true; h.swipeT = .3; } else if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('nomana', h.owner); }
-      }
-      if ((h.spd || 0) < SWIPE * .45) h.swiped = false;
-      continue;
+    const ch = charOf(h.owner), pl = players[h.owner];
+    if (h.cur === 'PALM' && CHARS[ch].ultSign === 'PALM2') { palms++; if (palmOwner < 0) palmOwner = h.owner; }
+    if (h.cur === 'CROSS' && CHARS[ch].ultSign === 'CROSS') crossOwner = h.owner;
+    h.charge = 0;
+    const keyed = h.kind === 'virt' || !!h.vspell, list = h.vspell ? [h.vspell] : (kitOf(h.owner)[h.cur] || []);
+    if (!list.length) continue;
+    if (!keyed) { // a real hand: a fast enough motion in the right direction releases a swipe technique
+      const spd = h.spd || 0, cx = Math.cos(h.sang || 0), sy = Math.sin(h.sang || 0);
+      for (const id of list) { const S = SPELLS[id]; if (!S.swipe) continue;
+        const okDir = S.swipe === 'side' ? Math.abs(cx) > .72 : S.swipe === 'down' ? sy > .72 : true;
+        h.charge = Math.max(h.charge, clamp(spd / SWIPE, 0, 1));
+        if (h.holdT >= S.charge && spd > SWIPE && okDir && !h.swiped && pl.cds[id] <= 0) {
+          if (pl.mana >= S.cost) { castSpell(id, h); h.swiped = true; h.swipeT = .3; h.holdT = 0; } else if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('nomana', h.owner); }
+          break;
+        } }
+      if (spd < SWIPE * .45) h.swiped = false;
+      if (spd > SWIPE * .8) continue; // moving fast is a swipe, not a hold
     }
-    if (h.latched) continue;
-    h.charge = clamp(h.holdT / S.charge, 0, 1);
-    if (h.holdT >= S.charge && pl.cds[sp] <= 0) {
-      if (pl.mana >= S.cost) { if (castSpell(sp, h) && sp !== 'bolt') h.latched = true; }
+    const held = keyed ? list[0] : list.find(id => !SPELLS[id].swipe);
+    if (!held || h.latched) continue;
+    const S = SPELLS[held]; h.charge = Math.max(h.charge, clamp(h.holdT / S.charge, 0, 1));
+    if (h.holdT >= S.charge && pl.cds[held] <= 0) {
+      if (pl.mana >= S.cost) { if (castSpell(held, h) && !S.repeat) h.latched = true; }
       else if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('nomana', h.owner); }
     }
   }
-  if (ultKey || ultTouch) palms += 2; if (remoteUlt) palms += 2;
-  if (palms >= 2 && game.ult >= 100) { game.ultHold += dt; if (game.ultHold >= 1.2) castSunfall(); } else game.ultHold = Math.max(0, game.ultHold - dt * 2);
+  if (ultKey || ultTouch) { if (CHARS[charOf(ME)].ultSign === 'CROSS') crossOwner = ME; else { palms += 2; palmOwner = ME; } }
+  if (remoteUlt) { if (CHARS[charOf(1)].ultSign === 'CROSS') crossOwner = 1; else { palms += 2; if (palmOwner < 0) palmOwner = 1; } }
+  const ultOwner = crossOwner >= 0 ? crossOwner : palms >= 2 ? palmOwner : -1;
+  if (ultOwner >= 0 && game.ult >= 100) { game.ultHold += dt; if (game.ultHold >= 1.2) castUlt(ultOwner); } else game.ultHold = Math.max(0, game.ultHold - dt * 2);
   game.wardOn = owners.size > 0; game.wardOwners = owners;
   for (const i of owners) players[i].mana = Math.max(0, players[i].mana - stats.wardCost * dt / owners.size);
   players.forEach((pl, i) => { if (!owners.has(i)) pl.mana = Math.min(stats.maxMana, pl.mana + stats.regen * dt); for (const k in pl.cds) if (pl.cds[k] > 0) pl.cds[k] -= dt; if (pl.noMana > 0) pl.noMana -= dt; });
@@ -1804,9 +2098,10 @@ function skipLine() { if (travel && NET.role !== 'guest') travel.lt = Math.min(t
 function startEnding() { startTravel(-1, ENDING, true); }
 function nextWave() { const nx = game.wave + 1, ci = CHAPTERS.findIndex(c => c.wave === nx); if (game.story && !game.endless && ci > 0) startTravel(ci); else startWave(nx); }
 function startGame(fromCh = 0) {
+  revealed.clear();
   initAudio(); clearWorld(); clearTemps(); resetStats(); taken.clear();
   const ci = clamp(fromCh, 0, CHAPTERS.length - 1), ch = CHAPTERS[ci];
-  for (let i = 1; i < ch.wave; i++) { const pool = RUNES.filter(r => !(r.once && taken.has(r.id))); const r = pick(pool); r.a(); taken.add(r.id); } // a rune for every wave already beaten
+  for (let i = 1; i < ch.wave; i++) { const pool = runePool(); const r = pick(pool); r.a(); taken.add(r.id); } // a rune for every wave already beaten
   resetPlayers();
   Object.assign(game, { state: 'play', stateT: 0, wave: ch.wave - 1, hp: stats.maxHp, ult: 0, score: 0, kills: 0, combo: 0, comboT: 0, queue: [], boss: null, ultHold: 0, hurt: 0, timeScale: 1, paused: false, story: true, endless: false });
   travel = null; FXF.say('', '', 0); document.body.classList.remove('cine');
@@ -1815,13 +2110,20 @@ function startGame(fromCh = 0) {
   if (NET.role === 'host') netSend({ t: 'start' });
   startWave(ch.wave);
 }
+const RITUAL_LINES = { rabbits: 'A shadow that runs from me? Then I\'ll catch it.', frog: 'That toad has been watching me all night. Come here.', owl: 'Lightning in the shape of a bird. I want it.', tusker: 'This one is enormous. If I tame it, nothing gets through the gate.' };
+function maybeRitual(n) {
+  if (n < 2 || n % 2 || game.endless && n % 4) return;
+  const reis = [0, 1].filter(o => (o === 0 || coop()) && charOf(o) === 'rei'); if (!reis.length) return;
+  const next = TAME_ORDER.find(id => reis.some(o => !tamedOf(o).has(id))); if (!next) return;
+  later(4, () => { if (game.state !== 'play') return; spawnEnemy(WILD[next], roadX(-90) + rand(-6, 6), -90); fxe('banner', 'TAMING RITUAL', `Defeat the ${ETYPES[WILD[next]].name} to make it yours`, 3.2); fxe('sfx', 'horn'); later(1.4, () => fxe('say', 'REI', RITUAL_LINES[next], 4)); });
+}
 function startWave(n) {
   game.wave = n; game.queue = buildWave(n); game.phase = 'intro'; game.phaseT = 0; game.spawnT = .5;
   if (n > 1) game.hp = Math.min(stats.maxHp, game.hp + 12);
   const boss = isBossWave(n), ci = CHAPTERS.findIndex(c => c.wave === n), beat = BEATS[n];
   if (ci >= 0 && game.story && !game.endless) fxe('banner', CHAPTERS[ci].title, CHAPTERS[ci].sub, 3.6);
   else fxe('banner', boss ? (n === FINAL_WAVE ? 'THE FINAL WAVE' : `WAVE ${n} — ${bossName()}`) : beat ? beat[0] : `WAVE ${n}`, boss ? 'The ground trembles…' : beat ? `Wave ${n} · ${beat[1]}` : pick(FLAVOR), 2.8);
-  fxe('sfx', 'horn'); musicLevel = boss ? 2 : 1;
+  fxe('sfx', 'horn'); musicLevel = boss ? 2 : 1; maybeRitual(n);
   if (n === FINAL_WAVE && game.story && !game.endless) { game.ult = 100; later(3.2, () => fxe('say', 'MAREN', 'Now, Aren! Raise both hands and open your domain!', 5)); }
 }
 function updatePlay(dt) {
@@ -1858,9 +2160,11 @@ function showOver() {
   $('againBtn').classList.toggle('hidden', guest); $('overHint').innerHTML = guest ? 'Waiting for the host to rise again…' : `or hold ${signPic('PALM', 'pic inl')} open palm`;
   showMenu('overM');
 }
+const inPlayChars = () => new Set([charOf(0), ...(coop() ? [charOf(1)] : [])]);
+const runePool = () => { const ip = inPlayChars(); return RUNES.filter(r => (!r.ch || ip.has(r.ch)) && !(r.once && taken.has(r.id))); };
 function showUpgrade() {
   game.state = 'upgrade'; game.stateT = 0; game.wardOn = false;
-  upOpts = shuffle(RUNES.filter(r => !(r.once && taken.has(r.id))).slice()).slice(0, 3);
+  upOpts = shuffle(runePool().slice()).slice(0, 3);
   renderCards(upOpts); showMenu('upM');
 }
 function choose(i) {
@@ -1884,7 +2188,7 @@ const NET = { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [
 const PREFIX = 'runehand-ogre-march-v1-', CODECH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 5 }, () => CODECH[(Math.random() * CODECH.length) | 0]).join('');
 function netSend(o) { if (NET.conn && NET.open) { try { NET.conn.send(o); } catch (e) {} } }
-function netReset() { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [] }); ME = 0; for (const h of localHands()) h.owner = 0; $('alBar').style.display = 'none'; }
+function netReset() { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [] }); { const myc = charOf(ME); ME = 0; players[0].char = myc; } for (const h of localHands()) h.owner = 0; $('alBar').style.display = 'none'; }
 function hostRoom() {
   if (!window.Peer) { $('hostStat').textContent = 'Co-op needs the internet (the connection library did not load).'; return; }
   netReset(); NET.role = 'host'; const code = makeCode();
@@ -1897,7 +2201,7 @@ function hostRoom() {
 function joinRoom(code) {
   code = code.trim().toUpperCase(); if (code.length < 4) { $('joinStat').textContent = 'Codes are 5 letters.'; return; }
   if (!window.Peer) { $('joinStat').textContent = 'Co-op needs the internet (the connection library did not load).'; return; }
-  netReset(); NET.role = 'guest'; ME = 1; for (const h of localHands()) h.owner = 1;
+  netReset(); NET.role = 'guest'; players[1].char = charOf(0); ME = 1; for (const h of localHands()) h.owner = 1;
   $('joinStat').textContent = 'Connecting…';
   const peer = new Peer(); NET.peer = peer;
   peer.on('open', () => { const c = peer.connect(PREFIX + code, { reliable: true }); NET.conn = c; wireConn(c); });
@@ -1921,7 +2225,8 @@ function onNet(m) {
   NET.lastIn = performance.now() / 1000;
   if (NET.role === 'host') {
     if (m.t === 'in') {
-      m.h.forEach((a, i) => { const h = remoteHands[i]; if (!h) return; h.active = !!a[0]; h.tx = a[1]; h.ty = a[2]; h.sign = a[3]; if (h.fresh && h.active) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; } if (!h.active) h.fresh = true; });
+      if (m.c && CHARS[m.c]) players[1].char = m.c; if (Array.isArray(m.tm)) players[1].tamed = new Set(m.tm);
+      m.h.forEach((a, i) => { const h = remoteHands[i]; if (!h) return; h.active = !!a[0]; h.tx = a[1]; h.ty = a[2]; h.sign = a[3]; h.vspell = a[4] && SPELLS[a[4]] ? a[4] : null; if (h.fresh && h.active) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; } if (!h.active) h.fresh = true; });
       remoteUlt = !!m.u;
     } else if (m.t === 'pick') pickUpgrade(m.i);
   } else {
@@ -1935,11 +2240,11 @@ function snapshot() {
   for (const x of enemies) { if (x.gone) continue; e.push([x.id, TYPES.indexOf(x.type), r2(x.x), r2(x.z), r2(x.nface), Math.round(Math.max(0, x.hp) / x.maxHp * 1000), (x.dead ? 1 : 0) | (x.frozen ? 2 : 0) | (x.burn ? 4 : 0) | (x.strike > 0 ? 16 : 0) | (x.enraged ? 32 : 0) | (x.mv > .1 ? 64 : 0), Math.round(x.wk * 100), r2(x.hop), r2(x.sc)]); }
   const p = [];
   for (const q of projs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.type), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
-  for (const q of eprojs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.kind) + (q.reflected ? 10 : 0), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
+  for (const q of eprojs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.kind) + (q.reflected ? 100 : 0), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
   const ah = localHands().filter(h => h.active).map(h => [r2(h.ax), r2(h.ay), h.cur, r2(h.charge)]);
   const g = { st: game.state, hp: r2(game.hp), mh: stats.maxHp, w: game.wave, sc: game.score, u: r2(game.ult), cb: game.combo, wd: game.wardOn ? 1 : 0, mm: stats.maxMana, m: [r2(players[0].mana), r2(players[1].mana)], cd: players[1].cds, uh: r2(game.ultHold / 1.2), b: game.boss && !game.boss.dead ? r2(game.boss.hp / game.boss.maxHp) : -1, ah, ml: musicLevel, lf: game.left, k: game.kills, bs: game.best };
   if (game.state === 'upgrade') g.op = upOpts.map(r => r.id);
-  g.o = [r2(OX), r2(OY), r2(OZ)]; g.pl = [palA, palB, r2(palT)]; g.sn = SEASONS.indexOf(SEASON);
+  g.o = [r2(OX), r2(OY), r2(OZ)]; g.pl = [palA, palB, r2(palT)]; g.sn = SEASONS.indexOf(SEASON); g.ch = charOf(0);
   netSend({ t: 's', g, e, p, ev: NET.ev }); NET.ev = [];
 }
 const gprojs = new Map();
@@ -1947,6 +2252,7 @@ function applySnap(m) {
   const g = m.g;
   Object.assign(game, { hp: g.hp, wave: g.w, score: g.sc, ult: g.u, combo: g.cb, wardOn: !!g.wd, ultHold: g.uh * 1.2, bossFrac: g.b, left: g.lf, kills: g.k });
   if (g.sn !== undefined && SEASONS[g.sn] !== SEASON) setSeason(g.sn);
+  if (g.ch && CHARS[g.ch]) players[0].char = g.ch;
   if (g.o) gOff = g.o; if (g.pl) setPal(g.pl[0], g.pl[1], g.pl[2]);
   stats.maxHp = g.mh; stats.maxMana = g.mm; players[0].mana = g.m[0]; players[1].mana = g.m[1]; players[1].cds = g.cd; allyHands = g.ah; musicLevel = g.ml;
   if (g.st !== game.state) {
@@ -1967,9 +2273,9 @@ function applySnap(m) {
   for (const e of enemies) if (!seen.has(e.id) && !e.gone) removeEnemy(e);
   const pseen = new Set();
   for (const a of m.p) {
-    const [id, ki, x, y, z, vx, vy, vz] = a; pseen.add(id); const kind = KINDS[ki % 10];
+    const [id, ki, x, y, z, vx, vy, vz] = a; pseen.add(id); const kind = KINDS[ki % 100];
     let q = gprojs.get(id); if (!q) { q = { kind, mesh: projMesh(kind), pos: new V3(x, y, z), vel: new V3() }; gprojs.set(id, q); }
-    q.pos.set(x, y, z); q.vel.set(vx, vy, vz); q.refl = ki >= 10;
+    q.pos.set(x, y, z); q.vel.set(vx, vy, vz); q.refl = ki >= 100;
   }
   for (const [id, q] of gprojs) if (!pseen.has(id)) { scene.remove(q.mesh); gprojs.delete(id); }
   for (const ev of m.ev) { const f = FXF[ev[0]]; if (f) try { f(...ev.slice(1)); } catch (err) {} }
@@ -1978,7 +2284,7 @@ function applySnap(m) {
 /* ================= UI / HUD ================= */
 let banT = 0;
 function banner(t, s, d = 2) { $('banT').textContent = t; $('banS').textContent = s || ''; $('banner').style.opacity = 1; banT = d; }
-const MENUS = ['titleM', 'lobbyM', 'upM', 'overM', 'pauseM', 'storyM', 'setM', 'endM', 'seasonM'];
+const MENUS = ['titleM', 'lobbyM', 'upM', 'overM', 'pauseM', 'storyM', 'setM', 'endM', 'seasonM', 'charM'];
 let storyPage = 0;
 let STORY_PICS = [['stone', '#ff4a5a'], ['moon', '#d8323e'], ['POINT', '#eef3ff'], ['PEACE', '#ff5a6a'], ['gate', '#ff9a3a']];
 let storyMode = 'read';
@@ -1993,23 +2299,39 @@ function showStory(p, mode) {
 }
 function showMenu(id) { for (const m of MENUS) $(m).classList.toggle('hidden', m !== id); }
 function hideMenus() { for (const m of MENUS) $(m).classList.add('hidden'); }
-function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.remove('cine'); setSeason(0); game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); }
-{
-  $('signGrid').innerHTML = Object.values(SPELLS).map(S => `<div class="sg" style="--c:${S.color}"><b>${signPic(S.sign, 'pic big')}</b><span>${S.name}</span><i>${S.desc}</i></div>`).join('') +
-    `<div class="sg" style="--c:${ULT.color}"><b>${pic('PALM2', ULT.color, 'pic big')}</b><span>${ULT.name}</span><i>${ULT.desc}</i></div>`;
+function buildKitUI() {
+  const me = charOf(ME), kit = Object.entries(SPELLS).filter(([, S]) => S.char === me), U = CHARS[me].ult;
+  $('signGrid').innerHTML = kit.map(([id, S]) => `<div class="sg" style="--c:${S.color}"><b>${iconPic(id, 'pic big')}</b><span>${S.name}</span><i>${S.desc}</i></div>`).join('') +
+    `<div class="sg" style="--c:${U.color}"><b>${pic(U.icon, U.color, 'pic big')}</b><span>${U.name}</span><i>${U.desc}</i></div>`;
   $('tipText').innerHTML = TOUCH
     ? 'Hold a <b>technique button</b> to cast · drag anywhere to aim (it auto-aims at the nearest curse if you don\'t)<br>Turn the hand camera on to cast with real hand signs instead.'
-    : `Aim with your palm · hold a sign until its ring fills · use <b>both hands</b> at once (${signPic('PEACE', 'pic inl')} Cleave + ${signPic('POINT', 'pic inl')} Dismantle)<br>No camera? Mouse to aim, hold keys <b>1–6</b> · left click = Dismantle · right click = Open · with a camera, Dismantle is a flat hand swept <b>sideways</b> · <b>7</b> = Domain Expansion`;
-  const book = $('book');
-  for (const [id, S] of Object.entries(SPELLS)) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${signPic(S.sign, 'pic')}</div><div class="n">${S.name === 'Reverse Technique' ? 'Reverse' : S.name}</div><div class="c">${id === 'ward' ? S.cost + '/s' : S.cost} CE</div><div class="cd"></div>`; book.appendChild(d); }
-  const tc = $('touch');
-  for (const [id, S] of [...Object.entries(SPELLS), ['sun', { name: 'Domain', color: ULT.color }]]) {
-    const b = document.createElement('div'); b.className = 'tb'; b.id = 'tb_' + id; b.style.setProperty('--c', S.color); b.innerHTML = `<b>${id === 'sun' ? pic('PALM2', ULT.color) : signPic(S.sign, 'pic')}</b><s>${S.name.split(' ')[0]}</s><i></i>`; tc.appendChild(b);
-    const down = e => { e.preventDefault(); initAudio(); try { b.setPointerCapture(e.pointerId); } catch (err) {} if (id === 'sun') ultTouch = true; else { touchSign = S.sign; if (game.state === 'upgrade' || game.state === 'title') {} } b.classList.add('on'); };
-    const up = () => { if (id === 'sun') ultTouch = false; else if (touchSign === S.sign) touchSign = null; b.classList.remove('on'); };
+    : `Playing as <b>${CHARS[me].name}</b>, ${CHARS[me].title} · aim with your palm · hold a sign until its ring fills · techniques with motion lines are released by moving your hand fast<br>No camera? Mouse to aim, keys <b>1–${kit.length}</b> · left click = ${SPELLS[KEYSPELL['1']].name} · <b>8</b> = ${U.name}`;
+  const book = $('book'); book.innerHTML = '';
+  for (const [id, S] of kit) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${iconPic(id, 'pic')}</div><div class="n">${S.name.length > 12 ? S.name.split(' ')[0] : S.name}</div><div class="c">${S.cost} CE</div><div class="cd"></div>`; book.appendChild(d); }
+  const tc = $('touch'); tc.innerHTML = '';
+  for (const [id, S] of [...kit, ['sun', { name: 'Domain', color: U.color }]]) {
+    const b = document.createElement('div'); b.className = 'tb'; b.id = 'tb_' + id; b.style.setProperty('--c', S.color); b.innerHTML = `<b>${id === 'sun' ? pic(U.icon, U.color) : iconPic(id, 'pic')}</b><s>${S.name.split(/[ :]/)[0]}</s><i></i>`; tc.appendChild(b);
+    const down = e => { e.preventDefault(); initAudio(); try { b.setPointerCapture(e.pointerId); } catch (err) {} if (id === 'sun') ultTouch = true; else touchSign = id; b.classList.add('on'); };
+    const up = () => { if (id === 'sun') ultTouch = false; else if (touchSign === id) touchSign = null; b.classList.remove('on'); };
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
-  const pickSeason = i => { setSeason(i); sfx('select'); showStory(0, 'prologue'); };
+  for (const k in spEls) delete spEls[k];
+}
+function setLocalChar(c) {
+  if (!CHARS[c]) c = 'aren'; players[ME].char = c; SIGN2SPELL = PRIMARY[c]; ULT = CHARS[c].ult;
+  KEYSPELL = Object.fromEntries(Object.entries(SPELLS).filter(([, S]) => S.char === c).map(([id, S]) => [S.key, id]));
+  try { localStorage.setItem('runehand_char', c); } catch (e) {}
+  buildKitUI(); document.querySelectorAll('.charSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === c));
+}
+function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.remove('cine'); setSeason(0); game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); }
+{
+  const CH_IDS = Object.keys(CHARS);
+  const pickChar = i => { setLocalChar(CH_IDS[i]); sfx('select'); showStory(0, 'prologue'); };
+  const pickSeason = i => { setSeason(i); sfx('select'); showMenu('charM'); };
+  $('charCards').innerHTML = CH_IDS.map((c, i) => { const C = CHARS[c], kit = Object.entries(SPELLS).filter(([, S]) => S.char === c);
+    return `<div class="card" data-i="${i}" style="width:230px"><div class="ce">${pic(C.pic, C.color, 'pic huge')}</div><div class="cn">${C.name}</div><div class="small" style="margin:0 0 4px">${C.title}</div><div class="cdsc">${C.blurb}</div><div style="margin-top:6px">${kit.map(([id]) => iconPic(id, 'pic inl')).join('')}${pic(C.ult.icon, C.ult.color, 'pic inl')}</div><div class="pr"></div></div>`; }).join('');
+  $('charCards').querySelectorAll('.card').forEach(c => c.onclick = () => pickChar(+c.dataset.i));
+  $('charBack').onclick = () => showMenu('seasonM'); window.__pickChar = pickChar;
   $('seasonCards').innerHTML = SEASONS.map((S, i) => `<div class="card" data-i="${i}"><div class="ce">${pic(S.pic[0], S.pic[1], 'pic huge')}</div><div class="small" style="margin:0">${S.tag}</div><div class="cn">${S.name}</div><div class="cdsc">${S.blurb}</div><div class="pr"></div></div>`).join('');
   $('seasonCards').querySelectorAll('.card').forEach(c => c.onclick = () => pickSeason(+c.dataset.i));
   $('seasonBack').onclick = () => toTitle();
@@ -2045,6 +2367,7 @@ function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.
   $('joinGoBtn').onclick = () => joinRoom($('codeIn').value);
   $('codeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') joinRoom($('codeIn').value); });
   $('startCoopBtn').onclick = () => { if (NET.open) startGame(); };
+  document.querySelectorAll('.charSeg button').forEach(b => b.onclick = () => { setLocalChar(b.dataset.v); sfx('ui'); });
   $('coopSeason').querySelectorAll('button').forEach(b => b.onclick = () => { setSeason(+b.dataset.v); $('coopSeason').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sfx('ui'); });
   $('lobbyBack1').onclick = $('lobbyBack2').onclick = () => { netReset(); toTitle(); };
   $('againBtn').onclick = () => { if (NET.role !== 'guest') startGame(chapterOf(game.wave)); };
@@ -2055,18 +2378,19 @@ function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.
   $('menuBtn').onclick = () => { netReset(); clearWorld(); toTitle(); };
   $('camBtn').onclick = () => { camOn = !camOn; if (camOn) initCamera(); else stopCamera(); updCamStat(); };
   if (camOn) initCamera(); updCamStat();
+  setLocalChar((() => { try { return localStorage.getItem('runehand_char'); } catch (e) { return null; } })() || 'aren');
 }
 const hud = { hpI: $('hpI'), mpI: $('mpI'), ulI: $('ulI'), alI: $('alI'), bossI: $('bossI') }, hudCache = {};
 function setBar(k, f) { f = clamp(f, 0, 1); if (Math.abs((hudCache[k] ?? -1) - f) < .002) return; hudCache[k] = f; hud[k].style.transform = `scaleX(${f})`; }
 function setTxt(id, t) { if (hudCache[id] === t) return; hudCache[id] = t; $(id).textContent = t; }
-const spEls = {};
+var spEls = {};
 function updHUD() {
   const pl = players[ME], ally = players[1 - ME];
   setBar('hpI', game.hp / stats.maxHp); setTxt('hpT', `GATE ${Math.ceil(game.hp)} / ${stats.maxHp}`);
   setBar('mpI', pl.mana / stats.maxMana); setTxt('mpT', `CURSED ENERGY ${Math.floor(pl.mana)}`);
   setBar('alI', ally.mana / stats.maxMana); setTxt('alT', `ALLY CURSED ENERGY ${Math.floor(ally.mana)}`);
   setBar('ulI', game.ult / 100); $('ulBar').classList.toggle('full', game.ult >= 100);
-  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'DOMAIN READY — HOLD DOMAIN' : 'DOMAIN READY — RAISE BOTH PALMS') : 'DOMAIN');
+  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'DOMAIN READY — HOLD DOMAIN' : (CHARS[charOf(ME)].ultSign === 'CROSS' ? 'DOMAIN READY — CROSS YOUR FINGERS' : 'DOMAIN READY — RAISE BOTH PALMS')) : 'DOMAIN');
   const playing = game.state !== 'title';
   setTxt('waveT', playing && game.wave ? `WAVE ${game.wave}` : ''); setTxt('waveS', playing && game.wave ? `${game.story && !game.endless ? 'Chapter ' + ROMAN[chapterOf(game.wave)] + ' · ' : ''}${game.left} curses remain` : '');
   const bf = NET.role === 'guest' ? game.bossFrac : game.boss && !game.boss.dead ? game.boss.hp / game.boss.maxHp : -1;
@@ -2075,9 +2399,11 @@ function updHUD() {
   setTxt('netS', coop() ? `Co-op · ${NET.role === 'host' ? 'host' : 'joined'}` : '');
   const act = new Set(localHands().filter(h => h.active).map(h => SIGN2SPELL[h.cur]).filter(Boolean));
   for (const [id, S] of Object.entries(SPELLS)) {
-    const cdMax = (id === 'heal' ? stats.healCd : S.cd) * stats.cdMul || 1, k = clamp((pl.cds[id] || 0) / cdMax, 0, 1);
+    if (S.char !== charOf(ME)) continue;
+    const cdMax = cdOf(id) || 1, k = clamp((pl.cds[id] || 0) / cdMax, 0, 1);
     for (const el of spEls[id] || (spEls[id] = [$('sp_' + id), $('tb_' + id)].map(e => ({ e, cd: e.querySelector('.cd,i'), a: null, n: null, h: -1 })))) {
       const a = act.has(id), n = pl.mana < (id === 'ward' ? 2 : S.cost), h = Math.round(k * 100);
+      const lk = isLocked(id, ME); if (lk !== el.lk) { el.e.classList.toggle('locked', lk); el.lk = lk; }
       if (a !== el.a) { el.e.classList.toggle('act', a); el.a = a; } if (n !== el.n) { el.e.classList.toggle('nom', n); el.n = n; } if (h !== el.h) { el.cd.style.height = h + '%'; el.h = h; }
     }
   }
@@ -2096,7 +2422,7 @@ function screenPositions() {
 }
 function drawGhost(h, col) {
   const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = .46;
-  drawHandShape(fx, D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]), col, .62);
+  drawHandShape(fx, D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]), col, .62, charOf(h.owner));
 }
 // A solid, glowing "spirit hand": filled palm + thick tapered fingers drawn off-screen, then blended in, so it reads as a hand, not a skeleton.
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], PALM_IDX = [0, 1, 2, 5, 9, 13, 17], FW = [.34, .3, .31, .29, .25];
@@ -2106,7 +2432,12 @@ function handShape(g, P, size, k) {
   g.lineWidth = size * .3 * k; g.fill(); g.stroke();
   FINGERS.forEach((f, i) => { for (let j = 0; j < 3; j++) { g.lineWidth = size * FW[i] * k * (1 - j * .14); g.beginPath(); g.moveTo(P[f[j]][0], P[f[j]][1]); g.lineTo(P[f[j + 1]][0], P[f[j + 1]][1]); g.stroke(); } });
 }
-function drawHandShape(g, P, col, alpha) {
+const ARM = {
+  aren: { sl: ['#05060b', '#2c3452', '#232a42', '#10131e', '#030407'], cuff: ['#0a0c14', '#283050', '#06070c'], seam: 'rgba(170,180,210,.55)', btn: '#b89a52', marks: true, flame: '#3a5cff' },
+  rei: { sl: ['#010102', '#1c1e2a', '#121420', '#07080d', '#000001'], cuff: ['#040406', '#20243a', '#020203'], seam: 'rgba(120,130,220,.5)', btn: '#4ad0ff', marks: false, flame: '#14182e', smoke: true },
+  maren: { sl: ['#5a6070', '#f2f4fa', '#dde1ea', '#a8b0c0', '#4a5060'], cuff: ['#1a2a70', '#5a8aff', '#10184a'], seam: 'rgba(255,255,255,.8)', btn: '#e8c050', marks: false, flame: '#ffffff' },
+};
+function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charId] || ARM.aren;
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2) return;
   const cv = g.canvas, maxY = g === fx ? H : cv.height, midX = (g === fx ? W : cv.width) / 2;
   const V = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k];
@@ -2137,7 +2468,7 @@ function drawHandShape(g, P, col, alpha) {
   g.quadraticCurveTo(...V(V(E, A, size * .45), N, -ew * 1.02), er[0], er[1]);
   g.quadraticCurveTo(...V(mid, N, -ew * 1.12), wr[0], wr[1]); g.closePath();
   const sg = g.createLinearGradient(...V(E, N, ew * 1.3), ...V(E, N, -ew * 1.3)); // round, lit from the upper left
-  sg.addColorStop(0, '#05060b'); sg.addColorStop(.28, '#2c3452'); sg.addColorStop(.45, '#232a42'); sg.addColorStop(.8, '#10131e'); sg.addColorStop(1, '#030407');
+  [0, .28, .45, .8, 1].forEach((t, i) => sg.addColorStop(t, ST.sl[i]));
   g.fillStyle = sg; g.fill(); g.lineWidth = size * .045; g.strokeStyle = '#020306'; g.stroke();
   // fabric: creases bunching at the inside of the elbow, a long highlight down the forearm
   g.lineWidth = size * .05; g.strokeStyle = 'rgba(0,0,0,.5)';
@@ -2146,10 +2477,10 @@ function drawHandShape(g, P, col, alpha) {
   // ---- the cuff: a wider band with a stitched seam and a button ----
   const c0 = V(W0, A, size * .06), c1 = V(W0, A, size * .34);
   g.beginPath(); g.moveTo(...V(c0, N, ww * 1.12)); g.lineTo(...V(c1, N, ww * 1.2)); g.lineTo(...V(c1, N, -ww * 1.2)); g.lineTo(...V(c0, N, -ww * 1.12)); g.closePath();
-  const cg = g.createLinearGradient(...V(c0, N, ww * 1.2), ...V(c0, N, -ww * 1.2)); cg.addColorStop(0, '#0a0c14'); cg.addColorStop(.35, '#283050'); cg.addColorStop(1, '#06070c');
+  const cg = g.createLinearGradient(...V(c0, N, ww * 1.2), ...V(c0, N, -ww * 1.2)); cg.addColorStop(0, ST.cuff[0]); cg.addColorStop(.35, ST.cuff[1]); cg.addColorStop(1, ST.cuff[2]);
   g.fillStyle = cg; g.fill(); g.lineWidth = size * .03; g.strokeStyle = '#02030a'; g.stroke();
-  g.setLineDash([size * .05, size * .04]); g.lineWidth = size * .015; g.strokeStyle = 'rgba(170,180,210,.55)'; g.beginPath(); g.moveTo(...V(V(c0, A, size * .05), N, ww * 1.08)); g.lineTo(...V(V(c0, A, size * .05), N, -ww * 1.08)); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#b89a52'; g.beginPath(); g.arc(...V(V(c0, A, size * .17), N, -ww * .75), size * .045, 0, 7); g.fill();
+  g.setLineDash([size * .05, size * .04]); g.lineWidth = size * .015; g.strokeStyle = ST.seam; g.beginPath(); g.moveTo(...V(V(c0, A, size * .05), N, ww * 1.08)); g.lineTo(...V(V(c0, A, size * .05), N, -ww * 1.08)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = ST.btn; g.beginPath(); g.arc(...V(V(c0, A, size * .17), N, -ww * .75), size * .045, 0, 7); g.fill();
   // ---- skin: the wrist, then the hand, shaded round from the palm ----
   const pc = [(P[0][0] + P[5][0] + P[17][0] + P[9][0]) / 4, (P[0][1] + P[5][1] + P[17][1] + P[9][1]) / 4];
   const skin = g.createRadialGradient(pc[0] - size * .2, pc[1] - size * .3, size * .1, pc[0], pc[1], size * 1.7);
@@ -2165,27 +2496,28 @@ function drawHandShape(g, P, col, alpha) {
   // fingernails
   g.fillStyle = 'rgba(250,228,214,.9)'; g.strokeStyle = 'rgba(140,80,60,.5)'; g.lineWidth = size * .012;
   for (const [t, d] of [[4, 3], [8, 7], [12, 11], [16, 15], [20, 19]]) { const ux = P[t][0] - P[d][0], uy = P[t][1] - P[d][1], ul = Math.hypot(ux, uy) || 1, cx = P[t][0] - ux / ul * size * .05, cy = P[t][1] - uy / ul * size * .05; g.beginPath(); g.ellipse(cx, cy, size * .05, size * .07, Math.atan2(uy, ux) + Math.PI / 2, 0, 7); g.fill(); g.stroke(); }
-  // black sorcerer's markings: two bands round the wrist and one line across each finger
-  g.strokeStyle = '#141018'; g.lineWidth = size * .06; g.beginPath();
+  // black sorcerer's markings: two bands round the wrist and one line across each finger (Aren only)
+  if (ST.marks) { g.strokeStyle = '#141018'; g.lineWidth = size * .06; g.beginPath();
   for (const b of [.02, .14]) { const c = V(P[0], A, size * b); g.moveTo(...V(c, N, ww * .86)); g.lineTo(...V(c, N, -ww * .86)); }
   g.stroke(); g.lineWidth = size * .04; g.beginPath();
   for (const [a, b] of [[5, 6], [9, 10], [13, 14], [17, 18]]) { const mx = P[a][0] + (P[b][0] - P[a][0]) * .3, my = P[a][1] + (P[b][1] - P[a][1]) * .3, ux = P[b][0] - P[a][0], uy = P[b][1] - P[a][1], ul = Math.hypot(ux, uy) || 1, k = size * .075; g.moveTo(mx - uy / ul * k, my + ux / ul * k); g.lineTo(mx + uy / ul * k, my - ux / ul * k); }
-  g.stroke();
+  g.stroke(); }
+  if (ST.smoke) { g.globalAlpha = alpha * .45; g.fillStyle = '#05050a'; for (let i = 0; i < 6; i++) { const p = P[[0, 4, 8, 12, 16, 20][i]], r = size * (.12 + .1 * Math.abs(Math.sin(time * 5 + i))); g.beginPath(); g.arc(p[0] + Math.sin(time * 3 + i) * size * .1, p[1] - r * 1.5, r, 0, 7); g.fill(); } g.globalAlpha = 1; }
   // cursed energy flames rising off the hand, and glowing fingertips
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * .5;
   for (let i = 0; i < 7; i++) { const p = P[[0, 4, 8, 12, 16, 20, 2][i]], fl = size * (.25 + .25 * Math.abs(Math.sin(time * 7 + i * 1.7))), fw = size * .1, wob = Math.sin(time * 11 + i) * fw * .6;
-    g.fillStyle = i % 3 ? col : '#3a5cff'; g.beginPath(); g.moveTo(p[0] - fw, p[1]); g.quadraticCurveTo(p[0] - fw * .6 + wob, p[1] - fl * .6, p[0] + wob * 1.5, p[1] - fl); g.quadraticCurveTo(p[0] + fw * .6 + wob, p[1] - fl * .6, p[0] + fw, p[1]); g.fill(); }
+    g.fillStyle = i % 3 ? col : ST.flame; g.beginPath(); g.moveTo(p[0] - fw, p[1]); g.quadraticCurveTo(p[0] - fw * .6 + wob, p[1] - fl * .6, p[0] + wob * 1.5, p[1] - fl); g.quadraticCurveTo(p[0] + fw * .6 + wob, p[1] - fl * .6, p[0] + fw, p[1]); g.fill(); }
   g.fillStyle = col; g.globalAlpha = alpha * .7; g.beginPath(); for (const t of [4, 8, 12, 16, 20]) { g.moveTo(P[t][0] + size * .07, P[t][1]); g.arc(P[t][0], P[t][1], size * .07, 0, 7); } g.fill();
   g.restore();
 }
 function drawReticle(h, col, ally, owner) {
-  const x = h.ax * W, y = h.ay * H, sp = SIGN2SPELL[h.cur], S = sp && SPELLS[sp], c = S ? S.color : col, r = ally ? 13 : 20;
+  const x = h.ax * W, y = h.ay * H, sp = h.vspell || PRIMARY[charOf(owner)][h.cur], S = sp && SPELLS[sp], c = S ? S.color : col, r = ally ? 13 : 20;
   fx.save(); fx.translate(x, y); fx.globalAlpha = ally ? .65 : .95; fx.strokeStyle = c; fx.lineWidth = 2;
   fx.beginPath(); fx.arc(0, 0, r, 0, 7); fx.stroke();
   fx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { fx.moveTo(dx * (r + 3), dy * (r + 3)); fx.lineTo(dx * (r + 9), dy * (r + 9)); } fx.stroke();
-  const pl = players[owner], cdMax = sp ? ((sp === 'heal' ? stats.healCd : S.cd) * stats.cdMul) : 1, cd = sp && pl.cds[sp] > 0 ? pl.cds[sp] / cdMax : 0;
+  const pl = players[owner], cdMax = sp ? cdOf(sp) : 1, cd = sp && pl.cds[sp] > 0 ? pl.cds[sp] / cdMax : 0;
   let ch = h.charge; if (NET.role === 'guest' && !ally && sp && sp !== 'ward') ch = h.latched ? 0 : clamp(h.holdT / S.charge, 0, 1);
-  if (cd > .02 && sp !== 'bolt') { fx.strokeStyle = '#888'; fx.lineWidth = 4; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); fx.stroke(); }
+  if (cd > .02 && !(S && S.repeat)) { fx.strokeStyle = '#888'; fx.lineWidth = 4; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); fx.stroke(); }
   else if (ch > 0) { fx.strokeStyle = c; fx.lineWidth = 5; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + ch * 6.283); fx.stroke(); }
   if (h.swipeT > 0) { const k = 1 - h.swipeT / .3, a = h.sang || 0; fx.save(); fx.rotate(a); fx.globalAlpha = 1 - k;
     for (const [w, c2] of [[10, '#ff3a50'], [3, '#ffffff']]) { fx.strokeStyle = c2; fx.lineWidth = w * (1 - k * .5); fx.beginPath(); fx.arc(-30, 0, 70, -.55, .55); fx.stroke(); }
@@ -2199,7 +2531,7 @@ function drawReticle(h, col, ally, owner) {
   if (sp === 'ward' && game.wardOn) { fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 9, 0, 7); fx.stroke(); }
   if (h.castFlash > 0) { const k = 1 - h.castFlash / .3; fx.globalAlpha = 1 - k; fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 10 + k * 30, 0, 7); fx.stroke(); }
   fx.globalAlpha = ally ? .7 : 1;
-  if (S) { const z = ally ? 22 : 34; fx.drawImage(makeArt(h.cur, S.color).c, -z / 2, r + 8, z, z); }
+  if (S) { const z = ally ? 22 : 34; fx.drawImage(makeArt(S.icon || h.cur, S.color).c, -z / 2, r + 8, z, z); }
   if (ally) { fx.font = '700 10px Cinzel,Georgia'; fx.fillStyle = col; fx.textAlign = 'center'; fx.fillText('ALLY', 0, -r - 8); }
   fx.restore();
   const l = h.lock; if (!ally && l && isAlive(l) && (l.kind ? l.on : l.on)) {
@@ -2213,12 +2545,20 @@ const cuts = [];
 function drawCuts(dt) {
   for (let i = cuts.length - 1; i >= 0; i--) {
     const c = cuts[i]; c.t += dt; if (c.t > c.life) { cuts.splice(i, 1); continue; }
+    if (c.world) { const y = proj3(0, c.y, c.z)[1], k = c.t / c.life, open = Math.min(1, k * 6); for (const [w, col, al] of [[26, '#ff2a3a', .35], [10, '#ffffff', .9], [3, '#ffffff', 1]]) { fx.globalAlpha = al * (1 - k); fx.strokeStyle = col; fx.lineWidth = w * (1 - k * .5); fx.beginPath(); fx.moveTo(W / 2 - W * .6 * open, y); fx.lineTo(W / 2 + W * .6 * open, y); fx.stroke(); } fx.globalAlpha = 1; continue; }
     const [x, y, z] = proj3(c.x, c.y, c.z); if (z > 1) continue; const k = c.t / c.life, L = (c.big ? 150 : 55) * (.6 + k * .6), n = c.big ? 4 : 2;
     for (let j = 0; j < n; j++) { const a = c.a + j * (Math.PI / n) + .3, dx = Math.cos(a) * L, dy = Math.sin(a) * L * .7, ox = (j - n / 2) * 6;
       for (const [w, col, al] of [[c.big ? 9 : 5, '#ff3a50', .45], [c.big ? 3 : 2, '#ffffff', 1]]) { fx.globalAlpha = al * (1 - k); fx.strokeStyle = col; fx.lineWidth = w * (1 - k * .6); fx.beginPath(); fx.moveTo(x - dx + ox, y - dy); fx.lineTo(x + dx + ox, y + dy); fx.stroke(); } }
   }
   fx.globalAlpha = 1;
-  if (game.domainT > 0) { // the domain: darkness closing in, cuts raining across the whole view
+  if (game.domainT > 0 && game.domainKind === 'shadow') { // Shadow Garden: the ground goes black and shadows climb
+    const k = Math.min(1, game.domainT, 3 - game.domainT + .001); const g = fx.createLinearGradient(0, H * .35, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(2,2,10,${.85 * Math.min(1, k * 2)})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H);
+    fx.strokeStyle = 'rgba(10,10,30,.7)'; fx.lineCap = 'round'; for (let i = 0; i < 8; i++) { const x = rand(0, W), h0 = rand(60, 200); fx.lineWidth = rand(4, 10); fx.beginPath(); fx.moveTo(x, H); fx.quadraticCurveTo(x + rand(-40, 40), H - h0 * .5, x + rand(-60, 60), H - h0); fx.stroke(); }
+  } else if (game.domainT > 0 && game.domainKind === 'void') { // Boundless Void: endless stars, endless information
+    const k = Math.min(1, game.domainT, 3 - game.domainT + .001); fx.fillStyle = `rgba(2,4,20,${.7 * Math.min(1, k * 2)})`; fx.fillRect(0, 0, W, H);
+    fx.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { fx.globalAlpha = rand(.3, 1) * Math.min(1, k * 2); fx.fillRect(rand(0, W), rand(0, H), 2, 2); }
+    fx.strokeStyle = 'rgba(170,190,255,.5)'; fx.lineWidth = 2; for (let i = 0; i < 4; i++) { fx.globalAlpha = .4; fx.beginPath(); fx.arc(W / 2, H / 2, (time * 120 + i * 140) % (W * .7), 0, 7); fx.stroke(); } fx.globalAlpha = 1;
+  } else if (game.domainT > 0) { // the domain: darkness closing in, cuts raining across the whole view
     const k = Math.min(1, game.domainT, 3 - game.domainT + .001); fx.fillStyle = `rgba(30,0,8,${.45 * Math.min(1, k * 2)})`; fx.fillRect(0, 0, W, H);
     const g = fx.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .9); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(120,0,20,${.6 * Math.min(1, k * 2)})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H);
     fx.lineCap = 'round'; for (let i = 0; i < 6; i++) { const x = rand(0, W), y = rand(0, H * .8), a = rand(-.9, .9) + (Math.random() < .5 ? 0 : Math.PI / 2), L = rand(60, 220); fx.strokeStyle = Math.random() < .5 ? '#ffffff' : '#ff4a5a'; fx.globalAlpha = rand(.4, .9); fx.lineWidth = rand(1, 3); fx.beginPath(); fx.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); fx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); fx.stroke(); }
@@ -2232,7 +2572,7 @@ function drawLightning(b) {
     for (let j = 0; j <= n; j++) { const t = j / n, off = (j === 0 || j === n) ? 0 : rand(-1, 1) * len * .07; path.push([x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off]); }
   }
   fx.lineJoin = 'round'; fx.lineCap = 'round';
-  for (const [w, col, al] of [[14, '#3a8cff', .25], [6, '#9fdcff', .6], [2, '#ffffff', 1]]) { fx.globalAlpha = al * a; fx.strokeStyle = col; fx.lineWidth = w; fx.beginPath(); path.forEach(([x, y], i) => i ? fx.lineTo(x, y) : fx.moveTo(x, y)); fx.stroke(); }
+  for (const [w, col, al] of (b.black ? [[16, '#ff1a2a', .35], [7, '#100008', .9], [2, '#ff6a7a', 1]] : [[14, '#3a8cff', .25], [6, '#9fdcff', .6], [2, '#ffffff', 1]])) { fx.globalAlpha = al * a; fx.strokeStyle = col; fx.lineWidth = w; fx.beginPath(); path.forEach(([x, y], i) => i ? fx.lineTo(x, y) : fx.moveTo(x, y)); fx.stroke(); }
   fx.globalAlpha = 1;
 }
 function drawOverlay(dt) {
@@ -2266,6 +2606,11 @@ function drawOverlay(dt) {
     if (NET.role === 'host') for (const h of remoteHands) { if (h.active) drawReticle(h, PCOL[1], true, 1); }
     if (NET.role === 'guest') for (const a of allyHands) drawReticle({ ax: a[0], ay: a[1], cur: a[2], charge: a[3], castFlash: 0 }, PCOL[0], true, 0);
   }
+  for (const e of enemies) if (e.marked && e.on && !e.dead && !e.gone) { fx.strokeStyle = '#9ad8ff'; fx.lineWidth = 2; fx.beginPath(); fx.ellipse(e.tx, e.ty - 22, 9, 5, 0, 0, 7); fx.stroke(); fx.fillStyle = '#9ad8ff'; fx.beginPath(); fx.arc(e.tx, e.ty - 22, 2.5, 0, 7); fx.fill(); }
+  if (game.sightT > 0) { fx.fillStyle = `rgba(150,210,255,${game.sightT * .15})`; fx.fillRect(0, 0, W, H); game.sightT -= dt; }
+  for (const m of comps) { const [x, y, z] = proj3(m.P.root.position.x, m.P.root.position.y + 3.1, m.P.root.position.z); if (z > 1) continue;
+    if (m.signT > 0) { const a = Math.min(1, m.signT * 2); fx.globalAlpha = a; fx.fillStyle = 'rgba(20,12,24,.85)'; fx.beginPath(); fx.arc(x, y - 22, 26, 0, 7); fx.fill(); fx.strokeStyle = CHARS[m.c].color; fx.lineWidth = 2; fx.stroke(); fx.drawImage(makeArt(m.icon, CHARS[m.c].color).c, x - 22, y - 44, 44, 44); fx.globalAlpha = 1; }
+    if (m.talkT > 0 || m.signT > 0) { fx.font = '700 12px Cinzel,Georgia'; fx.textAlign = 'center'; fx.lineWidth = 3; fx.strokeStyle = '#000'; fx.strokeText(CHARS[m.c].name, x, y + 14); fx.fillStyle = CHARS[m.c].color; fx.fillText(CHARS[m.c].name, x, y + 14); } }
   if (game.ultHold > 0) {
     const k = clamp(game.ultHold / 1.2, 0, 1); fx.strokeStyle = '#ff3a50'; fx.lineWidth = 8;
     fx.beginPath(); fx.arc(W / 2, H / 2, 70, -Math.PI / 2, -Math.PI / 2 + k * 6.283); fx.stroke();
@@ -2280,6 +2625,9 @@ function drawOverlay(dt) {
 function menuHands() {
   const hs = localHands().filter(h => h.active && h.cur !== 'NONE' && !(h.kind === 'virt' && !forcedSign));
   if (game.state === 'title' && !$('titleM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; netReset(); showMenu('seasonM'); return; } }
+  if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
+    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
+    $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
   if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
     $('seasonCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
@@ -2314,7 +2662,7 @@ function step(now, draw) {
     if (game.state === 'play' && !game.paused) updatePlay(dt);
     else { if (travel && !game.paused) updateTravel(rdt); for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].f; timers.splice(i, 1); f(); } } }
   } else if (game.state === 'play') {
-    for (const h of localHands()) if (h.active && SIGN2SPELL[h.cur] && h.cur !== 'PALM' && h.holdT >= SPELLS[SIGN2SPELL[h.cur]].charge && SIGN2SPELL[h.cur] !== 'bolt') h.latched = true;
+    for (const h of localHands()) if (h.active && SIGN2SPELL[h.cur] && h.holdT >= SPELLS[SIGN2SPELL[h.cur]].charge && !SPELLS[SIGN2SPELL[h.cur]].repeat && !SPELLS[SIGN2SPELL[h.cur]].swipe) h.latched = true;
   }
   // camera
   game.shake = Math.max(0, game.shake - rdt * 2.2);
@@ -2330,14 +2678,15 @@ function step(now, draw) {
   for (let i = projs.length - 1; i >= 0; i--) { const q = projs[i]; if (q.dead) { scene.remove(q.mesh); projs.splice(i, 1); continue; } projVisual(q.type, q.mesh, q.pos, q.vel, dt); }
   for (let i = eprojs.length - 1; i >= 0; i--) { const p = eprojs[i]; if (p.dead) { scene.remove(p.mesh); eprojs.splice(i, 1); continue; } projVisual(p.kind, p.mesh, p.pos, p.vel, dt, p.reflected); }
   for (const q of gprojs.values()) { q.pos.addScaledVector(q.vel, dt); projVisual(q.kind, q.mesh, q.pos, q.vel, dt, q.refl); }
+  updateComps(rdt);
   screenPositions();
   if (game.state === 'play') for (const h of localHands()) updLock(h);
   if (NET.role === 'host') for (const h of remoteHands) updLock(h);
   // aim markers on the ground for area spells
   localHands().forEach((h, i) => {
     const m = markers[i], sp = h.active && game.state === 'play' ? SIGN2SPELL[h.cur] : null;
-    if (sp === 'meteor' || sp === 'frost' || sp === 'gale') {
-      const a = aimInfo(h), pt = a.lock && !a.lock.kind ? new V3(a.lock.x, terrainH(a.lock.x, a.lock.z), a.lock.z) : a.ground, r = sp === 'meteor' ? stats.meteorR : sp === 'frost' ? stats.frostR : 12;
+    if (sp === 'meteor' || sp === 'frost' || sp === 'gale' || sp === 'tusker' || sp === 'web') {
+      const a = aimInfo(h), pt = a.lock && !a.lock.kind ? new V3(a.lock.x, terrainH(a.lock.x, a.lock.z), a.lock.z) : a.ground, r = sp === 'meteor' ? stats.meteorR : sp === 'frost' ? stats.frostR : sp === 'tusker' ? 9 : sp === 'web' ? stats.webR : 12;
       m.visible = true; m.position.set(sp === 'gale' ? pt.x : pt.x, (sp === 'gale' ? 0 : pt.y) + .15, sp === 'gale' ? -9 : pt.z); m.scale.set(r, 1, sp === 'gale' ? 5 : r);
       m.material.color.set(SPELLS[sp].color); m.material.opacity = .45 + .3 * Math.sin(time * 8);
     } else m.visible = false;
@@ -2365,7 +2714,7 @@ function step(now, draw) {
     NET.sendT -= rdt;
     if (NET.sendT <= 0) {
       if (NET.role === 'host') { NET.sendT = 1 / 15; snapshot(); }
-      else { NET.sendT = 1 / 20; netSend({ t: 'in', h: localHands().map(h => [h.active && game.state === 'play' ? 1 : 0, r2(h.ax), r2(h.ay), h.cur]), u: (ultKey || ultTouch) ? 1 : 0 }); }
+      else { NET.sendT = 1 / 20; netSend({ t: 'in', h: localHands().map(h => [h.active && game.state === 'play' ? 1 : 0, r2(h.ax), r2(h.ay), h.cur, h.vspell || 0]), u: (ultKey || ultTouch) ? 1 : 0, c: charOf(ME), tm: [...TAMED] }); }
     }
   }
   if (!draw) return;
@@ -2403,7 +2752,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },

@@ -4,15 +4,13 @@ Weave cursed energy through real hand signs on your webcam and hold the gate of 
 
 **Play:** https://dejey.github.io/runehand/
 
-| Sign | Technique |
-|---|---|
-| Flat hand swept sideways | Dismantle: an invisible cut flies at your target |
-| V sign | Cleave: one cut that bites deeper into tougher curses |
-| Fist | Open: a flame arrow that bursts into a firestorm |
-| Horns | Blue: drags curses together and pins them |
-| Shaka | Red: a burst of repulsion that hurls them back |
-| Thumbs up | Reverse Technique: mends the gate |
-| Both palms | Domain Expansion: everything in sight is cut apart |
+Three playable sorcerers, each with their own hand signs, techniques, arm and domain:
+
+- **Aren, the Cutting Seal** (Sukuna-style): flat hand swept sideways = Dismantle · two blade fingers swept sideways = World Cutting Slash · flat hand slammed down = Spiderweb · V = Cleave · held fist = Open · fist thrown as a punch = Black Flash · thumbs up = Reverse Technique · both palms = Domain Expansion
+- **Rei, the Shadow Summoner** (shadow-puppet signs): dog = Shadow Hounds · bunny ears = Rabbit Flood · OK ring = Bog Toad · fist = Shadow Tusker · thumb-and-pinky wings = Thunder Owl · thumbs up = Shadow Mend · both palms = Shadow Garden. Every shikigami except the Hounds has to be beaten in a taming ritual first.
+- **Maren, the Limitless**: V = Blue Points · fingertip point = Reversal: Red · open palm = Lapse: Blue · two blade fingers = Hollow Purple · thumb-and-pinky = Clear Sight · thumbs up = Reverse Technique · crossed fingers = Boundless Void. Many arrows and orbs simply stop before reaching her.
+
+The story's other sorcerers stand beside you at the barricade, speak in the story scenes and fight alongside you.
 
 - Three seasons, each a playable story with its own map, chapters, dialogue, special-grade boss and ending:
   - Season 1, The Cursed March: Emberfall and the shrine road to the Grudgestone
