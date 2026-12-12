@@ -99,9 +99,8 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 @media (max-height:520px){.menu{padding:8px}.logo{width:50px}h1{font-size:32px;letter-spacing:5px}.sub{margin:2px 0 4px;font-size:12px}.lore{display:none}.signs{grid-template-columns:repeat(8,1fr);gap:4px;margin:4px auto}.sg{padding:3px 2px}.sg i{display:none}.sg b{font-size:18px}.sg span{font-size:9px}.tip{font-size:11px;margin:3px auto}.btns{margin-top:6px}button{padding:7px 14px;font-size:13px}.cards{margin-top:6px;gap:8px}.card{padding:8px}.card .ce{font-size:28px}.card .cdsc{min-height:0;font-size:12px}.stats{margin:4px 0;font-size:14px}}
 @media (max-width:700px){.signs{grid-template-columns:repeat(2,1fr)}.card{width:44vw;padding:10px 8px}.card .cdsc{min-height:0}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -175,6 +174,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -186,7 +186,7 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mob
 const HASH = location.hash;
 if (TOUCH) document.body.classList.add('touch');
 let W = innerWidth, H = innerHeight;
-const DPR = Math.min(devicePixelRatio || 1, 2);
+const DPR = Math.min(devicePixelRatio || 1, 2), ODPR = Math.min(DPR, 1.5);
 const UP = new V3(0, 1, 0);
 let time = 0;
 
@@ -281,11 +281,11 @@ function musicTick() {
 }
 
 /* ================= RENDERER / SCENE ================= */
-const Q = TOUCH ? { pr: Math.min(DPR, 1.25), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.5), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
+const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Q.pr); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0xc27c62);
 scene.fog = new THREE.Fog(FOGC, 40, 235);
@@ -370,7 +370,8 @@ const plasterM = new THREE.MeshStandardMaterial({ map: plasterT, roughness: .95 
 const thatchM = new THREE.MeshStandardMaterial({ map: thatchT, roughness: 1, flatShading: true });
 const charM = sm(0x2a201c);
 const winM = new THREE.MeshBasicMaterial({ color: 0xffb24a });
-function mesh(geo, mat, x = 0, y = 0, z = 0, parent = scene, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } parent.add(m); return m; }
+const staticG = new THREE.Group(); let BUILD = staticG;
+function mesh(geo, mat, x = 0, y = 0, z = 0, parent = BUILD, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } parent.add(m); return m; }
 
 /* ---- emitters (fires, torches) ---- */
 const emitters = [];
@@ -382,7 +383,7 @@ function makeHouse(x, z, rot, s, burning) {
   mesh(new THREE.BoxGeometry(1.1 * s, 2 * s, .12), darkWoodM, 0, s, d / 2 + .02, g);
   if (!burning) for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.8 * s, .7 * s, .1), winM, sx * w * .3, h * .6, d / 2 + .03, g, false);
   mesh(new THREE.BoxGeometry(.7 * s, 2.4 * s, .7 * s), sm(0x6b625a), w * .3, h + 1.3 * s, -d * .2, g);
-  g.position.set(x, terrainH(x, z), z); g.rotation.y = rot; scene.add(g);
+  g.position.set(x, terrainH(x, z), z); g.rotation.y = rot; staticG.add(g);
   if (burning) emitters.push({ x, y: terrainH(x, z) + h + 1.5 * s, z, r: 2.2 * s, rate: 26, kind: 'fire', smoke: 1 });
 }
 [[-24, -22, .5, 1, 0], [22, -30, -.4, 1.1, 1], [-30, -48, .3, .9, 1], [27, -58, -.2, 1, 0], [-21, -75, .9, 1.2, 0], [33, -88, -.7, 1, 1], [-38, -100, .2, 1, 0], [18, -112, .4, .9, 0]]
@@ -419,6 +420,13 @@ for (const sx of [-1, 1]) {
   });
   pal.castShadow = tip.castShadow = pal.receiveShadow = true; scene.add(pal, tip);
 }
+// Batch every static prop (houses, gate, barricade) into one mesh per material: ~80 draw calls become ~9.
+function bakeStatic(root) {
+  root.updateMatrixWorld(true); const groups = new Map();
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!groups.has(o.material)) groups.set(o.material, []); groups.get(o.material).push(g); });
+  for (const [mat, gs] of groups) { const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = !mat.isMeshBasicMaterial; m.receiveShadow = true; scene.add(m); }
+}
+bakeStatic(staticG); BUILD = scene;
 
 /* ---- trees, rocks, grass ---- */
 function scatter(n, ok) { const out = []; let tries = 0; while (out.length < n && tries++ < n * 30) { const x = rand(-170, 170), z = rand(-300, 20); if (ok(x, z)) out.push([x, z]); } return out; }
@@ -516,7 +524,7 @@ function burst(x, y, z, n, col, spd, life, size, o = {}) {
 function smoke(x, y, z, n, size, life, dark = .12, spread = 1) {
   for (let i = 0; i < n; i++) SMK.emit(x + rand(-spread, spread), y + rand(0, spread), z + rand(-spread, spread), rand(-1, 1), rand(1.5, 3.5), rand(-1, 1), life * rand(.7, 1.2), size * rand(.6, 1), size * rand(1.6, 2.4), dark, dark * .85, dark * .8, .7, -.3, .6);
 }
-const flashPool = []; for (let i = 0; i < 4; i++) { const L = new THREE.PointLight(0xffffff, 0, 30, 1.6); scene.add(L); flashPool.push({ L, t: 0, d: 1, i: 0 }); }
+const flashPool = []; for (let i = 0; i < 2; i++) { const L = new THREE.PointLight(0xffffff, 0, 30, 1.6); scene.add(L); flashPool.push({ L, t: 0, d: 1, i: 0 }); }
 let flashIdx = 0;
 function flashLight(x, y, z, col, intensity, dur) { const f = flashPool[flashIdx++ % flashPool.length]; f.L.position.set(x, y, z); f.L.color.set(col); f.i = intensity; f.t = f.d = dur; }
 
@@ -550,7 +558,7 @@ ward.position.set(0, 3, 7.5); ward.visible = false; ward.renderOrder = 6; scene.
 /* ================= ENEMY MODELS ================= */
 const SPH = new THREE.SphereGeometry(1, 12, 9), SPH6 = new THREE.SphereGeometry(1, 7, 5), CYL = new THREE.CylinderGeometry(1, .85, 1, 8),
   CONE = new THREE.ConeGeometry(1, 1, 6), BOX = new THREE.BoxGeometry(1, 1, 1), ICO = new THREE.IcosahedronGeometry(1, 0);
-function part(geo, mat, parent, x, y, z, sx, sy, sz) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy ?? sx, sz ?? sx); m.castShadow = true; parent.add(m); return m; }
+function part(geo, mat, parent, x, y, z, sx, sy, sz) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy ?? sx, sz ?? sx); m.castShadow = Math.max(sx, sy ?? sx, sz ?? sx) >= .25; parent.add(m); return m; }
 function buildHumanoid(c) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skin = sm(c.skin), mats = [skin];
@@ -772,10 +780,43 @@ let msgFloat = null;
 function floatMsg(t, c) { msgFloat = { t: 0, txt: t, c }; }
 
 /* ================= ENEMIES ================= */
+// Each enemy type is built once, then every rigid limb is merged into one vertex-coloured mesh (≈20 meshes → ≈6),
+// and new enemies are cheap clones that share geometry and get their own material for hit flashes.
+const enemyTpl = {}, vcBasic = new THREE.MeshBasicMaterial({ vertexColors: true });
+function bakeAnchor(anchor, anchors, skip) {
+  anchor.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(anchor.matrixWorld).invert(), std = [], basic = [], dead = [];
+  anchor.traverse(o => {
+    if (!o.isMesh || skip.has(o)) return; let p = o.parent; while (p && p !== anchor && !anchors.has(p)) p = p.parent; if (p !== anchor) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const c = o.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); (o.material.isMeshBasicMaterial ? basic : std).push(g); dead.push(o);
+  });
+  for (const o of dead) o.parent.remove(o);
+  if (std.length) { const m = new THREE.Mesh(mergeGeometries(std), vcBasic); m.name = 'std'; m.castShadow = true; anchor.add(m); }
+  if (basic.length) { const m = new THREE.Mesh(mergeGeometries(basic), vcBasic); anchor.add(m); }
+}
+function enemyTemplate(type) {
+  if (enemyTpl[type]) return enemyTpl[type];
+  const P = ETYPES[type].build(); const names = ['body', 'armL', 'armR', 'legL', 'legR'];
+  names.forEach(n => P[n].name = n); P.keep.forEach(([o], i) => o.name = 'keep' + i); if (P.orb) P.orb.name = 'orb';
+  const anchors = new Set([...names.map(n => P[n]), ...P.keep.map(k => k[0])]), skip = new Set(P.orb ? [P.orb] : []);
+  for (const a of anchors) bakeAnchor(a, anchors, skip);
+  return enemyTpl[type] = { root: P.root, baseH: P.baseH, keep: P.keep.map(([o, arm]) => [o.name, arm.name]), orb: !!P.orb };
+}
+function buildEnemy(type) {
+  const t = enemyTemplate(type), root = t.root.clone(true), body = root.getObjectByName('body'), get = n => root.getObjectByName(n);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85, side: THREE.DoubleSide });
+  root.traverse(o => { if (o.name === 'std') o.material = mat; });
+  return { root, body, armL: get('armL'), armR: get('armR'), legL: get('legL'), legR: get('legR'), mats: [mat], baseH: t.baseH, keep: t.keep.map(([o, a]) => [get(o), get(a)]), orb: t.orb ? get('orb') : null };
+}
 function makeEnemyVisual(type, x, z, sc) {
-  const T = ETYPES[type], P = T.build(); P.root.scale.setScalar((T.scale || 1) * sc); scene.add(P.root);
+  const T = ETYPES[type], P = buildEnemy(type); P.root.scale.setScalar((T.scale || 1) * sc); scene.add(P.root);
   return { type, T, P, x, z, nx: x, nz: z, face: 0, nface: 0, gy: terrainH(x, z), hop: 0, vy: 0, mv: 0, ph: rand(0, 6), wk: 0, strike: 0, flash: 0, frozen: false, burn: false, enraged: false, dead: false, deadT: 0, gone: false, hpFrac: 1, hp: 1, maxHp: 1, sc, r: T.radius * sc, h: T.h * sc, ice: null, emK: '', sx: 0, sy: 0, sr: 10, on: false, regenFx: false };
 }
+TYPES.forEach(enemyTemplate); // bake all enemy types up front so the first spawn of each never hitches
 function spawnEnemy(type, x, z) {
   const T = ETYPES[type], sc = rand(.92, 1.08);
   if (x === undefined) x = roadX(-118) + rand(-26, 26);
@@ -788,7 +829,7 @@ function spawnEnemy(type, x, z) {
 }
 function removeEnemy(e) {
   if (e.gone) return; e.gone = true; scene.remove(e.P.root);
-  for (const m of e.P.mats) m.dispose(); e.P.eyeM.dispose(); enemyById.delete(e.id);
+  for (const m of e.P.mats) m.dispose(); enemyById.delete(e.id);
   if (game.boss === e) game.boss = null;
 }
 function setEm(e, r, g, b) { const k = `${r.toFixed(2)},${g.toFixed(2)},${b.toFixed(2)}`; if (k === e.emK) return; e.emK = k; for (const m of e.P.mats) m.emissive.setRGB(r, g, b); }
@@ -1052,7 +1093,7 @@ function castSunfall() {
 }
 
 /* ================= HANDS ================= */
-function newHand(owner, kind) { return { owner, kind, active: false, lastSeen: 0, lm: null, cx: .5, cy: .5, tx: .5, ty: .5, ax: .5, ay: .5, fresh: true, fx: new OneEuro(1.3, 1.6, 1), fy: new OneEuro(1.3, 1.6, 1), hist: [], sign: 'NONE', cur: 'NONE', holdT: 0, noneT: 0, latched: false, ext: null, lock: null, charge: 0, castFlash: 0, gx: 0, gz: 0 }; }
+function newHand(owner, kind) { return { owner, kind, active: false, lastSeen: 0, lm: null, cx: .5, cy: .5, tx: .5, ty: .5, ax: .5, ay: .5, fresh: true, fx: new OneEuro(2.2, 3, 1), fy: new OneEuro(2.2, 3, 1), hist: [], sign: 'NONE', cur: 'NONE', holdT: 0, noneT: 0, latched: false, ext: null, lock: null, charge: 0, castFlash: 0, gx: 0, gz: 0 }; }
 const camHands = [newHand(0, 'cam'), newHand(0, 'cam')], vhand = newHand(0, 'virt');
 const remoteHands = [newHand(1, 'remote'), newHand(1, 'remote'), newHand(1, 'remote')];
 const localHands = () => [camHands[0], camHands[1], vhand];
@@ -1080,20 +1121,69 @@ async function initCamera() {
   if (camState === 'starting' || camState === 'live' || camState === 'loading') return;
   camState = 'starting'; updCamStat();
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
     video.srcObject = camStream; await video.play();
   } catch (e) { camState = 'denied'; updCamStat(); return; }
-  if (!window.Hands) { camState = 'nomodel'; updCamStat(); return; }
   camState = 'loading'; updCamStat(); $('pipWrap').classList.remove('hidden');
-  handsModel = new window.Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-  handsModel.setOptions({ maxNumHands: 2, modelComplexity: TOUCH ? 0 : 1, minDetectionConfidence: .6, minTrackingConfidence: .5 });
-  handsModel.onResults(onResults);
-  const loop = async () => {
-    if (!camOn) { requestAnimationFrame(loop); return; }
-    if (video.readyState >= 2 && video.videoWidth) { try { await handsModel.send({ image: video }); } catch (e) {} }
-    requestAnimationFrame(loop);
+  if (handsModel || tw) return;
+  if (!HASH.includes('noworker')) { startWorker(); return; }
+  initMainTracker();
+}
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+// The worker shims importScripts (module workers can't use it) so MediaPipe can load its wasm, then tracks frames sent as ImageBitmaps.
+const WORKER_SRC = `
+self.importScripts = (...u) => { for (const url of u) { const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); (0, eval)(x.responseText); } };
+let hl = null;
+self.onmessage = async e => {
+  const m = e.data;
+  if (m.t === 'init') {
+    try {
+      const { FilesetResolver, HandLandmarker } = await import(m.tv + '/vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks(m.tv + '/wasm');
+      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+      let dg = 'GPU'; try { hl = await HandLandmarker.createFromOptions(files, o('GPU')); } catch (err) { dg = 'CPU'; hl = await HandLandmarker.createFromOptions(files, o('CPU')); }
+      self.postMessage({ t: 'ready', delegate: dg });
+    } catch (err) { self.postMessage({ t: 'fail', msg: String(err && err.message || err) }); }
+  } else if (m.t === 'frame') {
+    let r = null; const t0 = performance.now(); try { r = hl.detectForVideo(m.bmp, m.ts); } catch (err) {}
+    m.bmp.close(); self.postMessage({ t: 'res', lm: r ? r.landmarks : [], wl: r ? r.worldLandmarks : [], ms: performance.now() - t0 });
+  }
+};`;
+let tw = null, twReady = false, twBusy = false, trackMs = 0, trackDelegate = '';
+function startWorker() {
+  try { tw = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { tw = null; initMainTracker(); return; }
+  tw.onmessage = e => {
+    const m = e.data;
+    if (m.t === 'ready') { twReady = true; trackDelegate = m.delegate + ' worker'; }
+    else if (m.t === 'fail') { tw.terminate(); tw = null; initMainTracker(); }
+    else if (m.t === 'res') { twBusy = false; trackMs = trackMs * .8 + m.ms * .2; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl }); }
   };
-  loop();
+  tw.onerror = () => { if (!twReady) { tw.terminate(); tw = null; initMainTracker(); } };
+  tw.postMessage({ t: 'init', tv: TV, model: MODEL });
+}
+async function initMainTracker() {
+  try {
+    // MediaPipe Tasks hand tracker on the GPU: much faster than the old hands.js and it never blocks a frame waiting
+    const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
+    const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+    try { handsModel = await HandLandmarker.createFromOptions(files, opts('GPU')); trackDelegate = 'GPU'; } catch (e) { handsModel = await HandLandmarker.createFromOptions(files, opts('CPU')); trackDelegate = 'CPU'; }
+  } catch (e) { camState = 'nomodel'; updCamStat(); }
+}
+const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+let lastVidT = -1, lastDetect = 0;
+function trackStep() {
+  if (tw) {
+    if (!twReady || twBusy || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
+    lastVidT = video.currentTime; twBusy = true;
+    createImageBitmap(video).then(bmp => tw.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp])).catch(() => { twBusy = false; });
+    return;
+  }
+  if (!handsModel || !camOn || !camStream || video.readyState < 2 || !video.videoWidth) return;
+  const n = performance.now(); if (video.currentTime === lastVidT || n - lastDetect < 14) return; // only new camera frames, max ~70/s
+  lastVidT = video.currentTime; lastDetect = n;
+  let res; try { res = handsModel.detectForVideo(video, n); } catch (e) { return; }
+  onResults({ multiHandLandmarks: res.landmarks, multiHandWorldLandmarks: res.worldLandmarks });
 }
 function stopCamera() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; camState = 'off'; $('pipWrap').classList.add('hidden'); for (const h of camHands) { h.active = false; h.cur = 'NONE'; } updCamStat(); }
 function onResults(r) {
@@ -1112,21 +1202,21 @@ function onResults(r) {
 function feed(h, d, now) {
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy;
   const c = classify(d.wl, d.lm, h.ext); h.ext = c.ext;
-  h.hist.push(c.sign); if (h.hist.length > 5) h.hist.shift();
+  h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
   const cnt = {}; let best = h.sign, bc = 0; for (const s of h.hist) { cnt[s] = (cnt[s] || 0) + 1; if (cnt[s] > bc) { bc = cnt[s]; best = s; } }
-  if (bc >= 3 || (h.hist.length <= 2 && bc === h.hist.length)) h.sign = best;
-  h.tx = h.fx.f(mapU(d.cx), now); h.ty = h.fy.f(mapV(d.cy), now);
+  if (bc >= 2 || h.hist.length === 1) h.sign = best;
+  // filtered position plus a little look-ahead along the hand's motion, to hide camera + model delay
+  h.tx = clamp(h.fx.f(mapU(d.cx), now) + clamp(h.fx.dx * .045, -.06, .06), 0, 1);
+  h.ty = clamp(h.fy.f(mapV(d.cy), now) + clamp(h.fy.dx * .045, -.06, .06), 0, 1);
   if (h.fresh) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; }
 }
-const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 function drawPip(dets) {
   const w = pipC.width, h = pipC.height; pip.save(); pip.translate(w, 0); pip.scale(-1, 1); pip.globalAlpha = .85; pip.drawImage(video, 0, 0, w, h); pip.restore();
   const labels = [];
   for (const hd of camHands) {
     if (!hd.active || !hd.lm) continue; const sp = SIGN2SPELL[hd.cur], col = sp ? SPELLS[sp].color : '#ffffff';
-    pip.strokeStyle = col; pip.lineWidth = 2; pip.beginPath();
-    for (const [a, b] of BONES) { pip.moveTo((1 - hd.lm[a].x) * w, hd.lm[a].y * h); pip.lineTo((1 - hd.lm[b].x) * w, hd.lm[b].y * h); }
-    pip.stroke(); labels.push((SIGN_EMOJI[hd.cur] || '✋') + ' ' + (sp ? SPELLS[sp].name : hd.cur === 'THREE' ? 'Three' : '—'));
+    drawHandShape(pip, hd.lm.map(p => [(1 - p.x) * w, p.y * h]), col, .8);
+    labels.push((SIGN_EMOJI[hd.cur] || '✋') + ' ' + (sp ? SPELLS[sp].name : hd.cur === 'THREE' ? 'Three' : '—'));
   }
   $('pipL').textContent = labels.length ? labels.join('  ') : 'Show your hand';
 }
@@ -1137,7 +1227,7 @@ function updCamStat() {
 function tickHand(h, dt) {
   if (h.castFlash > 0) h.castFlash -= dt;
   if (!h.active) { h.cur = 'NONE'; h.holdT = 0; h.charge = 0; return; }
-  const k = 1 - Math.exp(-dt * 22); h.ax += (h.tx - h.ax) * k; h.ay += (h.ty - h.ay) * k;
+  const k = 1 - Math.exp(-dt * 40); h.ax += (h.tx - h.ax) * k; h.ay += (h.ty - h.ay) * k;
   let s = h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
@@ -1422,6 +1512,7 @@ function toTitle() { game.state = 'title'; musicLevel = 0; document.body.classLi
 const hud = { hpI: $('hpI'), mpI: $('mpI'), ulI: $('ulI'), alI: $('alI'), bossI: $('bossI') }, hudCache = {};
 function setBar(k, f) { f = clamp(f, 0, 1); if (Math.abs((hudCache[k] ?? -1) - f) < .002) return; hudCache[k] = f; hud[k].style.transform = `scaleX(${f})`; }
 function setTxt(id, t) { if (hudCache[id] === t) return; hudCache[id] = t; $(id).textContent = t; }
+const spEls = {};
 function updHUD() {
   const pl = players[ME], ally = players[1 - ME];
   setBar('hpI', game.hp / stats.maxHp); setTxt('hpT', `GATE ${Math.ceil(game.hp)} / ${stats.maxHp}`);
@@ -1438,7 +1529,10 @@ function updHUD() {
   const act = new Set(localHands().filter(h => h.active).map(h => SIGN2SPELL[h.cur]).filter(Boolean));
   for (const [id, S] of Object.entries(SPELLS)) {
     const cdMax = (id === 'heal' ? stats.healCd : S.cd) * stats.cdMul || 1, k = clamp((pl.cds[id] || 0) / cdMax, 0, 1);
-    for (const el of [$('sp_' + id), $('tb_' + id)]) { el.classList.toggle('act', act.has(id)); el.classList.toggle('nom', pl.mana < (id === 'ward' ? 2 : S.cost)); el.querySelector('.cd,i').style.height = (k * 100) + '%'; }
+    for (const el of spEls[id] || (spEls[id] = [$('sp_' + id), $('tb_' + id)].map(e => ({ e, cd: e.querySelector('.cd,i'), a: null, n: null, h: -1 })))) {
+      const a = act.has(id), n = pl.mana < (id === 'ward' ? 2 : S.cost), h = Math.round(k * 100);
+      if (a !== el.a) { el.e.classList.toggle('act', a); el.a = a; } if (n !== el.n) { el.e.classList.toggle('nom', n); el.n = n; } if (h !== el.h) { el.cd.style.height = h + '%'; el.h = h; }
+    }
   }
   $('tb_sun').classList.toggle('nom', game.ult < 100);
   $('vign').style.opacity = game.hurt;
@@ -1455,12 +1549,36 @@ function screenPositions() {
 }
 function drawGhost(h, col) {
   const lm = h.lm; if (!lm) return; const cx = h.ax * W, cy = h.ay * H, mx = mapU(h.cx) * W, my = mapV(h.cy) * H, s = .55;
-  const P = lm.map(p => [cx + (mapU(p.x) * W - mx) * s, cy + (mapV(p.y) * H - my) * s]);
-  fx.lineCap = 'round'; fx.globalAlpha = .28; fx.strokeStyle = col; fx.lineWidth = 9; fx.beginPath();
-  for (const [a, b] of BONES) { fx.moveTo(P[a][0], P[a][1]); fx.lineTo(P[b][0], P[b][1]); } fx.stroke();
-  fx.globalAlpha = .55; fx.strokeStyle = '#fff'; fx.lineWidth = 2; fx.stroke();
-  fx.globalAlpha = .9; fx.fillStyle = col; for (const t of [4, 8, 12, 16, 20]) { fx.beginPath(); fx.arc(P[t][0], P[t][1], 4, 0, 7); fx.fill(); }
-  fx.globalAlpha = 1;
+  drawHandShape(fx, lm.map(p => [cx + (mapU(p.x) * W - mx) * s, cy + (mapV(p.y) * H - my) * s]), col, .62);
+}
+// A solid, glowing "spirit hand": filled palm + thick tapered fingers drawn off-screen, then blended in, so it reads as a hand, not a skeleton.
+const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], PALM_IDX = [0, 1, 2, 5, 9, 13, 17], FW = [.34, .3, .31, .29, .25];
+const hC = document.createElement('canvas'), hX = hC.getContext('2d');
+function handShape(g, P, size, k) {
+  g.beginPath(); PALM_IDX.forEach((i, j) => j ? g.lineTo(P[i][0], P[i][1]) : g.moveTo(P[i][0], P[i][1])); g.closePath();
+  g.lineWidth = size * .3 * k; g.fill(); g.stroke();
+  FINGERS.forEach((f, i) => { for (let j = 0; j < 3; j++) { g.lineWidth = size * FW[i] * k * (1 - j * .14); g.beginPath(); g.moveTo(P[f[j]][0], P[f[j]][1]); g.lineTo(P[f[j + 1]][0], P[f[j + 1]][1]); g.stroke(); } });
+}
+function drawHandShape(g, P, col, alpha) {
+  const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const pad = size * .5; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const sc = g === fx ? ODPR : 1, cw = Math.ceil((x1 - x0) * sc), ch = Math.ceil((y1 - y0) * sc);
+  if (hC.width < cw || hC.height < ch) { hC.width = Math.max(hC.width, cw); hC.height = Math.max(hC.height, ch); }
+  const pass = (k, a, core) => {
+    hX.setTransform(1, 0, 0, 1, 0, 0); hX.clearRect(0, 0, cw, ch); hX.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+    hX.lineCap = hX.lineJoin = 'round'; hX.fillStyle = hX.strokeStyle = col; handShape(hX, P, size, k);
+    if (core) { // bright heart in the palm, fading out along the fingers
+      const pc = [(P[0][0] + P[9][0]) / 2, (P[0][1] + P[9][1]) / 2], gr = hX.createRadialGradient(pc[0], pc[1], 0, pc[0], pc[1], size * 1.4);
+      gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.45, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      hX.globalCompositeOperation = 'source-atop'; hX.fillStyle = gr; hX.fillRect(x0, y0, x1 - x0, y1 - y0); hX.globalCompositeOperation = 'source-over';
+    }
+    g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'lighter'; g.drawImage(hC, 0, 0, cw, ch, x0, y0, x1 - x0, y1 - y0); g.restore();
+  };
+  pass(1.75, alpha * .22, false); pass(1, alpha * .7, true);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const t of [4, 8, 12, 16, 20]) { g.globalAlpha = alpha * .9; g.fillStyle = col; g.beginPath(); g.arc(P[t][0], P[t][1], size * .1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(P[t][0], P[t][1], size * .045, 0, 7); g.fill(); }
+  g.restore();
 }
 function drawReticle(h, col, ally, owner) {
   const x = h.ax * W, y = h.ay * H, sp = SIGN2SPELL[h.cur], S = sp && SPELLS[sp], c = S ? S.color : col, r = ally ? 13 : 20;
@@ -1470,7 +1588,7 @@ function drawReticle(h, col, ally, owner) {
   const pl = players[owner], cdMax = sp ? ((sp === 'heal' ? stats.healCd : S.cd) * stats.cdMul) : 1, cd = sp && pl.cds[sp] > 0 ? pl.cds[sp] / cdMax : 0;
   let ch = h.charge; if (NET.role === 'guest' && !ally && sp && sp !== 'ward') ch = h.latched ? 0 : clamp(h.holdT / S.charge, 0, 1);
   if (cd > .02 && sp !== 'bolt') { fx.strokeStyle = '#888'; fx.lineWidth = 4; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + cd * 6.283); fx.stroke(); }
-  else if (ch > 0) { fx.strokeStyle = c; fx.lineWidth = 5; fx.shadowColor = c; fx.shadowBlur = 12; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + ch * 6.283); fx.stroke(); fx.shadowBlur = 0; }
+  else if (ch > 0) { fx.strokeStyle = c; fx.lineWidth = 5; fx.beginPath(); fx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + ch * 6.283); fx.stroke(); }
   if (sp === 'ward' && game.wardOn) { fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 9, 0, 7); fx.stroke(); }
   if (h.castFlash > 0) { const k = 1 - h.castFlash / .3; fx.globalAlpha = 1 - k; fx.strokeStyle = c; fx.lineWidth = 3; fx.beginPath(); fx.arc(0, 0, r + 10 + k * 30, 0, 7); fx.stroke(); }
   fx.globalAlpha = ally ? .7 : 1;
@@ -1495,7 +1613,7 @@ function drawLightning(b) {
   fx.globalAlpha = 1;
 }
 function drawOverlay(dt) {
-  fx.setTransform(DPR, 0, 0, DPR, 0, 0); fx.clearRect(0, 0, W, H);
+  fx.setTransform(ODPR, 0, 0, ODPR, 0, 0); fx.clearRect(0, 0, W, H);
   if (game.state !== 'title') for (const e of enemies) {
     if (e.dead || e.gone || !e.on) continue; const f = NET.role === 'guest' ? e.hpFrac : e.hp / e.maxHp; if (f >= .999 || e.T.boss) continue;
     const w = clamp(e.sr * 1.2, 26, 70), x = e.tx - w / 2, y = e.ty - 10; fx.fillStyle = '#000a'; fx.fillRect(x - 1, y - 1, w + 2, 6); fx.fillStyle = e.frozen ? '#9fe8ff' : e.burn ? '#ff9a3a' : '#e8483a'; fx.fillRect(x, y, w * f, 4);
@@ -1525,8 +1643,8 @@ function drawOverlay(dt) {
     if (NET.role === 'guest') for (const a of allyHands) drawReticle({ ax: a[0], ay: a[1], cur: a[2], charge: a[3], castFlash: 0 }, PCOL[0], true, 0);
   }
   if (game.ultHold > 0) {
-    const k = clamp(game.ultHold / 1.2, 0, 1); fx.strokeStyle = '#ffd75a'; fx.lineWidth = 8; fx.shadowColor = '#ffb000'; fx.shadowBlur = 25;
-    fx.beginPath(); fx.arc(W / 2, H / 2, 70, -Math.PI / 2, -Math.PI / 2 + k * 6.283); fx.stroke(); fx.shadowBlur = 0;
+    const k = clamp(game.ultHold / 1.2, 0, 1); fx.strokeStyle = '#ffd75a'; fx.lineWidth = 8;
+    fx.beginPath(); fx.arc(W / 2, H / 2, 70, -Math.PI / 2, -Math.PI / 2 + k * 6.283); fx.stroke();
     fx.font = '700 18px Cinzel,Georgia'; fx.fillStyle = '#ffe9a0'; fx.fillText('SUNFALL', W / 2, H / 2 + 6);
   }
   if (msgFloat) { msgFloat.t += dt; const a = 1 - msgFloat.t / 1.2; if (a <= 0) msgFloat = null; else { fx.globalAlpha = a; fx.font = '700 18px Cinzel,Georgia'; fx.fillStyle = msgFloat.c; fx.fillText(msgFloat.txt, W / 2, H * .62 - msgFloat.t * 20); fx.globalAlpha = 1; } }
@@ -1554,6 +1672,7 @@ function frame(now) { requestAnimationFrame(frame); lastRaf = performance.now();
 // a hosting tab keeps simulating while hidden (browsers pause requestAnimationFrame in background tabs)
 setInterval(() => { const n = performance.now(); if (NET.role === 'host' && NET.open && n - lastRaf > 200) step(n, false); }, 50);
 function step(now, draw) {
+  if (draw) trackStep();
   const rdt = Math.min(.05, (now - last) / 1000); last = now;
   if (game.timeScale < 1) game.timeScale = Math.min(1, game.timeScale + rdt * .5);
   const dt = game.paused ? 0 : rdt * game.timeScale; time += dt; game.stateT += rdt;
@@ -1620,22 +1739,36 @@ function step(now, draw) {
     }
   }
   if (!draw) return;
+  adaptQuality(rdt);
+  if ((++frameN & 1) || frameN < 4) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   drawOverlay(rdt); updHUD();
-  if (trackFrames && now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; frame.fpsT = now; $('pipR').textContent = camState === 'live' ? trackFps + ' fps' : ''; }
+  if (trackFrames && now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; frame.fpsT = now; $('pipR').textContent = camState === 'live' ? trackFps + ' fps' + (trackMs ? ' · ' + Math.round(trackMs) + 'ms' : '') : ''; }
+}
+/* ---- automatic quality: drop render resolution (then shadows) when frames run slow, raise it back when there is headroom ---- */
+let curPR = Q.pr, frameN = 0, perfAcc = 0, perfN = 0, refreshFps = 0;
+function applyPR() { renderer.setPixelRatio(curPR); renderer.setSize(W, H, false); FX.mat.uniforms.uScale.value = SMK.mat.uniforms.uScale.value = H * curPR / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+function adaptQuality(rdt) {
+  if (rdt > .1 || document.hidden) { perfAcc = perfN = 0; return; }
+  perfAcc += rdt; perfN++; if (perfAcc < 1.5) return;
+  const fps = perfN / perfAcc; perfAcc = perfN = 0; refreshFps = Math.max(refreshFps * .995, fps);
+  const slow = fps < refreshFps * .85, fast = fps > refreshFps * .96;
+  if (slow && curPR > .6) { curPR = Math.max(.6, Math.round((curPR - .15) * 100) / 100); applyPR(); }
+  else if (slow && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+  else if (fast && curPR < Q.pr) { curPR = Math.min(Q.pr, Math.round((curPR + .1) * 100) / 100); applyPR(); }
 }
 function onResize() {
-  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H;
+  W = innerWidth; H = innerHeight; renderer.setPixelRatio(curPR); renderer.setSize(W, H, false); camera.aspect = W / H;
   camera.fov = clamp(2 * Math.atan(Math.tan(36 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 60, 100); camera.updateProjectionMatrix();
-  fxC.width = W * DPR; fxC.height = H * DPR;
-  const sc = H * Q.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); FX.mat.uniforms.uScale.value = SMK.mat.uniforms.uScale.value = sc;
+  fxC.width = W * ODPR; fxC.height = H * ODPR;
+  const sc = H * curPR / (2 * Math.tan(camera.fov * Math.PI / 360)); FX.mat.uniforms.uScale.value = SMK.mat.uniforms.uScale.value = sc;
 }
 addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
 window.__rh = {
-  game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE,
+  game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
   spawn: (t, x, z) => spawnEnemy(t, x, z), god: v => { game.god = v; }, ult: () => { game.ult = 100; },
