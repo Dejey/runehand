@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#3a1c3e"/>
+      <stop offset=".7" stop-color="#1a0d20"/>
+      <stop offset="1" stop-color="#0c0610"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a3"/>
+      <stop offset=".5" stop-color="#d79a3a"/>
+      <stop offset="1" stop-color="#7a4612"/>
+    </linearGradient>
+    <linearGradient id="hand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1b8"/>
+      <stop offset=".45" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#e2531c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="55%" r="50%">
+      <stop offset="0" stop-color="#ff9a3a" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="244" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="236" fill="none" stroke="url(#rim)" stroke-width="14"/>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#d79a3a" stroke-width="3" opacity=".75"/>
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#d79a3a" stroke-width="2" opacity=".5" stroke-dasharray="6 10"/>
+  <!-- rune glyphs around the ring -->
+  <g stroke="#ffcf7a" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9">
+    <g transform="rotate(0 256 256)"><path d="M256 34 v26 M246 40 l10 10 l10 -10"/></g>
+    <g transform="rotate(45 256 256)"><path d="M248 34 v26 M248 40 l14 8 l-14 8"/></g>
+    <g transform="rotate(90 256 256)"><path d="M250 34 v26 M262 34 v26 M250 47 h12"/></g>
+    <g transform="rotate(135 256 256)"><path d="M256 34 l-9 13 l9 13 l9 -13 z"/></g>
+    <g transform="rotate(180 256 256)"><path d="M256 34 v26 M246 50 l10 -10 l10 10"/></g>
+    <g transform="rotate(225 256 256)"><path d="M248 34 l16 26 M264 34 l-16 26"/></g>
+    <g transform="rotate(270 256 256)"><path d="M256 34 v26 M256 40 l12 -6 M256 50 l12 -6"/></g>
+    <g transform="rotate(315 256 256)"><path d="M250 34 v26 l12 -8"/></g>
+  </g>
+  <circle cx="256" cy="282" r="150" fill="url(#glow)"/>
+  <!-- open palm -->
+  <g filter="url(#soft)" opacity=".7" fill="#ff7a2a">
+    <rect x="186" y="116" width="34" height="140" rx="17"/>
+    <rect x="226" y="92" width="34" height="164" rx="17"/>
+    <rect x="266" y="100" width="34" height="156" rx="17"/>
+    <rect x="306" y="128" width="32" height="128" rx="16"/>
+    <rect x="182" y="226" width="158" height="150" rx="58"/>
+    <rect x="122" y="236" width="34" height="118" rx="17" transform="rotate(-38 139 295)"/>
+  </g>
+  <g fill="url(#hand)">
+    <rect x="186" y="116" width="34" height="140" rx="17"/>
+    <rect x="226" y="92" width="34" height="164" rx="17"/>
+    <rect x="266" y="100" width="34" height="156" rx="17"/>
+    <rect x="306" y="128" width="32" height="128" rx="16"/>
+    <rect x="182" y="226" width="158" height="150" rx="58"/>
+    <rect x="122" y="236" width="34" height="118" rx="17" transform="rotate(-38 139 295)"/>
+  </g>
+  <!-- rune burned into the palm -->
+  <g stroke="#5a1208" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M261 262 v84"/>
+    <path d="M261 278 l-26 22 l26 22 l26 -22 z"/>
+  </g>
+  <circle cx="261" cy="300" r="7" fill="#fff3c4"/>
+  <!-- sparks -->
+  <g fill="#ffe28a">
+    <circle cx="176" cy="96" r="5"/><circle cx="352" cy="104" r="4"/><circle cx="378" cy="186" r="3"/><circle cx="150" cy="170" r="3"/>
+  </g>
+</svg>

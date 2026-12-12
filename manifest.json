@@ -1,0 +1,12 @@
+{
+  "name": "Runehand — The Ogre March",
+  "short_name": "Runehand",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c0710",
+  "theme_color": "#1a0f22",
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
