@@ -231,6 +231,8 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <label>Hand tracking runs on</label><div class="seg" data-k="trackDev"><button data-v="auto">AUTO</button><button data-v="gpu">GPU</button><button data-v="cpu">CPU (FREES THE GPU)</button></div>
     <div class="small">CPU tracking runs in its own thread, so the graphics card is left entirely to the game: best for high frame rates. Auto keeps it on the GPU, which tracks fastest on most PCs.</div>
     <label>Hands tracked</label><div class="seg" data-k="hands"><button data-v="1">1 (FASTER)</button><button data-v="2">2</button></div>
+    <label>Hand feel</label><div class="seg" data-k="handFeel"><button data-v="smooth">SMOOTH</button><button data-v="balanced">BALANCED</button><button data-v="snappy">SNAPPY</button></div>
+    <div class="small">Smooth glides between camera readings like VR hands. Snappy follows your hand the instant a new reading arrives, a little shakier.</div>
     <label>Camera speed in dim light</label><div class="seg" data-k="camBoost"><button data-v="auto">AUTO BOOST</button><button data-v="off">OFF</button></div>
     <div class="small">If your webcam drops below 30 fps (usually because the room is dim), Auto shortens its exposure so it keeps sending 30 a second. The picture gets a little darker. More light on your hands always helps most.</div>
     <label>Camera resolution</label><div class="seg" data-k="camRes"><button data-v="480">480p</button><button data-v="360">360p (FASTER)</button></div>
@@ -420,7 +422,7 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ handFeel: 'balanced', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
 const NATIVE = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH && DPR < 1.5, powerPreference: 'high-performance' });
@@ -1994,17 +1996,19 @@ function feed(h, d, now) {
   h.lmV = h.lf.map(q => [q[0].dx, q[1].dx]); h.tRes = now; h.fresh = false;
 }
 const PRED_LEAD = .05, PRED_MAX = .1, PALM5 = [0, 5, 9, 13, 17];
+const HAND_FEEL = { smooth: { k: 1.2, f: 1.9 }, balanced: { k: .75, f: 1.5 }, snappy: { k: .35, f: 1.1 } };
 function assembleHand(h) { // predicted joint positions for this exact screen frame
-  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .09) + .02 /* +20 ms makes up for the glide spring */, pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
+  const feel = HAND_FEEL[SET.handFeel] || HAND_FEEL.balanced, Tc0 = clamp(.55 / Math.max(trackFps || 20, 8) * feel.k, .008, .06);
+  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .15) + Tc0 * .85 /* predict past the camera+tracker delay, plus what the glide spring holds back */, pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
   let vx = 0, vy = 0; for (const k of PALM5) { vx += h.lmV[k][0]; vy += h.lmV[k][1]; } vx /= 5; vy /= 5;
-  const mx = clamp(vx * pt, -.06, .06), my = clamp(vy * pt, -.06, .06), fp = Math.min(pt, .03);
+  const mx = clamp(vx * pt, -.09, .09), my = clamp(vy * pt, -.09, .09), fp = Math.min(pt, .03);
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
   let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } cx /= 5; cy /= 5;
   h.tx = mapU(cx); h.ty = mapV(cy); // raw predicted aim: swipes are measured on this, so fast flicks keep their speed
   // VR-style glide: the drawn hand follows the prediction on a critically damped spring sized to the tracking rate, so it
   // moves continuously between camera readings instead of stepping. The wrist follows quickly; finger shapes settle a bit more.
   const tn = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, tn - (h.tS || tn))); h.tS = tn;
-  const iv = 1 / Math.max(trackFps || 20, 8), Tc = clamp(iv * .55, .014, .055), Tf = Tc * 1.7;
+  const Tc = Tc0, Tf = Tc * feel.f;
   if (!h.lmS || Math.hypot(cx - h.cS[0], cy - h.cS[1]) > .25) { h.lmS = D.map(p => p.slice()); h.cS = [cx, cy]; h.cV = [0, 0]; }
   else {
     const om = 2 / Tc, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), pc = h.cS.slice();
@@ -2955,7 +2959,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
