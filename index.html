@@ -2296,25 +2296,39 @@ function renderCards(opts) {
 const NET = { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [], sendT: 0, lastIn: 0 };
 const PREFIX = 'runehand-ogre-march-v1-', CODECH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 5 }, () => CODECH[(Math.random() * CODECH.length) | 0]).join('');
+const packLm = h => h.kind === 'cam' && h.active && h.lmF ? h.lmF.map(p => [Math.round(p[0] * 1000), Math.round(p[1] * 1000)]).flat() : 0;
+const allySm = []; // smoothed ally hands for drawing: { ax, ay, lm, t }
+function feedAlly(i, ax, ay, lm, cur) { const a = allySm[i] || (allySm[i] = { ax, ay, lm: null, t: 0, cur }); a.t = performance.now(); a.tax = ax; a.tay = ay; a.cur = cur; if (lm && lm.length === 42) { a.tlm = lm; if (!a.lm) a.lm = lm.slice(); } else a.tlm = a.lm = null; }
+function drawAllyHands(dt) {
+  const k = Math.min(1, dt * 14), other = ME === 0 ? 1 : 0, col = PCOL[other];
+  for (const a of allySm) { if (!a || performance.now() - a.t > 400) continue;
+    a.ax += (a.tax - a.ax) * k; a.ay += (a.tay - a.ay) * k; if (!a.tlm || !a.lm) continue;
+    for (let j = 0; j < 42; j++) a.lm[j] += (a.tlm[j] - a.lm[j]) * k;
+    const cx = a.ax * W, cy = a.ay * H, s = HAND_SCALE, P = []; for (let j = 0; j < 21; j++) P.push([cx + (mapU(a.lm[j * 2] / 1000) * W - cx) * s, cy + (mapV(a.lm[j * 2 + 1] / 1000) * H - cy) * s]);
+    const sp = SIGN2SPELL_OF(other, a.cur); drawHandShape(fx, P, sp ? SPELLS[sp].color : col, .5, charOf(other));
+    fx.save(); fx.font = '700 13px Cinzel,Georgia'; fx.textAlign = 'center'; fx.lineWidth = 3; fx.strokeStyle = '#000'; const ty = Math.min(...P.map(p => p[1])) - 14; fx.strokeText('ALLY', cx, ty); fx.fillStyle = col; fx.fillText('ALLY', cx, ty); fx.restore(); }
+}
+const SIGN2SPELL_OF = (owner, sign) => { const kit = PRIMARY[charOf(owner)]; return kit ? kit[sign] : null; };
 function netSend(o) { if (NET.conn && NET.open) { try { NET.conn.send(o); } catch (e) {} } }
-function netReset() { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [] }); { const myc = charOf(ME); ME = 0; players[0].char = myc; } for (const h of localHands()) h.owner = 0; $('alBar').style.display = 'none'; }
+function netReset() { const oc = NET.conn, op = NET.peer; NET.rejoinT = 0; try { if (oc && NET.open) oc.send({ t: 'bye' }); } catch (e) {} setTimeout(() => { try { oc && oc.close(); } catch (e) {} try { op && op.destroy(); } catch (e) {} }, 250); Object.assign(NET, { role: 'solo', peer: null, conn: null, open: false, code: '', ev: [] }); { const myc = charOf(ME); ME = 0; players[0].char = myc; } for (const h of localHands()) h.owner = 0; $('alBar').style.display = 'none'; }
 function hostRoom() {
   if (!window.Peer) { $('hostStat').textContent = 'Co-op needs the internet (the connection library did not load).'; return; }
   netReset(); NET.role = 'host'; const code = makeCode();
   $('roomCode').textContent = '·····'; $('hostStat').textContent = 'Opening a room…'; $('startCoopBtn').disabled = true;
   const peer = new Peer(PREFIX + code); NET.peer = peer;
   peer.on('open', () => { NET.code = code; $('roomCode').textContent = code; $('hostStat').textContent = 'Waiting for your friend to join…'; });
+  peer.on('disconnected', () => { try { if (NET.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) {} }); // keep the room reachable so a dropped ally can rejoin
   peer.on('connection', c => { if (NET.conn && NET.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }); return; } NET.conn = c; wireConn(c); });
   peer.on('error', e => { if (e.type === 'unavailable-id') hostRoom(); else $('hostStat').textContent = 'Connection problem: ' + e.type; });
 }
 function joinRoom(code) {
   code = code.trim().toUpperCase(); if (code.length < 4) { $('joinStat').textContent = 'Codes are 5 letters.'; return; }
   if (!window.Peer) { $('joinStat').textContent = 'Co-op needs the internet (the connection library did not load).'; return; }
-  netReset(); NET.role = 'guest'; players[1].char = charOf(0); ME = 1; for (const h of localHands()) h.owner = 1;
+  const tries = NET.rejoinN || 0; netReset(); NET.role = 'guest'; NET.joinCode = code; NET.rejoinN = tries; players[1].char = charOf(0); ME = 1; for (const h of localHands()) h.owner = 1;
   $('joinStat').textContent = 'Connecting…';
   const peer = new Peer(); NET.peer = peer;
   peer.on('open', () => { const c = peer.connect(PREFIX + code, { reliable: true }); NET.conn = c; wireConn(c); });
-  peer.on('error', e => { $('joinStat').textContent = e.type === 'peer-unavailable' ? 'No game with that code. Check it and try again.' : 'Connection problem: ' + e.type; });
+  peer.on('error', e => { if (NET.rejoinN) { retryJoin(); return; } $('joinStat').textContent = e.type === 'peer-unavailable' ? 'No game with that code. Check it and try again.' : 'Connection problem: ' + e.type; });
 }
 function wireConn(c) {
   c.on('open', () => {
@@ -2325,17 +2339,23 @@ function wireConn(c) {
   c.on('data', onNet);
   c.on('close', () => {
     const was = NET.open; NET.open = false;
-    if (NET.role === 'guest') { if (was) { clearWorld(); netReset(); toTitle(); banner('HOST LEFT', 'The co-op game ended', 3); } }
+    if (NET.role === 'guest') { if (was) { if (NET.byeIn || game.state === 'title') { NET.byeIn = false; NET.rejoinN = 0; clearWorld(); netReset(); toTitle(); banner('HOST LEFT', 'The co-op game ended', 3); } else { NET.rejoinN = 0; retryJoin(); } } }
     else if (NET.role === 'host') { for (const h of remoteHands) h.active = false; NET.conn = null; $('alBar').style.display = 'none'; if (game.state === 'play') banner('YOUR ALLY LEFT', 'You hold the gate alone', 2.5); else { $('hostStat').textContent = 'Your friend left. Waiting for someone to join…'; $('startCoopBtn').disabled = true; } }
   });
   c.on('error', () => {});
 }
+function retryJoin() { // the link dropped without the host leaving: try to get back in for about 20 seconds
+  NET.rejoinN = (NET.rejoinN || 0) + 1; const code = NET.joinCode;
+  if (!code || NET.rejoinN > 10) { NET.rejoinN = 0; clearWorld(); netReset(); toTitle(); banner('CONNECTION LOST', 'Could not reach the host again', 3); return; }
+  banner('RECONNECTING…', 'Lost the link to your ally, getting back in', 2.2); setTimeout(() => { if (NET.rejoinN) joinRoom(code); }, 2000);
+}
 function onNet(m) {
-  NET.lastIn = performance.now() / 1000;
+  NET.lastIn = performance.now() / 1000; if (NET.rejoinN && NET.role === 'guest') { NET.rejoinN = 0; banner('RECONNECTED', 'Back in the fight', 1.6); }
+  if (m.t === 'bye') { NET.byeIn = true; return; }
   if (NET.role === 'host') {
     if (m.t === 'in') {
       if (m.c && CHARS[m.c]) players[1].char = m.c; if (Array.isArray(m.tm)) players[1].tamed = new Set(m.tm);
-      m.h.forEach((a, i) => { const h = remoteHands[i]; if (!h) return; h.active = !!a[0]; h.tx = a[1]; h.ty = a[2]; h.sign = a[3]; h.vspell = a[4] && SPELLS[a[4]] ? a[4] : null; if (h.fresh && h.active) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; } if (!h.active) h.fresh = true; });
+      m.h.forEach((a, i) => { const h = remoteHands[i]; if (!h) return; h.active = !!a[0]; h.tx = a[1]; h.ty = a[2]; h.sign = a[3]; h.vspell = a[4] && SPELLS[a[4]] ? a[4] : null; if (h.fresh && h.active) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; } if (!h.active) h.fresh = true; if (h.active) feedAlly(i, a[1], a[2], a[5], a[3]); });
       remoteUlt = !!m.u;
     } else if (m.t === 'pick') pickUpgrade(m.i);
   } else {
@@ -2350,7 +2370,7 @@ function snapshot() {
   const p = [];
   for (const q of projs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.type), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
   for (const q of eprojs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.kind) + (q.reflected ? 100 : 0), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
-  const ah = localHands().filter(h => h.active).map(h => [r2(h.ax), r2(h.ay), h.cur, r2(h.charge)]);
+  const ah = localHands().filter(h => h.active).map(h => [r2(h.ax), r2(h.ay), h.cur, r2(h.charge), packLm(h)]);
   const g = { st: game.state, hp: r2(game.hp), mh: stats.maxHp, w: game.wave, sc: game.score, u: r2(game.ult), cb: game.combo, wd: game.wardOn ? 1 : 0, mm: stats.maxMana, m: [r2(players[0].mana), r2(players[1].mana)], cd: players[1].cds, uh: r2(game.ultHold / 1.2), b: game.boss && !game.boss.dead ? r2(game.boss.hp / game.boss.maxHp) : -1, ah, ml: musicLevel, lf: game.left, k: game.kills, bs: game.best };
   if (game.state === 'upgrade') g.op = upOpts.map(r => r.id);
   g.o = [r2(OX), r2(OY), r2(OZ)]; g.pl = [palA, palB, r2(palT)]; g.sn = SEASONS.indexOf(SEASON); g.ch = charOf(0);
@@ -2363,7 +2383,7 @@ function applySnap(m) {
   if (g.sn !== undefined && SEASONS[g.sn] !== SEASON) setSeason(g.sn);
   if (g.ch && CHARS[g.ch]) players[0].char = g.ch;
   if (g.o) gOff = g.o; if (g.pl) setPal(g.pl[0], g.pl[1], g.pl[2]);
-  stats.maxHp = g.mh; stats.maxMana = g.mm; players[0].mana = g.m[0]; players[1].mana = g.m[1]; players[1].cds = g.cd; allyHands = g.ah; musicLevel = g.ml;
+  stats.maxHp = g.mh; stats.maxMana = g.mm; players[0].mana = g.m[0]; players[1].mana = g.m[1]; players[1].cds = g.cd; allyHands = g.ah; (g.ah || []).forEach((a, i) => feedAlly(i, a[0], a[1], a[4], a[2])); musicLevel = g.ml;
   if (g.st !== game.state) {
     if (g.st === 'upgrade') { game.state = 'upgrade'; upOpts = (g.op || []).map(id => RUNES.find(r => r.id === id)).filter(Boolean); renderCards(upOpts); showMenu('upM'); }
     else if (g.st === 'play') { game.state = 'play'; hideMenus(); document.body.classList.add('playing'); }
@@ -2533,8 +2553,9 @@ function screenPositions() {
   }
   for (const p of eprojs) { const [x, y, z] = proj3(p.pos.x, p.pos.y, p.pos.z); p.sx = x; p.sy = y; p.on = z < 1; }
 }
+const HAND_SCALE = .6; // the drawn hand is this much of your real hand's spread on camera
 function drawGhost(h, col) {
-  const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = .46;
+  const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = HAND_SCALE;
   drawHandShape(fx, D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]), col, .62, charOf(h.owner));
 }
 // A solid, glowing "spirit hand": filled palm + thick tapered fingers drawn off-screen, then blended in, so it reads as a hand, not a skeleton.
@@ -2546,9 +2567,9 @@ function handShape(g, P, size, k) {
   FINGERS.forEach((f, i) => { for (let j = 0; j < 3; j++) { g.lineWidth = size * FW[i] * k * (1 - j * .14); g.beginPath(); g.moveTo(P[f[j]][0], P[f[j]][1]); g.lineTo(P[f[j + 1]][0], P[f[j + 1]][1]); g.stroke(); } });
 }
 const ARM = {
-  aren: { sl: ['#05060b', '#2c3452', '#232a42', '#10131e', '#030407'], cuff: ['#0a0c14', '#283050', '#06070c'], seam: 'rgba(170,180,210,.55)', btn: '#b89a52', marks: true, flame: '#3a5cff' },
-  rei: { sl: ['#010102', '#1c1e2a', '#121420', '#07080d', '#000001'], cuff: ['#040406', '#20243a', '#020203'], seam: 'rgba(120,130,220,.5)', btn: '#4ad0ff', marks: false, flame: '#14182e', smoke: true },
-  maren: { sl: ['#5a6070', '#f2f4fa', '#dde1ea', '#a8b0c0', '#4a5060'], cuff: ['#1a2a70', '#5a8aff', '#10184a'], seam: 'rgba(255,255,255,.8)', btn: '#e8c050', marks: false, flame: '#ffffff' },
+  aren: { rim: 'rgba(160,180,255,.4)', sl: ['#0a0c16', '#3a4468', '#2c3452', '#151a2a', '#05060b'], cuff: ['#0a0c14', '#283050', '#06070c'], seam: 'rgba(170,180,210,.55)', btn: '#b89a52', marks: true, flame: '#3a5cff' },
+  rei: { rim: 'rgba(140,150,255,.45)', sl: ['#05060c', '#2c3048', '#1c2032', '#0c0e18', '#020204'], cuff: ['#040406', '#20243a', '#020203'], seam: 'rgba(120,130,220,.5)', btn: '#4ad0ff', marks: false, flame: '#14182e', smoke: true },
+  maren: { rim: 'rgba(255,255,255,.5)', sl: ['#5a6070', '#f2f4fa', '#dde1ea', '#a8b0c0', '#4a5060'], cuff: ['#1a2a70', '#5a8aff', '#10184a'], seam: 'rgba(255,255,255,.8)', btn: '#e8c050', marks: false, flame: '#ffffff' },
 };
 function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charId] || ARM.aren;
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2) return;
@@ -2583,7 +2604,9 @@ function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charI
   g.quadraticCurveTo(...V(mid, N, -ew * 1.12), wr[0], wr[1]); g.closePath();
   const sg = g.createLinearGradient(...V(E, N, ew * 1.3), ...V(E, N, -ew * 1.3)); // round, lit from the upper left
   [0, .28, .45, .8, 1].forEach((t, i) => sg.addColorStop(t, ST.sl[i]));
+  g.save(); g.shadowColor = col; g.shadowBlur = SET.gfx === 'perf' ? 0 : size * .35; g.lineWidth = size * .09; g.strokeStyle = col; g.globalAlpha = .55; g.stroke(); g.restore();
   g.fillStyle = sg; g.fill(); g.lineWidth = size * .045; g.strokeStyle = '#020306'; g.stroke();
+  { const rim = g.createLinearGradient(...V(E, N, ew * 1.3), ...V(E, N, -ew * 1.3)); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.18, ST.rim || 'rgba(170,190,255,.35)'); rim.addColorStop(.32, 'rgba(255,255,255,0)'); g.fillStyle = rim; g.fill(); }
   // fabric: creases bunching at the inside of the elbow, a long highlight down the forearm
   g.lineWidth = size * .05; g.strokeStyle = 'rgba(0,0,0,.5)';
   for (let i = 0; i < 3; i++) { const c = V(E, A, -size * (.15 + i * .28)); g.beginPath(); g.moveTo(...V(c, N, -ew * .85)); g.quadraticCurveTo(...V(V(c, A, -size * .22), N, -ew * .2), ...V(c, N, ew * (.25 - i * .1))); g.stroke(); }
@@ -2601,6 +2624,7 @@ function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charI
   skin.addColorStop(0, '#f6d6b0'); skin.addColorStop(.55, '#e2b78e'); skin.addColorStop(1, '#b98660');
   g.fillStyle = '#4a2a16'; g.beginPath(); g.moveTo(...V(P[0], N, ww * .92)); g.lineTo(...V(c0, N, ww * 1.0)); g.lineTo(...V(c0, N, -ww * 1.0)); g.lineTo(...V(P[0], N, -ww * .92)); g.closePath(); g.fill();
   g.fillStyle = skin; g.beginPath(); g.moveTo(...V(P[0], N, ww * .84)); g.lineTo(...V(c0, N, ww * .93)); g.lineTo(...V(c0, N, -ww * .93)); g.lineTo(...V(P[0], N, -ww * .84)); g.closePath(); g.fill();
+  if (SET.gfx !== 'perf') { g.save(); g.globalAlpha = .35; g.fillStyle = g.strokeStyle = '#000'; g.translate(size * .06, size * .1); handShape(g, P, size, 1.3); g.restore(); }
   g.fillStyle = g.strokeStyle = '#4a2a16'; handShape(g, P, size, 1.16);
   g.fillStyle = g.strokeStyle = skin; handShape(g, P, size, 1);
   // knuckle creases and finger joints
@@ -2705,13 +2729,14 @@ function drawOverlay(dt) {
   }
   fx.globalAlpha = 1;
   const menuish = game.state === 'title' || game.state === 'over' || game.state === 'upgrade' || game.state === 'lobby';
+  if (NET.open && game.state === 'play') drawAllyHands(dt);
   for (const h of localHands()) {
     if (!h.active) continue; if (h.kind === 'virt' && TOUCH && game.state !== 'play') continue;
     const col = PCOL[h.owner];
     if (h.kind === 'cam') drawGhost(h, SIGN2SPELL[h.cur] ? SPELLS[SIGN2SPELL[h.cur]].color : col);
     if (menuish) {
       const x = h.ax * W, y = h.ay * H; fx.strokeStyle = col; fx.lineWidth = 2; fx.beginPath(); fx.arc(x, y, 16, 0, 7); fx.stroke();
-      const need = game.state === 'upgrade' ? .9 : 1, valid = game.state === 'upgrade' ? ['POINT', 'PEACE', 'THREE'].includes(h.cur) : h.cur === 'PALM';
+      const need = game.state === 'upgrade' ? .9 : 1.5, valid = game.state === 'upgrade' ? ['POINT', 'PEACE', 'THREE'].includes(h.cur) : h.cur === 'THUMB';
       if (valid) { fx.lineWidth = 5; fx.beginPath(); fx.arc(x, y, 24, -Math.PI / 2, -Math.PI / 2 + clamp(h.holdT / need, 0, 1) * 6.283); fx.stroke(); }
       if (h.kind === 'cam' && POSES[h.cur]) fx.drawImage(makeArt(h.cur, SIGN2SPELL[h.cur] ? SPELLS[SIGN2SPELL[h.cur]].color : '#c9a46a').c, x - 18, y + 28, 36, 36);
     } else drawReticle(h, col, false, h.owner);
@@ -2738,7 +2763,7 @@ function drawOverlay(dt) {
 /* ================= MENU HAND INPUT ================= */
 function menuHands() {
   const hs = localHands().filter(h => h.active && h.cur !== 'NONE' && !(h.kind === 'virt' && !forcedSign));
-  if (game.state === 'title' && !$('titleM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.5) { h.holdT = -99; netReset(); showMenu('seasonM'); return; } }
+  if (game.state === 'title' && !$('titleM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.5) { h.holdT = -99; if (NET.open) return; netReset(); showMenu('seasonM'); return; } }
   if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
     $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
@@ -2830,7 +2855,7 @@ function step(now, draw) {
     NET.sendT -= rdt;
     if (NET.sendT <= 0) {
       if (NET.role === 'host') { NET.sendT = 1 / 15; snapshot(); }
-      else { NET.sendT = 1 / 20; netSend({ t: 'in', h: localHands().map(h => [h.active && game.state === 'play' ? 1 : 0, r2(h.ax), r2(h.ay), h.cur, h.vspell || 0]), u: (ultKey || ultTouch) ? 1 : 0, c: charOf(ME), tm: [...TAMED] }); }
+      else { NET.sendT = 1 / 20; netSend({ t: 'in', h: localHands().map(h => [h.active && game.state === 'play' ? 1 : 0, r2(h.ax), r2(h.ay), h.cur, h.vspell || 0, packLm(h)]), u: (ultKey || ultTouch) ? 1 : 0, c: charOf(ME), tm: [...TAMED] }); }
     }
   }
   if (!draw) return;
