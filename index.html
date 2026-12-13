@@ -1972,7 +1972,8 @@ function onResults(r) {
   const asp = video.videoWidth / video.videoHeight || 1.33;
   const dets = L.map((lm, i) => { let cx = 0, cy = 0; for (const k of [0, 5, 9, 13, 17]) { cx += lm[k].x; cy += lm[k].y; } return { lm, wl: WL[i] || lm.map(p => ({ x: p.x * asp, y: p.y, z: p.z * asp })), cx: cx / 5, cy: cy / 5 }; });
   const HD = r.hd || []; dets.forEach((d, i) => d.side = HD[i] || '');
-  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (Math.hypot(dets[i].cx - dets[j].cx, dets[i].cy - dets[j].cy) < .055) { dets.splice(i, 1); break; } // one hand reported twice
+  const lmGap = (A, B) => { let d = 0; for (let k = 0; k < 21; k++) d += Math.hypot(A[k].x - B[k].x, A[k].y - B[k].y); return d / 21; };
+  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (lmGap(dets[i].lm, dets[j].lm) < .03) { dets.splice(i, 1); break; } // one hand reported twice: every joint in the same place (two hands touching still differ finger by finger)
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
