@@ -233,7 +233,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <label>Hands tracked</label><div class="seg" data-k="hands"><button data-v="1">1 (FASTER)</button><button data-v="2">2</button></div>
     <label>Face and head tracking in co-op</label><div class="seg" data-k="faceTrack"><button data-v="on">ON</button><button data-v="off">OFF</button></div>
     <div class="small">Your ally sees your character's head move, blink, talk and smile with you (only head angles and expressions are sent, never your video).</div>
-    <label>Hand style</label><div class="seg" data-k="handStyle"><button data-v="hidden">HIDDEN</button><button data-v="vr">VR HANDS</button><button data-v="sorcerer">SORCERER (WITH ARMS)</button></div>
+    <label>Hand style</label><div class="seg" data-k="handStyle"><button data-v="hidden">HIDDEN</button><button data-v="outline">OUTLINE</button><button data-v="vr">VR HANDS</button><button data-v="sorcerer">SORCERER (WITH ARMS)</button></div>
     <label>Hand feel</label><div class="seg" data-k="handFeel"><button data-v="smooth">SMOOTH</button><button data-v="balanced">BALANCED</button><button data-v="snappy">SNAPPY</button></div>
     <div class="small">Smooth glides between camera readings like VR hands. Snappy follows your hand the instant a new reading arrives, a little shakier.</div>
     <label>Menu intro</label><div class="seg" data-k="menuIntro"><button data-v="on">ON</button><button data-v="off">OFF</button></div>
@@ -429,9 +429,10 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ menuIntro: 'on', lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'smooth', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ menuIntro: 'on', lowLight: 'auto', faceTrack: 'on', handStyle: 'outline', handFeel: 'smooth', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
 if ((SET.smoothVer || 0) < 1) { SET.smoothVer = 1; SET.handFeel = 'smooth'; SET.lowLight = 'auto'; if (SET.handStyle !== 'hidden' && SET.handStyle !== 'sorcerer') SET.handStyle = 'vr'; saveSet(); } // once: everyone moves to the smoothest hand settings
+if ((SET.smoothVer || 0) < 2) { SET.smoothVer = 2; if (SET.handStyle === 'vr') SET.handStyle = 'outline'; saveSet(); } /* once: glowing outline hands become the default look */
 const NATIVE = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH && DPR < 1.5, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Q.pr); renderer.setSize(W, H, false);
@@ -2010,7 +2011,7 @@ function classify(wl, lm, prev) {
   if (okRing) return { sign: 'OK', ext };
   return { sign: map[code] || 'NONE', ext };
 }
-const AIM_M = .2, AIM_MV = .17;
+const AIM_M = .14, AIM_MV = .12;
 const mapUr = x => ((1 - x) - AIM_M) / (1 - 2 * AIM_M), mapVr = y => (y - AIM_MV) / (1 - 2 * AIM_MV);
 const mapU = x => clamp(((1 - x) - AIM_M) / (1 - 2 * AIM_M), 0, 1), mapV = y => clamp((y - AIM_MV) / (1 - 2 * AIM_MV), 0, 1);
 let camOn = (!TOUCH && !HASH.includes('nocam')) || HASH.includes('fakecam'), camState = 'off', handsModel = null, trackFrames = 0, trackFps = 0, lastResult = 0, camStream = null;
@@ -2211,11 +2212,11 @@ function onResults(r) {
   { const freeH = camHands.map((h, i) => i).filter(i => camHands[i].active && !hU.has(i)), freeD = dets.map((d, i) => i).filter(i => !dU.has(i));
     if (freeH.length === 1 && freeD.length === 1) { const hi = freeH[0], d = dets[freeD[0]], h = camHands[hi]; if (Math.hypot(d.cx - h.cx, d.cy - h.cy) > .2) h.lf = null; dU.add(freeD[0]); hU.add(hi); feed(h, d, now); } }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
-  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > ((h.spd || 0) > 1 ? 1 : dimMode ? .8 : .5) && !(now - h.lastSeen < 4 && camHands.some((o, j) => j !== i && hU.has(j) && o.active && Math.hypot(o.cx - h.cx, o.cy - h.cy) < Math.max(.24, 2.4 * (h.lm ? Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) : .1))))) { /* a hand that vanished right next to the other hand is hidden behind it (touching hands look like one to the tracker): keep it */ lastLost = now; h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
+  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > ((h.bornN || 0) < 6 ? .12 : (h.spd || 0) > 1 ? 1 : dimMode ? .8 : .5) && !((h.bornN || 0) >= 6 && now - h.lastSeen < 4 && camHands.some((o, j) => j !== i && hU.has(j) && o.active && Math.hypot(o.cx - h.cx, o.cy - h.cy) < Math.max(.24, 2.4 * (h.lm ? Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) : .1))))) { /* a hand that vanished right next to the other hand is hidden behind it (touching hands look like one to the tracker): keep it */ if ((h.bornN || 0) >= 8) { lastLost = now; lostSpots.push([h.cx, h.cy, now]); if (lostSpots.length > 4) lostSpots.shift(); } h.active = false; h.bornN = 0; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
-let lastLost = -9;
+let lastLost = -9; const lostSpots = [];
 function feed(h, d, now) {
-  if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < (now - lastLost < 1.5 ? 1 : 2)) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
+  if (!h.active) { const near = d.cx != null && Math.hypot(d.cx - (h.cx ?? 9), d.cy - (h.cy ?? 9)) < .12; h.candN = now - (h.candT || 0) < .4 && near && trackFrames - (h.candF || -9) <= 2 ? (h.candN || 0) + 1 : 1; h.candT = now; h.candF = trackFrames; h.cx = d.cx; h.cy = d.cy; const o = camHands.find(q => q !== h && q.active && q.lm), ps = L => Math.hypot(L[0].x - L[9].x, L[0].y - L[9].y); if (o && d.lm && d.lm.length === 21) { const ratio = ps(d.lm) / (ps(o.lm) || .1); if (ratio < .45 || ratio > 2.2) { h.candN = 0; return; } } const refind = lostSpots.some(p => now - p[2] < 1.5 && Math.hypot(p[0] - d.cx, p[1] - d.cy) < .2 && !camHands.some(q => q !== h && q.active && Math.hypot(q.cx - p[0], q.cy - p[1]) < .2)); if (h.candN < (refind ? 1 : o ? 3 : 2)) return; } /* a ghost hand never shows: a lost hand comes back at once where it was lost, a second hand elsewhere needs 3 sightings in a row */ // a one-frame phantom never shows; a real hand shows on its second sighting
   let glitch = false;
   if (h.active && h.lm && h.lm.length === 21) {
     const o = camHands.find(q => q !== h && q.active && q.lm && q.lm.length === 21);
@@ -2227,6 +2228,7 @@ function feed(h, d, now) {
       else h.glitchN = 0;
     } else h.glitchN = 0;
   } else h.occl = false;
+  h.bornN = (h.active ? (h.bornN || 0) : 0) + 1;
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side; if (!glitch) h.wlLast = d.wl;
   const c = glitch ? { sign: h.sign, ext: h.ext } : classify(d.wl, d.lm, h.ext); h.ext = c.ext;
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
@@ -2251,7 +2253,7 @@ function assembleHand(h) { // predicted joint positions for this exact screen fr
   // direction and ease to a stop, instead of freezing, so the motion (and any swipe) carries on until the hand is found again
   const hidden = overdue && camHands.some(o => o !== h && o.active && o.cS && h.cS && Math.hypot(o.cS[0] - h.cS[0], o.cS[1] - h.cS[1]) < .2);
   let pt = Math.min(age + lead, lead + .05); if (hidden) pt = 0; else if (overdue) { const tau = .14; pt = lead + tau * (1 - Math.exp(-(age) / tau)); }
-  const lim = overdue ? .14 : .05, vr = overdue ? 1 : (h.vRatio ?? 1), mx = clamp(vx * pt * vr, -lim, lim), my = clamp(vy * pt * vr, -lim, lim), fp = Math.min(pt, .03);
+  const sp = overdue ? 1 : clamp((Math.hypot(vx, vy) - .25) / .55, 0, 1), lim = overdue ? .14 : .05, vr = (overdue ? 1 : (h.vRatio ?? 1)) * sp, mx = clamp(vx * pt * vr, -lim, lim), my = clamp(vy * pt * vr, -lim, lim), fp = Math.min(pt, .03);
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
   let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } cx /= 5; cy /= 5;
   h.tx = mapU(cx); h.ty = mapV(cy); // raw predicted aim: swipes are measured on this, so fast flicks keep their speed
@@ -3030,6 +3032,32 @@ const H3_PK = 28; // samples round the palm cushion
 const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
 const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * .55, 0., 1.)), uOp); }';
 const H3_RING = [0, 1, 5, 9, 13, 17];
+const H3_ARM = (() => { const g = new THREE.CylinderGeometry(.84, 1, 1, 20, 6, true), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = Math.pow(Math.max(0, p.getY(i) + .5), 1.6); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v * .98; /* < 1 marks the arm: it never makes crossing lines */ } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; })();
+/* outline hands: each hand is drawn invisibly into a mask (R = inside, G = how strongly its line shows, B = depth), then one full-screen pass traces a glowing line round the mask's edge and where a finger crosses in front of the hand */
+const H3_MASK = new THREE.ShaderMaterial({ vertexColors: true, side: THREE.DoubleSide, uniforms: { uId: { value: 0 } },
+  vertexShader: 'varying float vF; varying float vZ; void main(){ vec4 p = vec4(position, 1.);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\nvF = color.r; vec4 mv = modelViewMatrix * p; vZ = mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uId; varying float vF; varying float vZ; void main(){ gl_FragColor = vec4(1., vF, vZ / 1000., uId); }' });
+const H3_OUT = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending,
+  uniforms: { tM: { value: null }, tC: { value: null }, uPx: { value: new THREE.Vector2() }, uR1: { value: 1.5 }, uR2: { value: 6 }, uDT: { value: .02 }, uCols: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tM, tC; uniform vec2 uPx; uniform float uR1, uR2, uDT; uniform vec3 uCols[4]; varying vec2 vUv;
+  void main(){ vec4 c = texture2D(tM, vUv); float ci = step(.5, texture2D(tC, vUv).r), a1 = 0., a2 = 0., fd = c.g * ci, id = c.a, zmin = 1e9, zmax = -1e9; if (c.r > .5 && c.g > .99) { zmin = c.b; zmax = c.b; }
+    for (int i = 0; i < 12; i++) { float an = float(i) * .5236; vec2 d = vec2(cos(an), sin(an));
+      vec4 s1 = texture2D(tM, vUv + d * uR1 * uPx); float i1 = step(.5, texture2D(tC, vUv + d * uR1 * uPx).r); a1 += i1; if (s1.r > .5 && s1.g > .99) { zmin = min(zmin, s1.b); zmax = max(zmax, s1.b); } if (i1 > .5) { if (s1.g > fd) { fd = s1.g; id = s1.a; } }
+      vec4 s2 = texture2D(tM, vUv + d * uR2 * uPx); float i2 = step(.5, texture2D(tC, vUv + d * uR2 * uPx).r); a2 += i2; if (i2 > .5 && s2.g * .7 > fd) { fd = s2.g * .7; id = s2.a; } }
+    a1 = (a1 + ci) / 13.; a2 /= 12.;
+    float line = smoothstep(0., .85, 1. - abs(2. * a1 - 1.));
+    float glow = (1. - abs(2. * a2 - 1.)) * .32;
+    float dz = (zmax > zmin) ? smoothstep(uDT, uDT * 1.7, zmax - zmin) * .85 : 0.;
+    vec3 tint = id < .5 ? uCols[0] : id < 1.5 ? uCols[1] : id < 2.5 ? uCols[2] : uCols[3];
+    vec3 col = mix(vec3(1.), tint, .05) * max(line, dz) + mix(vec3(1.), tint, .3) * glow;
+    gl_FragColor = vec4(col * fd, 1.); }` });
+const H3_MORPH = op => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tM: { value: null }, uPx: { value: new THREE.Vector2() }, uR: { value: 2 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform sampler2D tM; uniform vec2 uPx; uniform float uR; varying vec2 vUv; void main(){ float m = step(.5, texture2D(tM, vUv).r); for (int i = 0; i < 8; i++) { float an = float(i) * .7854; for (int k = 1; k <= 2; k++) { float v = step(.5, texture2D(tM, vUv + vec2(cos(an), sin(an)) * uR * float(k) * .5 * uPx).r); m = ' + (op === 'max' ? 'max' : 'min') + '(m, v); } } gl_FragColor = vec4(m, 0., 0., 1.); }' });
+const H3_DIL = H3_MORPH('max'), H3_ERO = H3_MORPH('min'), H3_MQ = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), H3_DIL), H3_MSCENE = new THREE.Scene(); H3_MQ.frustumCulled = false; H3_MSCENE.add(H3_MQ);
+const H3_FS_SCENE = new THREE.Scene(), H3_FS_CAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), H3_OUT); q.frustumCulled = false; H3_FS_SCENE.add(q); }
+const _h3sz = new THREE.Vector2();
 function makeRig() {
   const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xeef2f8) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: .72 } }, vertexShader: H3_VS, fragmentShader: H3_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide });
   const g = new THREE.Group(), bones = new THREE.InstancedMesh(H3_CYL, mat, H3_BONES.length), joints = new THREE.InstancedMesh(H3_SPH, mat, 21); g.add(bones); g.add(joints); // one draw for all bones, one for all joints
@@ -3039,13 +3067,13 @@ function makeRig() {
     idx.push(0, TI(k), TI(n), TI(k), TM(k), TM(n), TI(k), TM(n), TI(n), TM(k), RM(k), RM(n), TM(k), RM(n), TM(n));
     idx.push(RM(k), BM(k), BM(n), RM(k), BM(n), RM(n), BM(k), BI(k), BI(n), BM(k), BI(n), BM(n), 1, BI(n), BI(k)); }
   pg.setIndex(idx);
-  const palm = new THREE.Mesh(pg, mat); g.add(palm); g.frustumCulled = false; g.traverse(o => o.frustumCulled = false); H3.scene.add(g);
-  return { g, mat, bones, joints, palm, ring: Array.from({ length: H3_PK }, () => new THREE.Vector3()) };
+  const palm = new THREE.Mesh(pg, mat); g.add(palm); const arm = new THREE.Mesh(H3_ARM, mat); arm.visible = false; g.add(arm); g.frustumCulled = false; g.traverse(o => o.frustumCulled = false); H3.scene.add(g);
+  return { g, mat, bones, joints, palm, arm, ring: Array.from({ length: H3_PK }, () => new THREE.Vector3()) };
 }
 const _h3o = new THREE.Object3D(), _h3a = new THREE.Vector3(), _h3b = new THREE.Vector3(), _h3n = new THREE.Vector3(), _h3c = new THREE.Vector3(), _h3p = Array.from({ length: 21 }, () => new THREE.Vector3());
 function queueHand3D(P, Z, col) {
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2 || H3.used >= 4) return;
-  const rig = H3.rigs[H3.used] || (H3.rigs[H3.used] = makeRig()); H3.used++; rig.g.visible = true; rig.mat.uniforms.uRim.value.set(col);
+  const rig = H3.rigs[H3.used] || (H3.rigs[H3.used] = makeRig()); H3.used++; rig.g.visible = true; rig.mat.uniforms.uRim.value.set(col); rig.col = col; rig.size = size;
   const pts = _h3p; for (let i = 0; i < 21; i++) pts[i].set(P[i][0], P[i][1], Z ? Z[i] : 0);
   const kw = pts[5].distanceTo(pts[17]) || size * .7, rs = Math.min(size, kw * 1.05); // knuckle width decides how thick fingers and palm are
   const o = _h3o; H3_BONES.forEach(([a, b, r], k) => { _h3a.subVectors(pts[b], pts[a]); const len = _h3a.length();
@@ -3061,17 +3089,37 @@ function queueHand3D(P, Z, col) {
   const Q = [out(pts[0].clone(), kw * .2), new THREE.Vector3().lerpVectors(pts[1], _h3c.copy(pts[0]).add(pts[9]).multiplyScalar(.5), .3), out(lift(5, .22), rs * FW[1] * .38), lift(9, .22), lift(13, .22), out(lift(17, .22), -rs * FW[4] * .38), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -kw * .05), out(pts[0].clone(), -kw * .2)] /* palm only: the thumb grows out of it from its root */, NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
   _h3c.set(0, 0, 0); for (const q of Q) _h3c.add(q); _h3c.multiplyScalar(1 / NQ);
   for (let k = 0; k < K; k++) { const seg = Math.floor(k / per), u = k / per - seg, p0 = Q[(seg - 1 + NQ) % NQ], p1 = Q[seg], p2 = Q[(seg + 1) % NQ], p3 = Q[(seg + 2) % NQ], u2 = u * u, u3 = u2 * u;
-    for (const ax of ['x', 'y', 'z']) R[k][ax] = .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
+    for (const ax of ['x', 'y', 'z']) R[k][ax] = .65 * (p1[ax] + (p2[ax] - p1[ax]) * u) + .35 * .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
   const t = rs * .16, pa = rig.palm.geometry.attributes.position, put = (k, v, sc, off) => pa.setXYZ(k, _h3c.x + (v.x - _h3c.x) * sc + _h3n.x * off, _h3c.y + (v.y - _h3c.y) * sc + _h3n.y * off, _h3c.z + (v.z - _h3c.z) * sc + _h3n.z * off);
-  put(0, _h3c, 0, t); put(1, _h3c, 0, -t);
-  for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .58, t * .97); put(2 + K + k, v, .9, t * .72); put(2 + 2 * K + k, v, 1, 0); put(2 + 3 * K + k, v, .9, -t * .72); put(2 + 4 * K + k, v, .58, -t * .97); }
+  put(0, _h3c, 0, t * .8); put(1, _h3c, 0, -t * .8);
+  for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .8, t * .8); put(2 + K + k, v, .95, t * .7); put(2 + 2 * K + k, v, 1, 0); put(2 + 3 * K + k, v, .95, -t * .7); put(2 + 4 * K + k, v, .8, -t * .8); } // flat faces, only the very edge rounded
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
+  rig.arm.visible = SET.handStyle === 'outline';
+  if (rig.arm.visible) { // the forearm runs from inside the palm toward your body (down the screen, out to your side), flattened so it joins the palm without a seam
+    const away = _h3a.subVectors(pts[0], pts[9]).setZ(0).normalize(), toBody = _h3b.set(pts[0].x + (pts[0].x - W / 2) * .5 - pts[0].x, H * 1.4 - pts[0].y, 0).normalize();
+    const dir = away.multiplyScalar(.55).addScaledVector(toBody, .45).normalize(), L = size * 2.6, top = pts[0].clone().addScaledVector(dir, -size * .12), end = top.clone().addScaledVector(dir, L);
+    rig.arm.position.addVectors(top, end).multiplyScalar(.5); rig.arm.quaternion.setFromUnitVectors(H3_UP, _h3c.subVectors(top, end).normalize()); const r = kw * .5; rig.arm.scale.set(r, L, r * .2); }
 }
 function renderHands3D() {
   for (let i = H3.used; i < H3.rigs.length; i++) H3.rigs[i].g.visible = false;
   if (!H3.used) return; H3.used = 0;
   H3.cam.right = W; H3.cam.bottom = H; H3.cam.updateProjectionMatrix();
-  const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.clearDepth();
+  const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
+  if (SET.handStyle === 'outline') {
+    renderer.getDrawingBufferSize(_h3sz); const pr = _h3sz.x / Math.max(1, W);
+    if (!H3.rt || H3.rt.width !== _h3sz.x || H3.rt.height !== _h3sz.y) { if (H3.rt) { H3.rt.dispose(); H3.rt2.dispose(); H3.rt3.dispose(); } H3.rt = new THREE.WebGLRenderTarget(_h3sz.x, _h3sz.y, { type: THREE.HalfFloatType, depthBuffer: true }); H3.rt2 = new THREE.WebGLRenderTarget(_h3sz.x, _h3sz.y, { depthBuffer: false }); H3.rt3 = new THREE.WebGLRenderTarget(_h3sz.x, _h3sz.y, { depthBuffer: false }); }
+    const prevRT = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    renderer.setRenderTarget(H3.rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
+    H3.scene.overrideMaterial = H3_MASK; const vis = H3.rigs.map(r => r.g.visible); let sz = 0, n = 0;
+    H3.rigs.forEach((r, i) => { if (!vis[i]) return; H3.rigs.forEach((q, j) => q.g.visible = j === i); H3_MASK.uniforms.uId.value = i; H3_OUT.uniforms.uCols.value[i].set(r.col || '#ffffff'); renderer.render(H3.scene, H3.cam); sz += r.size || 0; n++; });
+    H3.rigs.forEach((r, i) => r.g.visible = vis[i]); H3.scene.overrideMaterial = null;
+    const cr = Math.max(1.5, 3 * pr); for (const [m, src, dst] of [[H3_DIL, H3.rt, H3.rt2], [H3_ERO, H3.rt2, H3.rt3]]) { m.uniforms.tM.value = src.texture; m.uniforms.uPx.value.set(1 / _h3sz.x, 1 / _h3sz.y); m.uniforms.uR.value = cr; H3_MQ.material = m; renderer.setRenderTarget(dst); renderer.render(H3_MSCENE, H3_FS_CAM); }
+    renderer.setRenderTarget(prevRT); renderer.setClearColor(cc, ca);
+    const u = H3_OUT.uniforms; u.tM.value = H3.rt.texture; u.tC.value = H3.rt3.texture; u.uPx.value.set(1 / _h3sz.x, 1 / _h3sz.y); u.uR1.value = 1.3 * pr; u.uR2.value = 5 * pr; u.uDT.value = (n ? sz / n : 100) * .12 / 1000;
+    renderer.render(H3_FS_SCENE, H3_FS_CAM);
+    renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; return;
+  }
+  renderer.clearDepth();
   H3.scene.overrideMaterial = H3_DEPTH; renderer.render(H3.scene, H3.cam); // depth first, so each pixel is coloured once: even see-through, no darker overlaps
   H3.scene.overrideMaterial = null; renderer.render(H3.scene, H3.cam);
   renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh;
@@ -3520,7 +3568,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, checkUpdate: () => checkForUpdate(), tick: () => step(performance.now(), false), camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, checkUpdate: () => checkForUpdate(), tick: () => step(performance.now(), false), h3: () => ({ H3, renderer }), camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
