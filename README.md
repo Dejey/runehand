@@ -12,7 +12,8 @@ Three playable sorcerers, each with their own hand signs, techniques, arm and do
 
 The story's other sorcerers stand beside you at the barricade, speak in the story scenes and fight alongside you.
 
-- Three seasons, each a playable story with its own map, chapters, dialogue, special-grade boss and ending:
+- Three seasons plus a Rei origin story, each a playable story with its own map, chapters, dialogue and ending:
+  - Rei · The Shadow Trials: Rei starts with only the Divine Dogs and tames the rabbit, toad, owl and tusker one chapter at a time
   - Season 1, The Cursed March: Emberfall and the shrine road to the Grudgestone
   - Season 2, Night School: curses flood Kirisame Academy at night
   - Season 3, Midnight Station: a city district sealed under a curtain of darkness

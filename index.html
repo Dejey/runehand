@@ -207,7 +207,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 <div class="menu hidden" id="pauseM"><div class="panel">PAUSED<div class="small">Press Esc or P to continue</div><div class="btns"><button class="alt" id="pauseSet">SETTINGS</button></div></div></div>
 <div class="menu hidden" id="seasonM"><div class="panel">
   <h1 style="font-size:clamp(26px,5vw,46px)">CHOOSE A SEASON</h1>
-  <div class="small">Hold 1, 2 or 3 fingers, or click. Each season is its own story, map and special-grade curse.</div>
+  <div class="small">Hold 1, 2 or 3 fingers (or the dog shadow for Rei's trials), or click. Each season is its own story, map and special-grade curse.</div>
   <div class="cards" id="seasonCards"></div>
   <div class="btns"><button class="alt" id="seasonBack">BACK</button></div>
 </div></div>
@@ -955,7 +955,7 @@ const SPELLS = {
 const CHARS = {
   aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'PALM2', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
     ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'PALM2', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' } },
-  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with the Divine Dogs. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
+  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with the Divine Dogs (play REI · THE SHADOW TRIALS for the taming story). Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
     ult: { name: 'Shadow Garden', color: '#3a4aff', icon: 'PALM2', desc: 'Both palms: the ground turns to shadow and swallows every curse in sight.' } },
   maren: { name: 'MAREN', title: 'The Limitless', color: '#4aa8ff', pic: 'maren', ultSign: 'CROSS', blurb: 'Blue, Red and Hollow Purple at long range. Many arrows and orbs simply stop before they reach her.',
     ult: { name: 'Boundless Void', color: '#9aa8ff', icon: 'CROSS', desc: 'Cross your fingers (middle over index) when the domain bar is full: every curse in sight freezes, then shatters.' } },
@@ -1701,7 +1701,7 @@ function buildPerson(c) {
 function wantedComps() {
   if (!game.story || game.state === 'title' || game.state === 'over' || game.state === 'ended') return [];
   const players_ = new Set([charOf(0), ...(coop() ? [charOf(1)] : [])]);
-  return [...new Set([...(CAST[SEASON_IDX] || []), ...revealed])].filter(c => !players_.has(c)).slice(0, 2);
+  return [...new Set([...(SEASON.cast || CAST[SEASON_IDX] || []), ...revealed])].filter(c => !players_.has(c)).slice(0, 2);
 }
 function updateComps(dt) {
   const want = wantedComps();
@@ -2081,10 +2081,36 @@ const SEASONS = [
     ending: [['', 'The Conductor\'s lantern goes out, and the curtain tears open from the top.'], ['', 'Cold morning light floods the empty crossing.'], ['REI', 'People are coming out of the buildings. They\'re okay.'], ['AREN', 'Then that was the last train it ever calls.']],
     bossLines: ['This stop is yours, sorcerer. Everyone gets off eventually.', 'Last call. The doors are closing.'] },
 ];
+SEASONS.push({ tag: 'REI · ORIGIN', name: 'THE SHADOW TRIALS', pic: ['DOG', '#8a9aff'], only: 'rei', first: true, cast: [],
+  blurb: 'Before the Cursed March. Rei climbs the old shrine hill with only the Divine Dogs, and tames every shadow one by one.',
+  world: 0, final: 8, bosses: [], boss: 'wild_tusker', dawn: 4, spread: 22, endSub: '— THE TEN SHADOWS ANSWER —',
+  trials: { 2: 'rabbits', 4: 'frog', 6: 'owl', 8: 'tusker' },
+  finalSay: ['ELDER SUZU', 'The Tusker is the last shadow, Rei. Raise both palms and open your Shadow Garden!'],
+  chapters: [
+    { wave: 1, z: 0, pal: 2, title: 'CHAPTER I — THE FIRST SHADOW', sub: 'Only the Divine Dogs answer you. Command them.' },
+    { wave: 3, z: -34, pal: 6, title: 'CHAPTER II — THE BOG SHRINE', sub: 'Something old sleeps in the reeds.' },
+    { wave: 5, z: -68, pal: 10, title: 'CHAPTER III — THE STORM STEPS', sub: 'Lightning walks the shrine stairs.' },
+    { wave: 7, z: -104, pal: 3, title: 'CHAPTER IV — THE GREAT TUSKER', sub: 'The last shadow. The biggest.' },
+  ],
+  prologue: [
+    'Two winters before the Cursed March, Rei of the Kurokage clan climbed the old shrine hill above Emberfall alone.',
+    'The Kurokage are shadow summoners. Their shikigami are not given to them: each one is a wild shadow that has to be fought and beaten before it will answer.',
+    'Rei had only two: a pair of Divine Dogs, black and white, bound on Rei\'s tenth birthday. Tonight the shrine is crawling with curses, and the wild shadows are hiding among them.',
+    'Elder Suzu waits at the top of the hill. Reach her with a full set of shadows, and Rei becomes a true summoner. Make the dog shadow, Rei. Two fingers together.',
+  ],
+  pics: [['moon', '#8a9aff'], ['DOG', '#8a9aff'], ['eye', '#4ad0ff'], ['DOG', '#3a4aff']],
+  beats: { 2: ['THE FIRST TRIAL', 'A shadow rabbit darts between the curses.'], 4: ['THE SECOND TRIAL', 'The bog toad wakes.'], 6: ['THE THIRD TRIAL', 'The thunder owl circles overhead.'], 8: ['THE LAST TRIAL', 'The ground shakes. The Tusker is coming.'] },
+  script: {
+    1: [['ELDER SUZU', 'The rabbit is yours. Remember the feeling: a shadow that stops running from you.'], ['REI', 'There is a toad down in the bog shrine. I can feel it watching me.'], ['ELDER SUZU', 'Then go and look it in the eye.']],
+    2: [['', 'The bog toad sinks into Rei\'s shadow and is gone. Above, thunder rolls down the shrine steps.'], ['ELDER SUZU', 'The owl will not come close. It strikes from far away. Make it come to you.'], ['REI', 'Rabbits to chase it, the toad to hold it. Got it.']],
+    3: [['', 'Storm light flickers inside Rei\'s shadow now.'], ['ELDER SUZU', 'One left. The Great Tusker has thrown off every Kurokage for a hundred years.'], ['REI', 'Then I\'ll be the first one it doesn\'t.']],
+  },
+  ending: [['', 'The Great Tusker falls to its knees, and melts into Rei\'s shadow like ink into water.'], ['ELDER SUZU', 'Dogs, rabbits, toad, owl and tusker. The shadows answer you now.'], ['REI', 'All of them. Finally.'], ['ELDER SUZU', 'Go down to Emberfall, summoner. Something is stirring under the Grudgestone, and they will need you.'], ['', 'Dawn comes up over the shrine hill.']],
+  bossLines: ['', ''] });
 let SEASON = SEASONS[0];
 function setSeason(i) {
   SEASON = SEASONS[i] || SEASONS[0]; SEASON_IDX = SEASON.world;
-  CHAPTERS = SEASON.chapters; SCRIPT = SEASON.script; ENDING = SEASON.ending; FINAL_WAVE = SEASON.final; STORY = SEASON.prologue; STORY_PICS = SEASON.pics; BEATS = SEASON.beats;
+  CHAPTERS = SEASON.chapters; SCRIPT = SEASON.script; game.trials = !!SEASON.trials; ENDING = SEASON.ending; FINAL_WAVE = SEASON.final; STORY = SEASON.prologue; STORY_PICS = SEASON.pics; BEATS = SEASON.beats;
   WORLDS.forEach((w, k) => w.visible = k === SEASON.world); activeWorld = WORLDS[SEASON.world];
   for (const w of WORLDS) w.position.set(0, 0, 0); setOffset(0, 0, 0); const p = CHAPTERS[0].pal; setPal(p, p, 1);
   $('bossN').textContent = 'SPECIAL GRADE · ' + ETYPES[SEASON.boss].name.toUpperCase(); $('endSub').textContent = SEASON.endSub;
@@ -2127,10 +2153,13 @@ function startGame(fromCh = 0) {
   hideMenus(); document.body.classList.add('playing');
   if (NET.role === 'host') netSend({ t: 'start' });
   startWave(ch.wave);
-  if (charOf(ME) === 'rei') later(4.2, () => { if (game.state === 'play') FXF.say('', 'Your Divine Dogs are ready: hold two fingers together (the dog shadow) to send them. Every other shikigami has to be tamed first.', 6.5); });
+  if (SEASON.trials) { later(3.6, () => { if (game.state === 'play') fxe('say', 'ELDER SUZU', 'Your Divine Dogs, Rei. Two fingers together, the dog shadow, and they run. Every other shadow on this hill has to be beaten first.', 7); }); }
+  else if (charOf(ME) === 'rei') later(4.2, () => { if (game.state === 'play') FXF.say('', 'Your Divine Dogs are ready: hold two fingers together (the dog shadow) to send them. Every other shikigami has to be tamed first.', 6.5); });
 }
 const RITUAL_LINES = { rabbits: 'A shadow that runs from me? Then I\'ll catch it.', frog: 'That toad has been watching me all night. Come here.', owl: 'Lightning in the shape of a bird. I want it.', tusker: 'This one is enormous. If I tame it, nothing gets through the gate.' };
 function maybeRitual(n) {
+  if (game.story && !game.endless && SEASON.trials) { const id = SEASON.trials[n]; if (!id) return;
+    later(4, () => { if (game.state !== 'play') return; spawnEnemy(WILD[id], roadX(-90) + rand(-6, 6), -90); fxe('banner', 'SHADOW TRIAL', `Defeat the ${ETYPES[WILD[id]].name} to tame it`, 3.2); fxe('sfx', 'horn'); later(1.4, () => fxe('say', 'REI', RITUAL_LINES[id], 4)); }); return; }
   if (n < 2 || n % 2 || game.endless && n % 4) return;
   const reis = [0, 1].filter(o => (o === 0 || coop()) && charOf(o) === 'rei'); if (!reis.length) return;
   const next = TAME_ORDER.find(id => reis.some(o => !tamedOf(o).has(id))); if (!next) return;
@@ -2143,7 +2172,7 @@ function startWave(n) {
   if (ci >= 0 && game.story && !game.endless) fxe('banner', CHAPTERS[ci].title, CHAPTERS[ci].sub, 3.6);
   else fxe('banner', boss ? (n === FINAL_WAVE ? 'THE FINAL WAVE' : `WAVE ${n} — ${bossName()}`) : beat ? beat[0] : `WAVE ${n}`, boss ? 'The ground trembles…' : beat ? `Wave ${n} · ${beat[1]}` : pick(FLAVOR), 2.8);
   fxe('sfx', 'horn'); musicLevel = boss ? 2 : 1; maybeRitual(n);
-  if (n === FINAL_WAVE && game.story && !game.endless) { game.ult = 100; later(3.2, () => fxe('say', 'MAREN', 'Now, Aren! Raise both hands and open your domain!', 5)); }
+  if (n === FINAL_WAVE && game.story && !game.endless) { game.ult = 100; const fs_ = SEASON.finalSay || ['MAREN', 'Now, Aren! Raise both hands and open your domain!']; later(3.2, () => fxe('say', fs_[0], fs_[1], 5)); }
 }
 function updatePlay(dt) {
   game.phaseT += dt;
@@ -2346,12 +2375,12 @@ function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.
 {
   const CH_IDS = Object.keys(CHARS);
   const pickChar = i => { setLocalChar(CH_IDS[i]); sfx('select'); showStory(0, 'prologue'); };
-  const pickSeason = i => { setSeason(i); sfx('select'); showMenu('charM'); };
+  const pickSeason = i => { setSeason(i); sfx('select'); if (SEASONS[i].only) { setLocalChar(SEASONS[i].only); showStory(0, 'prologue'); } else showMenu('charM'); };
   $('charCards').innerHTML = CH_IDS.map((c, i) => { const C = CHARS[c], kit = Object.entries(SPELLS).filter(([, S]) => S.char === c);
     return `<div class="card" data-i="${i}" style="width:230px"><div class="ce">${pic(C.pic, C.color, 'pic huge')}</div><div class="cn">${C.name}</div><div class="small" style="margin:0 0 4px">${C.title}</div><div class="cdsc">${C.blurb}</div><div style="margin-top:6px">${kit.map(([id]) => iconPic(id, 'pic inl')).join('')}${pic(C.ult.icon, C.ult.color, 'pic inl')}</div><div class="pr"></div></div>`; }).join('');
   $('charCards').querySelectorAll('.card').forEach(c => c.onclick = () => pickChar(+c.dataset.i));
   $('charBack').onclick = () => showMenu('seasonM'); window.__pickChar = pickChar;
-  $('seasonCards').innerHTML = SEASONS.map((S, i) => `<div class="card" data-i="${i}"><div class="ce">${pic(S.pic[0], S.pic[1], 'pic huge')}</div><div class="small" style="margin:0">${S.tag}</div><div class="cn">${S.name}</div><div class="cdsc">${S.blurb}</div><div class="pr"></div></div>`).join('');
+  $('seasonCards').innerHTML = SEASONS.map((S, i) => [S, i]).sort((a, b) => (b[0].first ? 1 : 0) - (a[0].first ? 1 : 0)).map(([S, i]) => `<div class="card" data-i="${i}"><div class="ce">${pic(S.pic[0], S.pic[1], 'pic huge')}</div><div class="small" style="margin:0">${S.tag}</div><div class="cn">${S.name}</div><div class="cdsc">${S.blurb}</div><div class="pr"></div></div>`).join('');
   $('seasonCards').querySelectorAll('.card').forEach(c => c.onclick = () => pickSeason(+c.dataset.i));
   $('seasonBack').onclick = () => toTitle();
   window.__pickSeason = pickSeason;
@@ -2652,9 +2681,9 @@ function menuHands() {
   if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
     $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
-  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
+  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2, DOG: 3, SWORD: 3 }, prog = [0, 0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
-    $('seasonCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
+    $('seasonCards').querySelectorAll('.card').forEach(c => c.querySelector('.pr').style.width = clamp(prog[+c.dataset.i], 0, 1) * 100 + '%'); }
   if (!$('storyM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; $('storyNext').click(); return; } }
   if (game.state === 'over' && !$('overM').classList.contains('hidden') && game.stateT > 1.5 && NET.role !== 'guest') { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; startGame(chapterOf(game.wave)); return; } }
   if (game.state === 'upgrade') {
