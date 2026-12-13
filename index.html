@@ -428,8 +428,9 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'balanced', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'smooth', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
+if ((SET.smoothVer || 0) < 1) { SET.smoothVer = 1; SET.handFeel = 'smooth'; SET.lowLight = 'auto'; if (SET.handStyle !== 'hidden' && SET.handStyle !== 'sorcerer') SET.handStyle = 'vr'; saveSet(); } // once: everyone moves to the smoothest hand settings
 const NATIVE = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH && DPR < 1.5, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Q.pr); renderer.setSize(W, H, false);
