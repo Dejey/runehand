@@ -2957,9 +2957,9 @@ const H3 = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(0, 1, 0
 const H3_CYL = new THREE.CylinderGeometry(.86, 1, 1, 14, 1, true), H3_SPH = new THREE.SphereGeometry(1, 16, 12), H3_UP = new THREE.Vector3(0, 1, 0);
 const H3_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const H3_BONES = [], H3_JR = new Array(21).fill(0);
-[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .56 * (1 - j * .1); H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
+[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .5 * Math.pow(.86, j); /* each piece starts exactly as wide as the last one ends (the tube narrows by .86): no ledge at the joint */ H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
 for (const [a, b, r] of [[0, 1, .16], [1, 5, .12], [17, 0, .15]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
-[[5, 1], [9, 2], [13, 3], [17, 4]].forEach(([k, i]) => H3_JR[k] = FW[i] * .56 * .86); // knuckle balls sit inside the finger: no lump where it starts
+[[5, 1], [9, 2], [13, 3], [17, 4]].forEach(([k, i]) => H3_JR[k] = FW[i] * .5 * .86); // knuckle balls sit inside the finger: no lump where it starts
 const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
 const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * .55, 0., 1.)), uOp); }';
 const H3_RING = [0, 1, 5, 9, 13, 17];
