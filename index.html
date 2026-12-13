@@ -1959,7 +1959,7 @@ function drawPip(dets) {
   $('pipL').textContent = labels.length ? labels.join('  ') : 'Show your hand';
 }
 function updCamStat() {
-  const s = { off: TOUCH ? 'Hand camera is off — use the rune buttons. Turn it on to cast with real hand signs.' : 'Hand camera is off — mouse + keys 1–7 to play.', starting: 'Asking for your camera…', denied: 'Camera blocked or missing — you can still play with ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys 1–7.'), nomodel: 'Hand-tracking model failed to load (offline?). Use ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys.'), loading: 'Loading the hand-tracking model…', live: 'Hand camera ready — show your hand to the camera!' }[camState];
+  const s = { off: TOUCH ? 'Hand camera is off — use the rune buttons. Turn it on to cast with real hand signs.' : 'Hand camera is off — mouse + keys 1–7 to play.', starting: 'Asking for your camera…', denied: 'Camera blocked or missing — you can still play with ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys 1–7.'), nomodel: 'Hand-tracking model failed to load (offline?). Use ' + (TOUCH ? 'the rune buttons.' : 'mouse + keys.'), loading: 'Loading the hand-tracking model…', live: 'Hand camera ready — show your hand to the camera! Hold a thumbs up to play.' }[camState];
   $('camStat').textContent = s; $('camBtn').textContent = 'HAND CAMERA: ' + (camOn ? 'ON' : 'OFF');
 }
 function tickHand(h, dt) {
@@ -2263,7 +2263,7 @@ function showOver() {
   game.state = 'over';
   $('overStats').innerHTML = `Wave reached <b>${game.wave}</b> · Curses exorcised <b>${game.kills}</b><br>Score <b>${game.score.toLocaleString()}</b> · Best <b>${Math.max(game.best, game.score).toLocaleString()}</b>`;
   const guest = NET.role === 'guest';
-  $('againBtn').classList.toggle('hidden', guest); $('overHint').innerHTML = guest ? 'Waiting for the host to rise again…' : `or hold ${signPic('PALM', 'pic inl')} open palm`;
+  $('againBtn').classList.toggle('hidden', guest); $('overHint').innerHTML = guest ? 'Waiting for the host to rise again…' : `or hold ${signPic('THUMB', 'pic inl')} a thumbs up`;
   showMenu('overM');
 }
 const inPlayChars = () => new Set([charOf(0), ...(coop() ? [charOf(1)] : [])]);
@@ -2398,7 +2398,7 @@ function showStory(p, mode) {
   if (mode) storyMode = mode;
   storyPage = clamp(p, 0, STORY.length - 1); showMenu('storyM');
   $('storyPic').innerHTML = pic(STORY_PICS[storyPage][0], STORY_PICS[storyPage][1], 'pic story');
-  $('storyText').innerHTML = `<p class="lore">${STORY[storyPage]}</p><div class="small">${storyPage + 1} / ${STORY.length}${storyMode === 'prologue' && !TOUCH ? ' · hold an open palm to turn the page' : ''}</div>`;
+  $('storyText').innerHTML = `<p class="lore">${STORY[storyPage]}</p><div class="small">${storyPage + 1} / ${STORY.length}${storyMode === 'prologue' && !TOUCH ? ' · hold a thumbs up to turn the page' : ''}</div>`;
   $('storyPrev').textContent = storyPage ? 'BACK' : 'CLOSE';
   $('storyNext').textContent = storyPage < STORY.length - 1 ? 'NEXT' : storyMode === 'prologue' ? 'TO THE GATE' : 'CLOSE';
   $('storySkip').classList.toggle('hidden', storyMode !== 'prologue');
@@ -2735,15 +2735,15 @@ function drawOverlay(dt) {
 /* ================= MENU HAND INPUT ================= */
 function menuHands() {
   const hs = localHands().filter(h => h.active && h.cur !== 'NONE' && !(h.kind === 'virt' && !forcedSign));
-  if (game.state === 'title' && !$('titleM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; netReset(); showMenu('seasonM'); return; } }
+  if (game.state === 'title' && !$('titleM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.5) { h.holdT = -99; netReset(); showMenu('seasonM'); return; } }
   if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
-    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
+    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
     $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
   if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2, DOG: 3, SWORD: 3 }, prog = [0, 0, 0, 0];
-    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
+    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
     $('seasonCards').querySelectorAll('.card').forEach(c => c.querySelector('.pr').style.width = clamp(prog[+c.dataset.i], 0, 1) * 100 + '%'); }
-  if (!$('storyM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; $('storyNext').click(); return; } }
-  if (game.state === 'over' && !$('overM').classList.contains('hidden') && game.stateT > 1.5 && NET.role !== 'guest') { for (const h of hs) if (h.cur === 'PALM' && h.holdT > 1) { h.holdT = -99; startGame(chapterOf(game.wave)); return; } }
+  if (!$('storyM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.2) { h.holdT = -99; $('storyNext').click(); return; } }
+  if (game.state === 'over' && !$('overM').classList.contains('hidden') && game.stateT > 1.5 && NET.role !== 'guest') { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.5) { h.holdT = -99; startGame(chapterOf(game.wave)); return; } }
   if (game.state === 'upgrade') {
     const idx = { POINT: 0, PEACE: 1, THREE: 2 }; const prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / .9); if (h.holdT > .9 && game.stateT > .8) { h.holdT = -99; choose(idx[h.cur]); return; } }
