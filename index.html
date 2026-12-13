@@ -399,6 +399,7 @@ const SFX = {
   purple() { snd({ noise: true, dur: .6, vol: .4, a: .4, filt: ['bandpass', 300, 3000, 2] }); snd({ type: 'sawtooth', f0: 55, f1: 110, dur: 1.4, vol: .3, a: .3, dist: true, filt: ['lowpass', 600, 2200], rev: .5 }); snd({ f0: 880, f1: 220, dur: 1.2, vol: .12, at: now(.4), fm: [440, 300], rev: .6 }); },
   sight() { [1320, 1760, 2640].forEach((f, i) => snd({ f0: f, dur: .7, vol: .07, at: now(i * .05), rev: .7 })); },
   garden() { snd({ f0: 45, f1: 30, dur: 3, vol: .5, a: .5 }); for (let i = 0; i < 10; i++) SFX.bite && setTimeout(() => sfx('bite'), 400 + i * 260); bell(73, .25, now(.1), .8, 3); },
+  dcut() { snd({ f0: 48, f1: 36, dur: 2.1, vol: .55, a: .25 }); snd({ noise: true, dur: 1.9, vol: .3, a: 1.5, filt: ['bandpass', 300, 3500, 1.4], rev: .7 }); snd({ type: 'sawtooth', f0: 110, f1: 55, dur: 1.2, vol: .12, a: .4, filt: ['lowpass', 900, 200] }); },
   voidd() { snd({ noise: true, dur: .09, vol: .7, filt: ['bandpass', 1500, 0, 1], a: .001, rev: .6 }); for (const [f, det] of [[220, -6], [330, 5], [440, 2], [660, -3]]) snd({ f0: f, dur: 3, vol: .06, a: .8, det, rev: .8 }); bell(330, .2, now(.2), .9, 3); },
   // kept for older names
   fire() { SFX.shing(); }, thunder() { SFX.cleave(); }, ice() { SFX.blue(); }, wind() { SFX.red(); }, sunfall() { SFX.domain(); }, beam() { SFX.cut(); },
@@ -1151,6 +1152,34 @@ const FXF = {
     burst(x, 2.5, -3.5, 40, [[1, .2, .2], [1, .6, .5]], 14, .4, 1.2); flashLight(x, 3, -4, 0xff3030, 900, .35);
     game.shake = Math.max(game.shake, .45); sfx('red');
   },
+  domainCut(kind, c) { game.dc = { t: 0, kind, c }; document.body.classList.add('cine'); sfx('dcut'); },
+  domainWorld(kind) {
+    if (kind === 'cut') { // a dark shrine rises behind the horde, ringed with skulls; the sky bleeds red
+      const z = -62, y0 = terrainH(0, z), g = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: 0x1a0508, emissive: 0x3a0006, flatShading: true }), bone = new THREE.MeshLambertMaterial({ color: 0xd8ccb8, flatShading: true }), glow = glowM(0xff2030, .8);
+      part(BOX, wood, g, 0, 1, 0, 30, 2, 12); for (const x of [-12, -6, 6, 12]) part(CYL, wood, g, x, 7, 3, .9, 12, .9);
+      part(BOX, wood, g, 0, 13.5, 0, 36, 1.4, 16); part(BOX, wood, g, 0, 16.5, 0, 24, 1.2, 12); const top = part(CONE, wood, g, 0, 20, 0, 13, 5, 7); top.rotation.y = Math.PI / 4;
+      part(BOX, glow, g, 0, 7, 3.5, 8, 9, .2); for (let i = 0; i < 40; i++) { const a = rand(-1.2, 1.2), d = rand(13, 20); part(SPH6, bone, g, Math.sin(a) * d, rand(.3, 2.5), Math.cos(a) * d * .5 + 4, rand(.5, 1)); }
+      g.position.set(0, y0 - 26, z); const pa = palB;
+      addTemp(g, 5, (o, k) => { const rise = Math.min(1, k * 5), sink = k > .8 ? (k - .8) / .2 : 0; o.position.y = y0 - 26 + 26 * (1 - Math.pow(1 - rise, 3)) - 26 * sink * sink; setPal(pa, 7, Math.min(1, k * 6) * (1 - sink)); if (k > .99) setPal(pa, pa, 1); });
+      smoke(0, y0 + 1, z, 30, 6, 2.5, .1, 20); game.shake = Math.max(game.shake, .8);
+    } else if (kind === 'shadow') { // black water floods the field and shadow spikes climb out of it
+      const y = .06, pool = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x020208, transparent: true, opacity: .93, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); pool.rotation.x = -Math.PI / 2;
+      const G = new THREE.Group(); G.add(pool); pool.position.set(0, y, -20); const spikes = [];
+      for (let i = 0; i < 28; i++) { const x = rand(-28, 28), z = rand(-90, -8), sp = part(CONE, shadowM, G, x, 0, z, rand(.4, .9), rand(3, 8), rand(.4, .9)); sp.userData = { y: terrainH(x, z), h: sp.scale.y, d: rand(0, .3) }; spikes.push(sp); }
+      addTemp(G, 4.6, (o, k) => { pool.scale.setScalar(110 * Math.min(1, k * 3)); const f = k > .82 ? 1 - (k - .82) / .18 : 1; pool.material.opacity = .93 * f;
+        for (const q of spikes) { const t = clamp((k - q.userData.d) * 4, 0, 1) * f; q.scale.y = q.userData.h * t; q.position.y = q.userData.y + q.scale.y * .5 - .2; } });
+      for (let i = 0; i < 3; i++) { const r = ringMesh(0x2a3aff, .6); r.position.set(0, .2, -12); addTemp(r, 1.2 + i * .3, (o, k) => { o.scale.setScalar(4 + k * 70); o.material.opacity = .6 * (1 - k); }); }
+    } else { // the Boundless Void: the whole world drops away into stars
+      const N = 2600, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = rand(-1, 1), a = rand(0, 6.283), r = rand(90, 140), q = Math.sqrt(1 - u * u); pos[i * 3] = Math.cos(a) * q * r; pos[i * 3 + 1] = u * r; pos[i * 3 + 2] = Math.sin(a) * q * r; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const stars = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+      const dome = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0x03061a, side: THREE.BackSide, transparent: true, opacity: 0, fog: false, depthWrite: false })); dome.scale.setScalar(150);
+      const G = new THREE.Group(); G.add(dome); G.add(stars); G.position.copy(camera.position); dome.renderOrder = -1;
+      const rings = [0, 1, 2].map(i => { const t = new THREE.Mesh(TORUSG, glowM(0xaabaff, .5)); t.rotation.x = Math.PI / 2 + i * .3; t.material.fog = false; G.add(t); return t; });
+      addTemp(G, 4.8, (o, k) => { const f = Math.min(1, k * 5) * (k > .85 ? 1 - (k - .85) / .15 : 1); dome.material.opacity = .94 * f; stars.material.opacity = f; stars.rotation.y += .002; rings.forEach((t, i) => { t.scale.setScalar(20 + ((k * 60 + i * 25) % 80)); t.material.opacity = .45 * f; }); });
+      game.flashW = Math.max(game.flashW, 1);
+    }
+  },
   domain(kind) { game.domainT = 3; game.domainKind = kind || 'cut'; game.flashW = kind === 'void' ? .9 : .5; game.shake = Math.max(game.shake, .5); sfx(kind === 'shadow' ? 'garden' : kind === 'void' ? 'voidd' : 'domain'); },
   web(x, z, r) { const y = terrainH(x, z) + .08, g = new THREE.Group(); g.position.set(x, y, z); const m = new THREE.MeshBasicMaterial({ color: 0xffe0e6, transparent: true, opacity: .95, depthWrite: false });
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, sp = new THREE.Mesh(BOX, m); sp.scale.set(r, .06, .12); sp.position.set(Math.cos(a) * r / 2, 0, Math.sin(a) * r / 2); sp.rotation.y = -a; g.add(sp); }
@@ -1757,15 +1786,21 @@ function castPurple(a) { // Hollow Purple: Blue and Red merge, then a sphere rol
 }
 function castSight() { for (const e of enemies) if (!e.dead && !e.gone) e.markT = 6; fxe('sight'); }
 // ---- domains ----
-function castUlt(owner) { const c = charOf(owner); if (c === 'rei') return castGarden(); if (c === 'maren') return castVoid(); castSunfall(); }
+const DOMAIN_NAME = { cut: 'SHRINE OF A THOUSAND CUTS', shadow: 'SHADOW GARDEN', void: 'BOUNDLESS VOID' };
+function castUlt(owner) {
+  if (game.dcRun) return; const c = charOf(owner), kind = c === 'rei' ? 'shadow' : c === 'maren' ? 'void' : 'cut';
+  game.ult = 0; game.ultHold = 0; game.dcRun = true; game.timeScale = .04; for (const p of eprojs) p.dead = true;
+  fxe('domainCut', kind, c);
+  setTimeout(() => { game.dcRun = false; game.timeScale = 1; if (game.state !== 'play') return; fxe('domainWorld', kind); if (c === 'rei') castGarden(); else if (c === 'maren') castVoid(); else castSunfall(); }, 2000);
+}
 function castGarden() {
-  game.ult = 0; game.ultHold = 0; fxe('domain', 'shadow'); fxe('banner', 'DOMAIN EXPANSION: SHADOW GARDEN', 'The ground drinks every curse in sight', 2.6);
+  game.ult = 0; game.ultHold = 0; fxe('domain', 'shadow');
   const list = alive(); list.forEach(e => { e.frozenT = Math.max(e.frozenT, e.T.boss ? 1.5 : 3.2); e.wind = 0; e.wk = 0; });
   for (let w = 0; w < 5; w++) list.forEach((e, i) => later(.4 + w * .55 + (i % 7) * .03, () => { if (e.dead || e.gone) return; fxe('bite', r2(e.x), r2(e.gy + e.h * .4), r2(e.z)); damage(e, e.T.boss ? e.maxHp * .04 : 70, 'shadow', { big: w === 4 }); }));
   for (const p of eprojs) p.dead = true;
 }
 function castVoid() {
-  game.ult = 0; game.ultHold = 0; fxe('domain', 'void'); fxe('banner', 'DOMAIN EXPANSION: BOUNDLESS VOID', 'Infinite information. Nothing inside can move.', 2.6);
+  game.ult = 0; game.ultHold = 0; fxe('domain', 'void');
   const list = alive(); list.forEach(e => { e.frozenT = Math.max(e.frozenT, e.T.boss ? 2 : 4.5); e.wind = 0; e.wk = 0; e.markT = 6; });
   list.forEach((e, i) => later(2.6 + (i % 9) * .05, () => { if (e.dead || e.gone) return; fxe('purpleHit', r2(e.x), r2(e.gy + e.h * .5), r2(e.z)); damage(e, e.T.boss ? e.maxHp * .18 : 260, 'purple', { big: true }); }));
   for (const p of eprojs) p.dead = true;
@@ -1814,7 +1849,7 @@ function updateComps(dt) {
   });
 }
 function castSunfall() { // Domain Expansion: for three seconds every foe in sight is cut, again and again
-  game.ult = 0; game.ultHold = 0; fxe('domain'); fxe('banner', 'DOMAIN EXPANSION', 'Nothing inside escapes the cuts', 2.4);
+  game.ult = 0; game.ultHold = 0; fxe('domain');
   const list = alive();
   for (let w = 0; w < 6; w++) list.forEach((e, i) => later(.35 + w * .42 + (i % 7) * .03, () => { if (e.dead || e.gone) return; fxe('slashHit', r2(e.x + rand(-.4, .4)), r2(e.gy + e.h * rand(.3, .9)), r2(e.z), w === 5 ? 1 : 0); damage(e, e.T.boss ? e.maxHp * .035 : 58, 'slash', { big: w === 5 }); }));
   for (const p of eprojs) p.dead = true;
@@ -2787,6 +2822,30 @@ function drawCuts(dt) {
     fx.globalAlpha = 1;
   }
 }
+function drawDomainCut(dt) {
+  const D = game.dc; if (!D) return; D.t += dt; const t = D.t;
+  if (t > 2.6) { game.dc = null; document.body.classList.remove('cine'); return; }
+  const C_ = CHARS[D.c] || CHARS.aren, col = C_.color, cover = Math.min(1, t / .25), wipe = t > 2 ? (t - 2) / .6 : 0, ez = 1 - Math.pow(1 - wipe, 3);
+  fx.save(); fx.globalCompositeOperation = 'source-over';
+  fx.fillStyle = `rgba(0,0,0,${.94 * cover})`; fx.beginPath(); fx.rect(0, 0, W, H); if (wipe > 0) fx.arc(W / 2, H / 2, Math.hypot(W, H) * .6 * ez + 1, 0, 7, true); fx.fill('evenodd');
+  if (t < 2.05) { // ink speed lines rushing inward
+    const a0 = Math.min(1, t * 3) * (t > 1.8 ? (2.05 - t) / .25 : 1); fx.strokeStyle = col; fx.lineCap = 'round';
+    for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + Math.sin(i * 7.3) * .05, r0 = H * (.32 + .1 * Math.abs(Math.sin(i * 3.1 + t * 9))), r1 = Math.hypot(W, H) * .6; fx.globalAlpha = .45 * a0; fx.lineWidth = 1 + (i % 4); fx.beginPath(); fx.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0); fx.lineTo(W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1); fx.stroke(); }
+    // the domain's hand sign, huge, over an ink splash
+    const sA = clamp((t - .15) / .3, 0, 1) * (t > 1.75 ? Math.max(0, (2.05 - t) / .3) : 1), S = H * .34 * (1 + t * .06), cx = W / 2, cy = H * .4;
+    const g = fx.createRadialGradient(cx, cy, 0, cx, cy, S * .9); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); fx.globalAlpha = .5 * sA; fx.fillStyle = g; fx.beginPath(); fx.arc(cx, cy, S * .9, 0, 7); fx.fill();
+    fx.globalAlpha = sA; fx.drawImage(makeArt(C_.ult.icon, col).c, cx - S / 2, cy - S / 2, S, S);
+    // the words
+    fx.textAlign = 'center'; fx.textBaseline = 'middle'; const tA = clamp((t - .55) / .25, 0, 1) * (t > 1.8 ? Math.max(0, (2.05 - t) / .25) : 1);
+    fx.globalAlpha = tA; fx.font = `700 ${Math.round(H * .032)}px Cinzel,Georgia`; fx.fillStyle = '#e8e2d0'; try { fx.letterSpacing = Math.round(H * .012) + 'px'; } catch (e) {}
+    fx.fillText('DOMAIN EXPANSION', W / 2, H * .66 + (1 - tA) * 20); try { fx.letterSpacing = '0px'; } catch (e) {}
+    const nA = clamp((t - .85) / .2, 0, 1) * (t > 1.8 ? Math.max(0, (2.05 - t) / .25) : 1), pop = 1 + (1 - nA) * .4;
+    fx.globalAlpha = nA; let fs_ = H * .075 * pop; fx.font = `900 ${Math.round(fs_)}px Cinzel,Georgia`; { const tw = fx.measureText(DOMAIN_NAME[D.kind]).width; if (tw > W * .9) { fs_ *= W * .9 / tw; fx.font = `900 ${Math.round(fs_)}px Cinzel,Georgia`; } } fx.lineWidth = Math.max(3, H * .008); fx.strokeStyle = col; fx.strokeText(DOMAIN_NAME[D.kind], W / 2, H * .76); fx.fillStyle = '#ffffff'; fx.fillText(DOMAIN_NAME[D.kind], W / 2, H * .76);
+    fx.globalAlpha = tA * .8; fx.font = `700 ${Math.round(H * .022)}px Cinzel,Georgia`; fx.fillStyle = col; fx.fillText(C_.name, W / 2, H * .6);
+  }
+  if (t > 1.95 && t < 2.25) { fx.globalAlpha = 1 - Math.abs(t - 2.1) / .15; fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, W, H); } // the flash as it opens
+  fx.restore();
+}
 function drawLightning(b) {
   const P = b.pts.map(p => proj3(p.x, p.y, p.z)); const a = 1 - b.t / b.life;
   const path = []; for (let i = 0; i < P.length - 1; i++) {
@@ -2842,6 +2901,7 @@ function drawOverlay(dt) {
   if (msgFloat) { msgFloat.t += dt; const a = 1 - msgFloat.t / 1.2; if (a <= 0) msgFloat = null; else { fx.globalAlpha = a; fx.font = '700 18px Cinzel,Georgia'; fx.fillStyle = msgFloat.c; fx.fillText(msgFloat.txt, W / 2, H * .62 - msgFloat.t * 20); fx.globalAlpha = 1; } }
   if (game.flashW > 0) { fx.fillStyle = `rgba(255,245,215,${game.flashW * .8})`; fx.fillRect(0, 0, W, H); }
   if (game.flashG > 0) { fx.fillStyle = `rgba(90,255,140,${game.flashG * .25})`; fx.fillRect(0, 0, W, H); }
+  if (game.dc) drawDomainCut(dt);
 }
 
 /* ================= MENU HAND INPUT ================= */
