@@ -1789,7 +1789,7 @@ self.onmessage = async e => {
     try {
       const { FilesetResolver, HandLandmarker } = await import(m.tv + '/vision_bundle.mjs');
       const files = await FilesetResolver.forVisionTasks(m.tv + '/wasm');
-      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
       let dg = m.cpu ? 'CPU' : 'GPU'; if (m.cpu) hl = await HandLandmarker.createFromOptions(files, o('CPU')); else try { hl = await HandLandmarker.createFromOptions(files, o('GPU')); } catch (err) { dg = 'CPU'; hl = await HandLandmarker.createFromOptions(files, o('CPU')); }
       self.postMessage({ t: 'ready', delegate: dg });
     } catch (err) { self.postMessage({ t: 'fail', msg: String(err && err.message || err) }); }
@@ -1818,7 +1818,7 @@ async function tryMainGPU() { // race a main-thread GPU tracker against the work
   try {
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
     trackMode = 'main'; mainN = 0; mainMs = 0;
   } catch (e) { handsModel = null; trackMode = 'worker'; }
 }
@@ -1827,7 +1827,7 @@ async function initMainTracker() {
     // MediaPipe Tasks hand tracker on the GPU: much faster than the old hands.js and it never blocks a frame waiting
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+    const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
     try { handsModel = await HandLandmarker.createFromOptions(files, opts('GPU')); trackDelegate = 'GPU'; } catch (e) { handsModel = await HandLandmarker.createFromOptions(files, opts('CPU')); trackDelegate = 'CPU'; }
   } catch (e) { camState = 'nomodel'; updCamStat(); }
 }
@@ -1864,15 +1864,15 @@ function onResults(r) {
   const asp = video.videoWidth / video.videoHeight || 1.33;
   const dets = L.map((lm, i) => { let cx = 0, cy = 0; for (const k of [0, 5, 9, 13, 17]) { cx += lm[k].x; cy += lm[k].y; } return { lm, wl: WL[i] || lm.map(p => ({ x: p.x * asp, y: p.y, z: p.z * asp })), cx: cx / 5, cy: cy / 5 }; });
   const HD = r.hd || []; dets.forEach((d, i) => d.side = HD[i] || '');
-  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (Math.hypot(dets[i].cx - dets[j].cx, dets[i].cy - dets[j].cy) < .09) { dets.splice(i, 1); break; } // one hand reported twice
+  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (Math.hypot(dets[i].cx - dets[j].cx, dets[i].cy - dets[j].cy) < .055) { dets.splice(i, 1); break; } // one hand reported twice
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
-  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .35) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
+  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .5) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
 function feed(h, d, now) {
-  if (!h.active) { h.candN = now - (h.candT || 0) < .15 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < 3) return; } // ignore a hand until it has been seen 3 frames running
+  if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < 2) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side;
   const c = classify(d.wl, d.lm, h.ext); h.ext = c.ext;
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
@@ -1886,8 +1886,10 @@ function feed(h, d, now) {
 }
 const PRED_LEAD = .05, PRED_MAX = .1, PALM5 = [0, 5, 9, 13, 17];
 function assembleHand(h) { // predicted joint positions for this exact screen frame
-  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .11), pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
-  for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + clamp(h.lmV[i][0] * pt, -.06, .06); D[i][1] = h.lmF[i][1] + clamp(h.lmV[i][1] * pt, -.06, .06); }
+  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .09), pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
+  let vx = 0, vy = 0; for (const k of PALM5) { vx += h.lmV[k][0]; vy += h.lmV[k][1]; } vx /= 5; vy /= 5;
+  const mx = clamp(vx * pt, -.06, .06), my = clamp(vy * pt, -.06, .06), fp = Math.min(pt, .03);
+  for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
   let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } h.dcx = cx / 5; h.dcy = cy / 5;
   h.tx = h.ax = mapU(h.dcx); h.ty = h.ay = mapV(h.dcy);
 }
