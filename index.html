@@ -1813,6 +1813,9 @@ function classify(wl, lm, prev) {
   const crossed = code === 12 && ((lm[8].x - lm[5].x) * ku[0] + (lm[8].y - lm[5].y) * ku[1]) / kl > ((lm[12].x - lm[5].x) * ku[0] + (lm[12].y - lm[5].y) * ku[1]) / kl + kl * .15;
   const ring = code === 7 && d3(wl[4], wl[8]) < d3(wl[5], wl[9]) * 1.4;              // thumb and index touching, other three up
   const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: crossed ? 'CROSS' : sword ? (thumbOut ? 'DOG' : 'SWORD') : 'PEACE', 7: ring ? 'OK' : 'NONE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
+  // OK / toad: thumb tip touching the index tip with at least two of the other fingers up, however straight the tracker thinks the curled index is
+  const okRing = d3(wl[4], wl[8]) < d3(wl[5], wl[9]) * 1.5 && (ext[1] ? 1 : 0) + (ext[2] ? 1 : 0) + (ext[3] ? 1 : 0) >= 2 && d3(wl[0], wl[8]) < d3(wl[0], wl[12]) * .92;
+  if (okRing) return { sign: 'OK', ext };
   return { sign: map[code] || 'NONE', ext };
 }
 const AIM_M = .2, AIM_MV = .17;
