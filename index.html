@@ -757,6 +757,14 @@ let flashIdx = 0;
 function flashLight(x, y, z, col, intensity, dur) { const f = flashPool[flashIdx++ % flashPool.length]; f.L.position.set(x, y, z); f.L.color.set(col); f.i = intensity; f.t = f.d = dur; }
 
 const temps = []; // temporary meshes {o,t,life,fn}
+let RABG = null; const RABM = new THREE.MeshLambertMaterial({ color: 0xe8eaff, emissive: 0x30304a, flatShading: true });
+function rabbitStampede() {
+  if (!RABG) { const P = (g, sx, sy, sz, x, y, z) => g.clone().scale(sx, sy, sz).translate(x, y, z);
+    RABG = mergeGeometries([P(SPH6, .26, .22, .32, 0, .22, 0), P(SPH6, .17, .16, .17, 0, .44, .26), P(BOX, .05, .3, .08, -.07, .7, .2), P(BOX, .05, .3, .08, .07, .7, .2), P(SPH6, .08, .08, .08, 0, .26, -.32)].map(g => g.index ? g.toNonIndexed() : g)); }
+  const N = SET.gfx === 'perf' ? 40 : 80, im = new THREE.InstancedMesh(RABG, RABM, N), R = [], o3 = new THREE.Object3D();
+  for (let i = 0; i < N; i++) R.push({ x: rand(-17, 17), z: rand(-1, 5), v: rand(26, 40), f: rand(9, 13), p: rand(0, 6.28), s: rand(.9, 1.4) });
+  addTemp(im, 2.4, (o, k) => { const t = k * 2.4; for (let i = 0; i < N; i++) { const r = R[i], z = r.z - r.v * t; o3.position.set(r.x + Math.sin(t * 3 + r.p) * .6, terrainH(r.x, z) + Math.abs(Math.sin(t * r.f + r.p)) * .9, z); o3.rotation.set(Math.sin(t * r.f + r.p) * .3, Math.PI, 0); o3.scale.setScalar(r.s * (k > .8 ? (1 - k) * 5 : 1)); o3.updateMatrix(); o.setMatrixAt(i, o3.matrix); } o.instanceMatrix.needsUpdate = true; });
+}
 function addTemp(o, life, fn) { scene.add(o); temps.push({ o, t: 0, life, fn }); }
 const RINGG = new THREE.RingGeometry(.9, 1, 48); RINGG.rotateX(-Math.PI / 2);
 const DISCG = new THREE.CircleGeometry(1, 28); DISCG.rotateX(-Math.PI / 2);
@@ -938,11 +946,11 @@ const SPELLS = {
   flash: { char: 'aren', sign: 'FIST', swipe: 'any', icon: 'FISTPUNCH', name: 'Black Flash', color: '#ff2a3a', cost: 26, charge: .05, cd: 4, key: '6', desc: 'Make a fist and throw it as a fast punch: black lightning, and the hit lands many times over.' },
   heal: { char: 'aren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '7', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
   // ---- REI: shadow-puppet signs call shadow beasts ----
-  hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Divine Dogs', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'Your first shikigami. The dog shadow: two fingers together (thumb up like an ear if you like). The dogs run down the target, then hunt another.' },
-  rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a flood of shadow rabbits trips up every curse on the field.' },
-  frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises and pins a curse with its tongue.' },
-  tusker: { char: 'rei', tame: true, sign: 'FIST', icon: 'FIST', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'A giant of shadow and floodwater drops onto the curses.' },
-  owl: { char: 'rei', tame: true, sign: 'SHAKA', icon: 'SHAKA', name: 'Thunder Owl', color: '#ffe14a', cost: 22, charge: .35, cd: 1.6, key: '5', desc: 'Thumb and pinky spread like wings: a shadow owl dives and strikes with lightning.' },
+  hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Divine Dogs', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'Your first shikigami. The dog shadow: two fingers together (thumb up like an ear if you like). A black and a white wolf rise from your shadow, pounce, and bite three curses each.' },
+  rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a stampede of white rabbits trips every curse on the field and knocks them off their feet.' },
+  frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises, pins a curse with its tongue, and swallows small ones whole.' },
+  tusker: { char: 'rei', tame: true, sign: 'FIST', icon: 'FIST', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'A shadow elephant drops onto the curses, and its floodwave shoves the whole horde back.' },
+  owl: { char: 'rei', tame: true, sign: 'SHAKA', icon: 'SHAKA', name: 'Thunder Owl', color: '#ffe14a', cost: 22, charge: .35, cd: 1.6, key: '5', desc: 'Thumb and pinky spread like wings: a horned owl dives, and its lightning jumps to two more curses.' },
   rest: { char: 'rei', sign: 'THUMB', icon: 'THUMB', name: 'Shadow Mend', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Shadows knit the gate back together.' },
   // ---- MAREN: the limitless ----
   lapse: { char: 'maren', sign: 'PEACE', icon: 'PEACE', name: 'Blue Points', color: '#4aa8ff', cost: 8, charge: .18, cd: .42, key: '1', repeat: true, desc: 'Small points of attraction fired fast at long range. Hold to keep firing.' },
@@ -955,7 +963,7 @@ const SPELLS = {
 const CHARS = {
   aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'PALM2', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
     ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'PALM2', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' } },
-  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with the Divine Dogs (play REI · THE SHADOW TRIALS for the taming story). Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
+  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Every shikigami from the start: Divine Dogs, Rabbit Flood, Bog Toad, Thunder Owl and the Great Tusker. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
     ult: { name: 'Shadow Garden', color: '#3a4aff', icon: 'PALM2', desc: 'Both palms: the ground turns to shadow and swallows every curse in sight.' } },
   maren: { name: 'MAREN', title: 'The Limitless', color: '#4aa8ff', pic: 'maren', ultSign: 'CROSS', blurb: 'Blue, Red and Hollow Purple at long range. Many arrows and orbs simply stop before they reach her.',
     ult: { name: 'Boundless Void', color: '#9aa8ff', icon: 'CROSS', desc: 'Cross your fingers (middle over index) when the domain bar is full: every curse in sight freezes, then shatters.' } },
@@ -967,7 +975,7 @@ KITS.rei.SWORD = ['hounds']; // two fingers together without the thumb still cal
 for (const c in KITS) for (const sg in KITS[c]) PRIMARY[c][sg] = KITS[c][sg].find(id => !SPELLS[id].swipe) || KITS[c][sg][0];
 const TAMED = new Set((() => { try { return JSON.parse(localStorage.getItem('runehand_tamed') || '[]'); } catch (e) { return []; } })());
 const tamedOf = owner => owner === ME ? TAMED : (players[owner] && players[owner].tamed) || new Set();
-const isLocked = (id, owner) => !!SPELLS[id].tame && !tamedOf(owner).has(id);
+const isLocked = () => false; // every shikigami answers from the start (no taming rituals)
 const TAME_ORDER = ['rabbits', 'frog', 'owl', 'tusker'], WILD = { rabbits: 'wild_rabbit', frog: 'wild_toad', owl: 'wild_owl', tusker: 'wild_tusker' };
 const charOf = owner => (players[owner] && players[owner].char) || 'aren';
 const kitOf = owner => KITS[charOf(owner)] || KITS.aren;
@@ -1137,19 +1145,27 @@ const FXF = {
   worldCut(z0) { cuts.push({ world: true, x: 0, y: 1.5, z: z0, t: 0, life: .8 }); game.shake = Math.max(game.shake, 1); game.flashW = Math.max(game.flashW, .3); sfx('worldcut'); },
   bite(x, y, z) { for (let i = 0; i < 12; i++) SMK.emit(x, y, z, rand(-3, 3), rand(0, 3), rand(-3, 3), .5, .5, 1.2, .03, .03, .07, .8, 0, 2); burst(x, y, z, 10, [[.6, .65, 1]], 5, .3, .35); sfx('bite'); },
   poof(x, y, z) { for (let i = 0; i < 10; i++) SMK.emit(x, y, z, rand(-1, 1), rand(.5, 2), rand(-1, 1), .7, .6, 1.6, .03, .03, .06, .7, -.2, 1); },
+  shadowPool(x, z, r) { const y = terrainH(x, z) + .06, d = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x05060e, transparent: true, opacity: .9, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.set(x, y, z);
+    addTemp(d, 1.1, (o, k) => { o.scale.setScalar(r * Math.min(1, k * 5)); o.material.opacity = .9 * (1 - Math.max(0, k - .5) * 2); }); for (let i = 0; i < 14; i++) SMK.emit(x + rand(-r, r) * .6, y, z + rand(-r, r) * .6, 0, rand(1, 3), 0, .8, .6, 1.4, .03, .03, .07, .8, -.5, .5); },
+  owlChain(x0, y0, z0, x1, y1, z1) { const a = new V3(x0, y0, z0), b = new V3(x1, y1, z1), m = a.clone().lerp(b, .5).add(new V3(rand(-1, 1), rand(.5, 1.5), rand(-1, 1))); bolts.push({ pts: [a, m, b], t: 0, life: .28 }); burst(x1, y1, z1, 14, [C.shock, [1, .9, .4]], 7, .35, .5); },
+  floodWave(x, z) { const y = terrainH(x, z) + .3, w = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), new THREE.MeshBasicMaterial({ color: 0x3a6aff, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z);
+    addTemp(w, .9, (o, k) => { o.scale.setScalar(2 + k * 15); o.material.opacity = .75 * (1 - k); }); for (let i = 0; i < 60; i++) { const a = rand(0, 6.283); FX.emit(x + Math.cos(a) * 3, y, z + Math.sin(a) * 3, Math.cos(a) * 18, rand(2, 6), Math.sin(a) * 18, .7, .6, .2, .3, .55, 1, .85, 9, .5); } },
   owlHit(x, y, z) { bolts.push({ pts: [new V3(x, y + 14, z), new V3(x + rand(-1, 1), y + 7, z), new V3(x, y, z)], t: 0, life: .3 }); burst(x, y, z, 30, [C.shock, [1, .9, .4]], 10, .5, .7); flashLight(x, y + 2, z, 0xffe080, 500, .2); sfx('owlhit'); },
   tuskerHit(x, z) { const y = terrainH(x, z); burst(x, y + .5, z, 120, [[.3, .55, 1], [.7, .85, 1]], 20, 1, 1.4, { up: 1.8, g: 14 }); smoke(x, y + 1, z, 26, 3.5, 2.6, .05, 4); scorch(x, z, 7); game.shake = Math.max(game.shake, .9); sfx('splash'); },
-  frog(fx0, fz0, tx, tz) { const y0 = terrainH(fx0, fz0), g = new THREE.Group(), fm = new THREE.MeshLambertMaterial({ color: 0x0e1a14, flatShading: true }); part(SPH, fm, g, 0, .9, 0, 1.4, .9, 1.2); for (const sx of [-1, 1]) { part(SPH, fm, g, sx * .6, 1.6, .5, .35); part(SPH6, eyeY, g, sx * .6, 1.75, .78, .12); }
-    const ty = terrainH(tx, tz), tongue = new THREE.Mesh(CYL, new THREE.MeshBasicMaterial({ color: 0xd04a6a })); const from = new V3(0, 1.1, 1), to = new V3(tx - fx0, ty + 1.2 - y0, tz - fz0), len = from.distanceTo(to); tongue.scale.set(.12, len, .12); tongue.position.copy(from).add(to).multiplyScalar(.5); tongue.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize()); g.add(tongue);
+  frog(fx0, fz0, tx, tz) { const y0 = terrainH(fx0, fz0), g = new THREE.Group(), fm = new THREE.MeshLambertMaterial({ color: 0x0e1a14, flatShading: true }), bm = new THREE.MeshLambertMaterial({ color: 0x2c4a36, flatShading: true });
+    part(SPH, fm, g, 0, .95, -.1, 1.6, 1, 1.45); part(SPH, bm, g, 0, .7, .45, 1.25, .62, 1.05); part(BOX, shadowM, g, 0, 1.05, 1.32, 1.5, .05, .1);
+    for (const sx of [-1, 1]) { part(SPH, fm, g, sx * .7, 1.75, .55, .42); part(SPH6, eyeY, g, sx * .72, 1.85, .88, .17); part(SPH6, shadowM, g, sx * .72, 1.85, 1.02, .07);
+      part(SPH, fm, g, sx * 1.25, .5, -.55, .6, .42, .95); part(CYL, fm, g, sx * .9, .35, .95, .16, .7, .16); part(SPH6, fm, g, sx * .95, .05, 1.15, .3, .08, .3); }
+    const ty = terrainH(tx, tz), tongue = new THREE.Mesh(CYL, new THREE.MeshBasicMaterial({ color: 0xd04a6a })); const from = new V3(0, 1.05, 1.3), to = new V3(tx - fx0, ty + 1.2 - y0, tz - fz0), len = from.distanceTo(to); tongue.scale.set(.17, len, .17); tongue.position.copy(from).add(to).multiplyScalar(.5); tongue.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize()); g.add(tongue);
     g.position.set(fx0, y0, fz0); g.rotation.y = 0; addTemp(g, 1.4, (o, k) => { o.position.y = y0 - 1.6 + Math.min(1, k * 6) * 1.6 - Math.max(0, k - .8) * 8; tongue.visible = k < .5; });
     smoke(fx0, y0, fz0, 10, 1.5, 1, .03, 1); sfx('croak'); },
-  rabbits() { for (let i = 0; i < 240; i++) { const x = rand(-16, 16), z = rand(-3, 2); SMK.emit(x, .4, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1.2, 2), .5, .7, .02, .02, .04, .95, 9, .1); if (i % 3 === 0) FX.emit(x, .6, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1, 1.6), .15, .1, 1, 1, 1, .9, 9, .1); } sfx('patter'); },
+  rabbits() { rabbitStampede(); for (let i = 0; i < 120; i++) { const x = rand(-16, 16), z = rand(-3, 2); SMK.emit(x, .4, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1.2, 2), .5, .7, .02, .02, .04, .95, 9, .1); if (i % 3 === 0) FX.emit(x, .6, z, rand(-2, 2), rand(3, 6), -rand(18, 34), rand(1, 1.6), .15, .1, 1, 1, 1, .9, 9, .1); } sfx('patter'); },
   blueHit(x, y, z) { for (let i = 0; i < 24; i++) { const a = rand(0, 6.283), r = rand(1.5, 3); FX.emit(x + Math.cos(a) * r, y + rand(-1, 1), z + Math.sin(a) * r, -Math.cos(a) * r * 4, 0, -Math.sin(a) * r * 4, .3, .45, .05, .35, .65, 1, .9); } sfx('cut'); },
   purpleCast() { game.flashW = Math.max(game.flashW, .35); game.shake = Math.max(game.shake, .6); sfx('purple'); },
   purpleHit(x, y, z) { burst(x, y, z, 50, [[.7, .3, 1], [1, 1, 1]], 16, .7, 1.2); flashLight(x, y, z, 0xb04aff, 700, .3); },
   sight() { game.sightT = 1.2; sfx('sight'); },
   stopped(x, y, z) { burst(x, y, z, 10, [[.7, .85, 1]], 3, .5, .4); },
-  tamed(id) { if (charOf(ME) === 'rei' && !TAMED.has(id)) { TAMED.add(id); try { localStorage.setItem('runehand_tamed', JSON.stringify([...TAMED])); } catch (e) {} for (const k in spEls) delete spEls[k]; } fxe_local_banner(id); },
+  tamed(id) { return; if (charOf(ME) === 'rei' && !TAMED.has(id)) { TAMED.add(id); try { localStorage.setItem('runehand_tamed', JSON.stringify([...TAMED])); } catch (e) {} for (const k in spEls) delete spEls[k]; } fxe_local_banner(id); },
   notTamed(o, id) { if (o === ME) { floatMsg(SPELLS[id].name + ' is not tamed yet: beat it in a taming ritual', '#8a9aff'); sfx('fizz'); } },
   compSign(c, icon) { const m = comps.find(q => q.c === c); if (m) { m.signT = 1.3; m.icon = icon; m.castT = .6; } },
   boltHit(x, y, z, k) {
@@ -1445,14 +1461,46 @@ const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.Doubl
 const ARROWG = new THREE.CylinderGeometry(.04, .04, 1.3, 5);
 const KINDS = ['bolt', 'meteor', 'arrow', 'orb', 'hound', 'owl', 'tusker', 'blueorb', 'purple'];
 const shadowM = new THREE.MeshLambertMaterial({ color: 0x0a0b16, flatShading: true }), eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), eyeY = new THREE.MeshBasicMaterial({ color: 0xffe14a });
+// ---- Rei's shikigami: proper beasts instead of boxes ----
+const houndWM = new THREE.MeshLambertMaterial({ color: 0xd8dcec, flatShading: true }), shikiEye = new THREE.MeshBasicMaterial({ color: 0x9ab8ff }),
+  tuskM = new THREE.MeshLambertMaterial({ color: 0x22346a, emissive: 0x0a1030, flatShading: true }), ivoryM = new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), beakM = new THREE.MeshLambertMaterial({ color: 0xc8a040 });
+function buildHound(white) { // a lean shadow wolf: deep chest, long snout, pricked ears, spiky ruff, galloping legs
+  const M = white ? houndWM : shadowM, m = new THREE.Group(), b = new THREE.Group(); m.add(b); b.scale.setScalar(1.45);
+  part(SPH, M, b, 0, 0, -.05, .36, .34, .78); part(SPH, M, b, 0, .08, .45, .4, .43, .42);
+  part(SPH, M, b, 0, .48, .85, .27, .25, .3); const sn = part(BOX, M, b, 0, .4, 1.15, .15, .14, .34); sn.rotation.x = .12;
+  part(SPH6, shadowM, b, 0, .43, 1.33, .055);
+  for (const sx of [-1, 1]) { const ear = part(CONE, M, b, sx * .13, .78, .8, .075, .26, .07); ear.rotation.z = -sx * .2; part(SPH6, shikiEye, b, sx * .11, .53, 1.07, .045); }
+  for (const [z, h] of [[.55, .34], [.3, .3], [.05, .26], [-.2, .22]]) { const sp = part(CONE, M, b, 0, .36 + h * .3, z, .07, h, .07); sp.rotation.x = -.6; }
+  const tail = part(CONE, M, b, 0, .2, -.92, .08, .55, .08); tail.rotation.x = -2.1;
+  const legs = []; for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const p = new THREE.Group(); p.position.set(sx * .2, -.08, sz * .48); b.add(p); part(CYL, M, p, 0, -.32, 0, .085, .62, .085); part(SPH6, M, p, 0, -.64, .05, .09, .06, .12); legs.push(p); }
+  m.userData.legs = legs; return m;
+}
+function buildOwl() { // horned shadow owl with feathered wings that beat from the shoulder
+  const m = new THREE.Group(), b = new THREE.Group(); m.add(b); b.scale.setScalar(1.35);
+  part(SPH, shadowM, b, 0, 0, 0, .48, .58, .5); part(SPH, shadowM, b, 0, .55, .12, .4, .36, .38);
+  for (const sx of [-1, 1]) { const t = part(CONE, shadowM, b, sx * .22, .92, .1, .07, .28, .07); t.rotation.z = -sx * .35; part(SPH6, eyeY, b, sx * .15, .6, .45, .11); part(SPH6, shadowM, b, sx * .15, .6, .54, .045);
+    const w = new THREE.Group(); w.name = 'wing' + sx; w.position.set(sx * .35, .2, 0); b.add(w);
+    part(BOX, shadowM, w, sx * .7, 0, 0, 1.3, .06, .75); part(BOX, shadowM, w, sx * 1.55, -.03, -.12, .8, .05, .55); for (let i = 0; i < 4; i++) part(BOX, shadowM, w, sx * (.4 + i * .42), -.04, -.48, .3, .04, .38); }
+  const bk = part(CONE, beakM, b, 0, .5, .5, .07, .16, .07); bk.rotation.x = 2.4;
+  part(BOX, shadowM, b, 0, -.35, -.55, .45, .05, .5); return m;
+}
+function buildTusker() { // the great shadow elephant: domed head, fanned ears, curling trunk and ivory tusks
+  const m = new THREE.Group(), b = new THREE.Group(); m.add(b); b.scale.setScalar(1.15);
+  part(SPH, tuskM, b, 0, .2, -.3, 2, 1.75, 2.7); part(SPH, tuskM, b, 0, 1.1, 2.1, 1.35, 1.35, 1.25);
+  for (const sx of [-1, 1]) { const ear = part(SPH, tuskM, b, sx * 1.45, 1.1, 1.75, .25, 1.25, 1.05); ear.rotation.y = sx * .4; part(SPH6, shikiEye, b, sx * .62, 1.45, 3.1, .15);
+    const tk = part(CONE, ivoryM, b, sx * .55, .1, 3.2, .16, 1.9, .16); tk.rotation.x = 2.1; tk.rotation.z = sx * .2;
+    for (const sz of [-1, 1]) part(CYL, tuskM, b, sx * 1.15, -1.55, sz * 1.5 - .2, .55, 1.7, .55); }
+  let y = .6, z = 3.2; for (let i = 0; i < 4; i++) { const seg = part(CYL, tuskM, b, 0, y, z, .34 - i * .05, .75, .34 - i * .05); seg.rotation.x = .35 + i * .25; y -= .62; z += .22 - i * .08; }
+  return m;
+}
 function projMesh(kind) {
   let m;
   if (kind === 'bolt') { m = new THREE.Mesh(SLASHG, boltMat); }
   else if (kind === 'meteor') { m = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 3.2, 6), meteorMat); m.add(sh); const hd = new THREE.Mesh(new THREE.ConeGeometry(.35, .9, 6), boltFire); hd.position.y = 2; m.add(hd); }
   else if (kind === 'arrow') { m = new THREE.Mesh(ARROWG, arrowMat); }
-  else if (kind === 'hound') { m = new THREE.Group(); part(BOX, shadowM, m, 0, 0, 0, .55, .5, 1.3); const hd = part(CONE, shadowM, m, 0, .15, .85, .3, .6, .3); hd.rotation.x = Math.PI / 2; for (const sx of [-1, 1]) { part(CONE, shadowM, m, sx * .15, .45, .55, .08, .3, .08); part(SPH6, eyeW, m, sx * .12, .25, .78, .05); part(CYL, shadowM, m, sx * .2, -.4, .45, .07, .5, .07); part(CYL, shadowM, m, sx * .2, -.4, -.45, .07, .5, .07); } }
-  else if (kind === 'owl') { m = new THREE.Group(); part(SPH, shadowM, m, 0, 0, 0, .55, .5, .7); for (const sx of [-1, 1]) { const wg = part(BOX, shadowM, m, sx * 1.1, 0, 0, 1.6, .06, .7); wg.name = 'wing' + sx; part(SPH6, eyeY, m, sx * .2, .18, .55, .09); } }
-  else if (kind === 'tusker') { m = new THREE.Group(); const tm = new THREE.MeshLambertMaterial({ color: 0x101a3a, flatShading: true }); part(BOX, tm, m, 0, 0, 0, 3.4, 2.6, 4.6); part(BOX, tm, m, 0, .6, 2.6, 2.2, 2, 1.6); const tr = part(CYL, tm, m, 0, -.6, 3.6, .3, 2.2, .3); tr.rotation.x = .5; for (const sx of [-1, 1]) { part(CONE, eyeW, m, sx * .7, -.2, 3.4, .14, 1.4, .14).rotation.x = 2.2; part(SPH6, eyeW, m, sx * .7, 1, 3.4, .14); for (const sz of [-1, 1]) part(CYL, tm, m, sx * 1.2, -1.9, sz * 1.5, .45, 1.6, .45); } }
+  else if (kind === 'hound' || kind === 'houndW') m = buildHound(kind === 'houndW');
+  else if (kind === 'owl') m = buildOwl();
+  else if (kind === 'tusker') m = buildTusker();
   else if (kind === 'blueorb') { m = new THREE.Mesh(SPH6, new THREE.MeshBasicMaterial({ color: 0x4aa8ff })); m.scale.setScalar(.38); part(SPH6, eyeW, m, 0, 0, 0, .45); }
   else if (kind === 'purple') { m = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ color: 0xb04aff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(stats.purpleR * .8); part(SPH, eyeW, m, 0, 0, 0, .45); }
   else { m = new THREE.Mesh(SPH6, orbMat); m.scale.setScalar(.45); }
@@ -1470,7 +1518,9 @@ function projVisual(kind, mesh, pos, vel, dt, refl) {
   else if (kind === 'arrow') { if (vel.lengthSq() > .01) mesh.quaternion.setFromUnitVectors(UP, _v.copy(vel).normalize()); }
   else if (kind === 'hound' || kind === 'owl' || kind === 'tusker') {
     if (vel.lengthSq() > .01) mesh.lookAt(_v.copy(pos).add(vel));
-    if (kind === 'owl') mesh.children.forEach(c => { if (c.name) c.rotation.z = Math.sin(time * 18) * .5 * (c.name === 'wing1' ? 1 : -1); });
+    if (kind === 'owl') mesh.children[0].children.forEach(c => { if (c.name) c.rotation.z = Math.sin(time * 16) * .55 * (c.name === 'wing1' ? 1 : -1); });
+    if (kind === 'hound' && mesh.userData.legs) mesh.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(time * 24 + (i < 2 ? 0 : 2.2) + (i % 2) * .5) * .9);
+    if (kind === 'tusker') { mesh.rotation.set(-.15, 0, 0); mesh.children[0].rotation.z = Math.sin(time * 3) * .05; }
     if (Math.random() < .7) SMK.emit(pos.x + rand(-.3, .3), pos.y, pos.z + rand(-.3, .3), 0, rand(.3, 1), 0, .8, kind === 'tusker' ? 2.5 : .6, kind === 'tusker' ? 4 : 1.2, .04, .04, .08, .7, -.2, .5);
     if (kind === 'tusker') for (let i = 0; i < 3; i++) FX.emit(pos.x + rand(-2, 2), pos.y - 1, pos.z + rand(-2, 2), rand(-2, 2), rand(-4, 0), rand(-2, 2), .5, .5, .1, .3, .55, 1, .8, 6);
   }
@@ -1515,16 +1565,19 @@ function simProj(q, dt) {
     if (!q.lock) { let b = null, bd = 60; for (const e of enemies) { if (e.dead || e.gone || q.hitSet.has(e)) continue; const d = Math.hypot(e.x - q.pos.x, e.z - q.pos.z); if (d < bd) { bd = d; b = e; } } q.lock = b; }
     q.life -= dt; if (!q.lock || q.life <= 0) { q.dead = true; fxe('poof', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); return; }
     const t = q.lock, dx = t.x - q.pos.x, dz = t.z - q.pos.z, d = Math.hypot(dx, dz) || 1;
-    q.vel.set(dx / d * 30, 0, dz / d * 30); q.pos.x += q.vel.x * dt; q.pos.z += q.vel.z * dt; q.pos.y = terrainH(q.pos.x, q.pos.z) + .7 + Math.abs(Math.sin(time * 18)) * .3;
-    if (d < t.r + .9) { damage(t, q.dmg * stats.summonMul, 'shadow'); t.stunT = Math.max(t.stunT, .4); q.hitSet.add(t); fxe('bite', r2(q.pos.x), r2(q.pos.y + .3), r2(q.pos.z)); q.hits--; q.lock = null; if (q.hits <= 0) { q.dead = true; fxe('poof', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); } }
+    q.vel.set(dx / d * 30, 0, dz / d * 30); q.pos.x += q.vel.x * dt; q.pos.z += q.vel.z * dt; q.pos.y = terrainH(q.pos.x, q.pos.z) + .75 + Math.abs(Math.sin(time * 12)) * .25 + (d < 6 ? Math.sin(Math.PI * (1 - d / 6)) * 1.8 : 0); // pounce
+    if (Math.random() < .5) SMK.emit(q.pos.x, q.pos.y - .4, q.pos.z, 0, rand(.2, .8), 0, .6, .7, 1.4, .03, .03, .07, .6, -.2, .5);
+    if (d < t.r + .9) { damage(t, q.dmg * stats.summonMul, 'shadow'); t.stunT = Math.max(t.stunT, .55); q.hitSet.add(t); fxe('bite', r2(q.pos.x), r2(q.pos.y + .3), r2(q.pos.z)); q.hits--; q.lock = null; if (q.hits <= 0) { q.dead = true; fxe('poof', r2(q.pos.x), r2(q.pos.y), r2(q.pos.z)); } }
   } else if (q.type === 'owl' || q.type === 'blueorb') {
     homeAndHit(q, dt, q.type === 'owl' ? 48 : 62, (e, p) => {
-      if (q.type === 'owl') { aoe(p, 3.5, 45 * stats.summonMul, 'shock', { stun: .9 }); fxe('owlHit', r2(p.x), r2(p.y), r2(p.z)); }
+      if (q.type === 'owl') { aoe(p, 3.5, 55 * stats.summonMul, 'shock', { stun: .9 }); fxe('owlHit', r2(p.x), r2(p.y), r2(p.z));
+        let from = p.clone(); const hit = new Set(e ? [e] : []); for (let c = 0; c < 2; c++) { const n = nearestEnemy(from.x, from.z, 10, hit); if (!n) break; hit.add(n); const to = chest(n); damage(n, 30 * stats.summonMul, 'shock'); n.stunT = Math.max(n.stunT, .5); fxe('owlChain', r2(from.x), r2(from.y), r2(from.z), r2(to.x), r2(to.y), r2(to.z)); from = to; } }
       else { if (e) { damage(e, q.dmg || 18, 'blue'); e.slowT = Math.max(e.slowT, 1); for (const o of enemies) if (o !== e && !o.dead && !o.gone) { const ddx = e.x - o.x, ddz = e.z - o.z, dd = Math.hypot(ddx, ddz); if (dd < 5 && dd > .6) { o.x += ddx / dd * 1.2; o.z = Math.min(o.z + ddz / dd * 1.2, -4.4 - o.r * .5); } } } fxe('blueHit', r2(p.x), r2(p.y), r2(p.z)); }
     });
   } else if (q.type === 'tusker') {
     q.t += dt; const k = Math.min(1, q.t / q.dur); q.pos.lerpVectors(q.from, q.to, k * k);
-    if (k >= 1) { q.dead = true; aoe(q.to, 9, 120 * stats.summonMul, 'shadow', { knock: 16, big: true }); fxe('tuskerHit', r2(q.to.x), r2(q.to.z)); }
+    if (k >= 1) { q.dead = true; const P = q.to.clone(); aoe(P, 9, 150 * stats.summonMul, 'shadow', { knock: 16, big: true }); fxe('tuskerHit', r2(P.x), r2(P.z)); fxe('floodWave', r2(P.x), r2(P.z));
+      later(.3, () => { for (const e of enemies) if (!e.dead && !e.gone && Math.hypot(e.x - P.x, e.z - P.z) < 16 + e.r) { e.slowT = Math.max(e.slowT, 2.5); if (!e.T.boss) e.z = Math.max(e.z - 3.5, -170); } aoe(P, 16, 40 * stats.summonMul, 'shadow', { knock: 8 }); }); }
   } else if (q.type === 'purple') {
     q.pos.addScaledVector(q.vel, dt); q.life -= dt; const R = stats.purpleR;
     for (const e of enemies) { if (e.dead || e.gone || q.hitSet.has(e)) continue; if (Math.hypot(e.x - q.pos.x, e.z - q.pos.z) < R + e.r) { q.hitSet.add(e); damage(e, e.T.boss ? e.maxHp * .1 : 170, 'purple', { big: true }); } }
@@ -1644,17 +1697,19 @@ function castWorld(a) { // World Cutting Slash: the space itself is cut, all the
 // ---- Rei ----
 function spawnSummon(kind, owner, a, pt, i = 0, dmg) {
   const lock = a.lock && !a.lock.kind ? a.lock : nearestEnemy(pt.x, pt.z, 40);
-  if (kind === 'hound') { const pos = new V3((i % 2 ? 1 : -1) * (2 + i * .8), 0, -5); pos.y = terrainH(pos.x, pos.z) + .7; projs.push({ id: PID++, type: 'hound', owner, mesh: projMesh('hound'), pos, vel: new V3(0, 0, -30), lock, hits: dmg ? 1 : 2, hitSet: new Set(), life: 7, dmg: dmg || 30 }); }
+  if (kind === 'hound') { const pos = new V3((i % 2 ? 1 : -1) * (2 + i * .8), 0, -5); pos.y = terrainH(pos.x, pos.z) + .7; projs.push({ id: PID++, type: 'hound', owner, mesh: projMesh(i % 2 ? 'houndW' : 'hound'), pos, vel: new V3(0, 0, -30), lock, hits: dmg ? 1 : 3, hitSet: new Set(), life: 9, dmg: dmg || 36 }); fxe('shadowPool', r2(pos.x), r2(pos.z), 1.6); }
   else { const pos = new V3(rand(-3, 3), 16, 3); projs.push({ id: PID++, type: 'owl', owner, mesh: projMesh('owl'), pos, vel: new V3(0, -10, -30), lock, ground: pt.clone(), life: 4 }); fxe('sfx', 'owl'); }
 }
 function castFrog(a, pt) { // the toad pins one curse with its tongue
   const t = a.lock && !a.lock.kind ? a.lock : nearestEnemy(pt.x, pt.z, 14);
   if (!t) { fxe('frog', r2(pt.x), r2(pt.z), r2(pt.x), r2(pt.z)); return; }
-  t.frozenT = Math.max(t.frozenT, t.T.boss ? 1 : 2.8); t.wind = 0; t.wk = 0; damage(t, 35 * stats.summonMul, 'shadow');
+  t.frozenT = Math.max(t.frozenT, t.T.boss ? 1 : 3.2); t.wind = 0; t.wk = 0;
+  if (!t.T.boss && t.hp <= 150 * stats.summonMul) { damage(t, t.hp + 1, 'shadow', { big: true }); fxe('dn', r2(t.x), r2(t.gy + t.h + .6), r2(t.z), 'SWALLOWED', '#6aff9a', 1); }
+  else damage(t, 60 * stats.summonMul, 'shadow');
   fxe('frog', r2(t.x - 1.6), r2(t.z + 2.2), r2(t.x), r2(t.z));
 }
 function castRabbits() { // the field floods with rabbits: everything stumbles
-  for (const e of enemies) { if (e.dead || e.gone || e.z < -75) continue; e.slowT = Math.max(e.slowT, 4.5); e.atkT = 0; e.wind = 0; e.wk = 0; damage(e, 8 * stats.summonMul, 'shadow'); }
+  for (const e of enemies) { if (e.dead || e.gone || e.z < -75) continue; e.slowT = Math.max(e.slowT, 5); e.atkT = 0; e.wind = 0; e.wk = 0; if (!e.T.boss) e.stunT = Math.max(e.stunT, .7); damage(e, 14 * stats.summonMul, 'shadow'); }
   for (const p of eprojs) if (!p.reflected && p.pos.z > -60) p.dead = true;
   fxe('rabbits');
 }
@@ -2155,13 +2210,14 @@ function startGame(fromCh = 0) {
   hideMenus(); document.body.classList.add('playing');
   if (NET.role === 'host') netSend({ t: 'start' });
   startWave(ch.wave);
-  if (SEASON.trials) { later(3.6, () => { if (game.state === 'play') fxe('say', 'ELDER SUZU', 'Your Divine Dogs, Rei. Two fingers together, the dog shadow, and they run. Every other shadow on this hill has to be beaten first.', 7); }); }
-  else if (charOf(ME) === 'rei') later(4.2, () => { if (game.state === 'play') FXF.say('', 'Your Divine Dogs are ready: hold two fingers together (the dog shadow) to send them. Every other shikigami has to be tamed first.', 6.5); });
+  if (SEASON.trials) { later(3.6, () => { if (game.state === 'play') fxe('say', 'ELDER SUZU', 'Your shadows are with you, Rei. Two fingers together for the Divine Dogs. The wild ones on this hill will test every one of them.', 7); }); }
+
 }
 const RITUAL_LINES = { rabbits: 'A shadow that runs from me? Then I\'ll catch it.', frog: 'That toad has been watching me all night. Come here.', owl: 'Lightning in the shape of a bird. I want it.', tusker: 'This one is enormous. If I tame it, nothing gets through the gate.' };
 function maybeRitual(n) {
-  if (game.story && !game.endless && SEASON.trials) { const id = SEASON.trials[n]; if (!id) return;
-    later(4, () => { if (game.state !== 'play') return; spawnEnemy(WILD[id], roadX(-90) + rand(-6, 6), -90); fxe('banner', 'SHADOW TRIAL', `Defeat the ${ETYPES[WILD[id]].name} to tame it`, 3.2); fxe('sfx', 'horn'); later(1.4, () => fxe('say', 'REI', RITUAL_LINES[id], 4)); }); return; }
+  if (!(game.story && !game.endless && SEASON.trials)) return; // the wild shikigami only appear as story fights in Rei's Shadow Trials
+  { const id = SEASON.trials[n]; if (!id) return;
+    later(4, () => { if (game.state !== 'play') return; spawnEnemy(WILD[id], roadX(-90) + rand(-6, 6), -90); fxe('banner', 'SHADOW TRIAL', `Defeat the ${ETYPES[WILD[id]].name}`, 3.2); fxe('sfx', 'horn'); later(1.4, () => fxe('say', 'REI', RITUAL_LINES[id], 4)); }); return; }
   if (n < 2 || n % 2 || game.endless && n % 4) return;
   const reis = [0, 1].filter(o => (o === 0 || coop()) && charOf(o) === 'rei'); if (!reis.length) return;
   const next = TAME_ORDER.find(id => reis.some(o => !tamedOf(o).has(id))); if (!next) return;
