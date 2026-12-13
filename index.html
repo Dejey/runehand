@@ -2067,7 +2067,7 @@ self.onmessage = async e => {
     try {
       const { FilesetResolver, HandLandmarker } = await import(m.tv + '/vision_bundle.mjs');
       const files = await FilesetResolver.forVisionTasks(m.tv + '/wasm');
-      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .35, minTrackingConfidence: .3 });
       let dg = m.cpu ? 'CPU' : 'GPU'; if (m.cpu) hl = await HandLandmarker.createFromOptions(files, o('CPU')); else try { hl = await HandLandmarker.createFromOptions(files, o('GPU')); } catch (err) { dg = 'CPU'; hl = await HandLandmarker.createFromOptions(files, o('CPU')); }
       FD = dg; TVU = m.tv; self.postMessage({ t: 'ready', delegate: dg });
     } catch (err) { self.postMessage({ t: 'fail', msg: String(err && err.message || err) }); }
@@ -2092,13 +2092,13 @@ function startWorker() {
   tw.postMessage({ t: 'init', tv: TV, model: MODEL, numHands: +SET.hands, cpu: forceCpu });
 }
 let forceCpu = SET.trackDev === 'cpu', autoCpuTried = false, fpsHand = 0, fpsNoHand = 0, stalls = 0, trackMode = 'worker', mainMs = 0, mainN = 0, workerN = 0, benchTried = false, camFrames = 0, camFps = 0;
-function applyHands() { const o = { numHands: +SET.hands, minHandDetectionConfidence: dimMode ? .38 : .5, minHandPresenceConfidence: dimMode ? .32 : .4, minTrackingConfidence: dimMode ? .32 : .4 }; if (tw) tw.postMessage({ t: 'opts', o }); if (tw2) tw2.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
+function applyHands() { const o = { numHands: +SET.hands, minHandDetectionConfidence: dimMode ? .38 : .5, minHandPresenceConfidence: dimMode ? .3 : .35, minTrackingConfidence: dimMode ? .26 : .3 }; if (tw) tw.postMessage({ t: 'opts', o }); if (tw2) tw2.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
 async function tryMainGPU() { // race a main-thread GPU tracker against the worker
   benchTried = true;
   try {
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .5, minHandPresenceConfidence: .35, minTrackingConfidence: .3 });
     trackMode = 'main'; mainN = 0; mainMs = 0;
   } catch (e) { handsModel = null; trackMode = 'worker'; }
 }
@@ -2107,7 +2107,7 @@ async function initMainTracker() {
     // MediaPipe Tasks hand tracker on the GPU: much faster than the old hands.js and it never blocks a frame waiting
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+    const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .35, minTrackingConfidence: .3 });
     try { handsModel = await HandLandmarker.createFromOptions(files, opts('GPU')); trackDelegate = 'GPU'; } catch (e) { handsModel = await HandLandmarker.createFromOptions(files, opts('CPU')); trackDelegate = 'CPU'; }
   } catch (e) { camState = 'nomodel'; updCamStat(); }
 }
@@ -2190,17 +2190,18 @@ function onResults(r) {
   const dets = L.map((lm, i) => { let cx = 0, cy = 0; for (const k of [0, 5, 9, 13, 17]) { cx += lm[k].x; cy += lm[k].y; } return { lm, wl: WL[i] || lm.map(p => ({ x: p.x * asp, y: p.y, z: p.z * asp })), cx: cx / 5, cy: cy / 5 }; });
   const HD = r.hd || []; dets.forEach((d, i) => d.side = HD[i] || '');
   const lmGap = (A, B) => { let d = 0; for (let k = 0; k < 21; k++) d += Math.hypot(A[k].x - B[k].x, A[k].y - B[k].y); return d / 21; };
-  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (lmGap(dets[i].lm, dets[j].lm) < .03) { dets.splice(i, 1); break; } // one hand reported twice: every joint in the same place (two hands touching still differ finger by finger)
-  const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
+  if (camHands.filter(h => h.active).length < 2) for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (lmGap(dets[i].lm, dets[j].lm) < .03) { dets.splice(i, 1); break; } // one hand reported twice: every joint in the same place (two hands touching still differ finger by finger)
+  const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([(h.lm && h.lm.length === 21 ? lmGap(d.lm, h.lm) : Math.hypot(d.cx - h.cx, d.cy - h.cy)) + (d.side && h.side && d.side !== h.side ? .06 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
   { const freeH = camHands.map((h, i) => i).filter(i => camHands[i].active && !hU.has(i)), freeD = dets.map((d, i) => i).filter(i => !dU.has(i));
     if (freeH.length === 1 && freeD.length === 1) { const hi = freeH[0], d = dets[freeD[0]], h = camHands[hi]; if (Math.hypot(d.cx - h.cx, d.cy - h.cy) > .2) h.lf = null; dU.add(freeD[0]); hU.add(hi); feed(h, d, now); } }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
-  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > (dimMode ? .8 : .5)) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
+  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > ((h.spd || 0) > 1 ? 1 : dimMode ? .8 : .5)) { lastLost = now; h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
+let lastLost = -9;
 function feed(h, d, now) {
-  if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < 2) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
+  if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < (now - lastLost < 1.5 ? 1 : 2)) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side;
   const c = classify(d.wl, d.lm, h.ext); h.ext = c.ext;
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
@@ -2223,7 +2224,8 @@ function assembleHand(h) { // predicted joint positions for this exact screen fr
   let vx = 0, vy = 0; for (const k of PALM5) { vx += h.lmV[k][0]; vy += h.lmV[k][1]; } vx /= 5; vy /= 5;
   // a reading overdue mid-swing means the tracker lost the hand (fast arm, motion blur): keep it gliding along its last
   // direction and ease to a stop, instead of freezing, so the motion (and any swipe) carries on until the hand is found again
-  let pt = Math.min(age + lead, lead + .05); if (overdue) { const tau = .14; pt = lead + tau * (1 - Math.exp(-(age) / tau)); }
+  const hidden = overdue && camHands.some(o => o !== h && o.active && o.cS && h.cS && Math.hypot(o.cS[0] - h.cS[0], o.cS[1] - h.cS[1]) < .2);
+  let pt = Math.min(age + lead, lead + .05); if (hidden) pt = 0; else if (overdue) { const tau = .14; pt = lead + tau * (1 - Math.exp(-(age) / tau)); }
   const lim = overdue ? .14 : .05, vr = overdue ? 1 : (h.vRatio ?? 1), mx = clamp(vx * pt * vr, -lim, lim), my = clamp(vy * pt * vr, -lim, lim), fp = Math.min(pt, .03);
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
   let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } cx /= 5; cy /= 5;
@@ -2774,6 +2776,17 @@ function setLocalChar(c) {
   try { localStorage.setItem('runehand_char', c); } catch (e) {}
   buildKitUI(); document.querySelectorAll('.charSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === c));
 }
+// a browser can keep an old copy of the game for a while: on the title screen, quietly check for a newer version and load it
+async function checkForUpdate() {
+  if (location.protocol === 'file:' || game.state !== 'title') return;
+  try { const res = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }); if (!res.ok) return; const txt = await res.text();
+    const fresh = (txt.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1], mine = (document.querySelector('script[type="module"]') || {}).textContent;
+    if (!fresh || !mine || fresh.length < 1000 || fresh.trim() === mine.trim()) return;
+    const key = 'runehand_upd', last = +(sessionStorage.getItem(key) || 0); if (Date.now() - last < 60000) return; sessionStorage.setItem(key, Date.now());
+    if (game.state === 'title') location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+  } catch (e) {}
+}
+setTimeout(checkForUpdate, 2500); setInterval(checkForUpdate, 300000);
 function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.remove('cine'); setSeason(0); game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); }
 {
   const CH_IDS = Object.keys(CHARS);
@@ -3419,7 +3432,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, checkUpdate: () => checkForUpdate(), camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
