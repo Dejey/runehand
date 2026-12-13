@@ -2957,19 +2957,25 @@ const H3 = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(0, 1, 0
 const H3_CYL = new THREE.CylinderGeometry(.86, 1, 1, 14, 1, true), H3_SPH = new THREE.SphereGeometry(1, 16, 12), H3_UP = new THREE.Vector3(0, 1, 0);
 const H3_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const H3_BONES = [], H3_JR = new Array(21).fill(0);
-[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .5 * Math.pow(.86, j); /* each piece starts exactly as wide as the last one ends (the tube narrows by .86): no ledge at the joint */ H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
-for (const [a, b, r] of [[0, 1, .16], [1, 5, .12], [17, 0, .15]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
+[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * (i === 0 ? .44 : .5) * Math.pow(.86, j); /* each piece starts exactly as wide as the last one ends (the tube narrows by .86): no ledge at the joint */ H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
+for (const [a, b, r] of []) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
 [[5, 1], [9, 2], [13, 3], [17, 4]].forEach(([k, i]) => H3_JR[k] = FW[i] * .5 * .86); // knuckle balls sit inside the finger: no lump where it starts
+H3_JR[0] = 0; // no ball at the wrist
+const H3_PK = 28; // samples round the palm cushion
 const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
 const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * .55, 0., 1.)), uOp); }';
 const H3_RING = [0, 1, 5, 9, 13, 17];
 function makeRig() {
   const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xeef2f8) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: .72 } }, vertexShader: H3_VS, fragmentShader: H3_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide });
   const g = new THREE.Group(), bones = new THREE.InstancedMesh(H3_CYL, mat, H3_BONES.length), joints = new THREE.InstancedMesh(H3_SPH, mat, 21); g.add(bones); g.add(joints); // one draw for all bones, one for all joints
-  const pg = new THREE.BufferGeometry(), N = H3_RING.length, idx = []; pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 2 * 3), 3));
-  for (let i = 0; i < N; i++) { const a = 1 + i, b = 1 + (i + 1) % N, o = N + 1; idx.push(0, a, b, o, o + b, o + a, a, o + a, o + b, a, o + b, b); } pg.setIndex(idx);
+  const K = H3_PK, pg = new THREE.BufferGeometry(), idx = []; pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((2 + 5 * K) * 3), 3));
+  const TI = k => 2 + k % K, TM = k => 2 + K + k % K, RM = k => 2 + 2 * K + k % K, BM = k => 2 + 3 * K + k % K, BI = k => 2 + 4 * K + k % K; // top inner, top mid, rim, bottom mid, bottom inner
+  for (let k = 0; k < K; k++) { const n = k + 1;
+    idx.push(0, TI(k), TI(n), TI(k), TM(k), TM(n), TI(k), TM(n), TI(n), TM(k), RM(k), RM(n), TM(k), RM(n), TM(n));
+    idx.push(RM(k), BM(k), BM(n), RM(k), BM(n), RM(n), BM(k), BI(k), BI(n), BM(k), BI(n), BM(n), 1, BI(n), BI(k)); }
+  pg.setIndex(idx);
   const palm = new THREE.Mesh(pg, mat); g.add(palm); g.frustumCulled = false; g.traverse(o => o.frustumCulled = false); H3.scene.add(g);
-  return { g, mat, bones, joints, palm };
+  return { g, mat, bones, joints, palm, ring: Array.from({ length: H3_PK }, () => new THREE.Vector3()) };
 }
 const _h3o = new THREE.Object3D(), _h3a = new THREE.Vector3(), _h3b = new THREE.Vector3(), _h3n = new THREE.Vector3(), _h3c = new THREE.Vector3(), _h3p = Array.from({ length: 21 }, () => new THREE.Vector3());
 function queueHand3D(P, Z, col) {
@@ -2981,11 +2987,17 @@ function queueHand3D(P, Z, col) {
     o.updateMatrix(); rig.bones.setMatrixAt(k, o.matrix); });
   o.quaternion.identity(); for (let i = 0; i < 21; i++) { o.position.copy(pts[i]); o.scale.setScalar(H3_JR[i] * size); o.updateMatrix(); rig.joints.setMatrixAt(i, o.matrix); }
   rig.bones.instanceMatrix.needsUpdate = rig.joints.instanceMatrix.needsUpdate = true;
-  // the palm slab: a fan across the palm points, given thickness along the palm's own facing direction
-  _h3c.set(0, 0, 0); for (const i of H3_RING) _h3c.add(pts[i]); _h3c.multiplyScalar(1 / H3_RING.length);
+  // the palm cushion: a smooth closed curve through the wrist, the thumb's root and first joint, and a little way up each finger,
+  // puffed up in the middle and rounded off at the edge, all one piece (no separate bars or balls to show seams)
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
-  const t = size * .17, pa = rig.palm.geometry.attributes.position, N = H3_RING.length, put = (k, v, s_) => pa.setXYZ(k, v.x + _h3n.x * s_, v.y + _h3n.y * s_, v.z + _h3n.z * s_);
-  put(0, _h3c, t); put(N + 1, _h3c, -t); H3_RING.forEach((i, j) => { const v = i >= 5 ? _h3b.lerpVectors(pts[i], pts[i + 1], .22) : pts[i]; put(1 + j, v, t * .8); put(N + 2 + j, v, -t * .8); }); // knuckle points lifted a little up each finger
+  const lift = (i, k) => new THREE.Vector3().lerpVectors(pts[i], pts[i + 1], k);
+  const Q = [pts[0].clone(), pts[1].clone(), lift(2, .1), lift(5, .22), lift(9, .22), lift(13, .22), lift(17, .22)], NQ = Q.length, K = H3_PK, per = K / NQ, R = rig.ring;
+  _h3c.set(0, 0, 0); for (const q of Q) _h3c.add(q); _h3c.multiplyScalar(1 / NQ);
+  for (let k = 0; k < K; k++) { const seg = Math.floor(k / per), u = k / per - seg, p0 = Q[(seg - 1 + NQ) % NQ], p1 = Q[seg], p2 = Q[(seg + 1) % NQ], p3 = Q[(seg + 2) % NQ], u2 = u * u, u3 = u2 * u;
+    for (const ax of ['x', 'y', 'z']) R[k][ax] = .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
+  const t = size * .16, pa = rig.palm.geometry.attributes.position, put = (k, v, sc, off) => pa.setXYZ(k, _h3c.x + (v.x - _h3c.x) * sc + _h3n.x * off, _h3c.y + (v.y - _h3c.y) * sc + _h3n.y * off, _h3c.z + (v.z - _h3c.z) * sc + _h3n.z * off);
+  put(0, _h3c, 0, t); put(1, _h3c, 0, -t);
+  for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .58, t * .97); put(2 + K + k, v, .9, t * .72); put(2 + 2 * K + k, v, 1.02, 0); put(2 + 3 * K + k, v, .9, -t * .72); put(2 + 4 * K + k, v, .58, -t * .97); }
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
 }
 function renderHands3D() {
