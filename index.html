@@ -1855,9 +1855,9 @@ function camBoost() {
   const adv = {};
   if (caps.exposureMode && caps.exposureMode.includes('manual') && caps.exposureTime) { adv.exposureMode = 'manual'; adv.exposureTime = clamp(Math.min(st.exposureTime || 1e9, 1e4 / target * .92), caps.exposureTime.min, caps.exposureTime.max); }
   if (adv.exposureMode && caps.brightness) adv.brightness = caps.brightness.min + (caps.brightness.max - caps.brightness.min) * .62;
-  if (!adv.exposureMode) { camBoostNote = 'This webcam does not let the game shorten its exposure, so more light is the only way to raise its frame rate.'; return; }
+  if (!adv.exposureMode) { camBoostFailed = true; camBoostNote = 'This webcam does not let the game shorten its exposure, so more light is the only way to raise its frame rate.'; return; }
   camBoostFrom = camFps; tr.applyConstraints({ advanced: [adv] }).then(() => { camBoosted = true; camBoostNote = '';
-    setTimeout(() => { if (camBoosted && camFps < camBoostFrom + 4) { camUnboost(); camBoostFailed = true; camBoostNote = 'Shortening the exposure did not speed this webcam up, so it was put back. More light on your hands is the way to raise it.'; } }, 5000); floatMsg('Camera sped up for dim light (picture a bit darker)', '#9ad8ff'); }).catch(() => { camBoostNote = 'The webcam refused a shorter exposure.'; });
+    setTimeout(() => { if (camBoosted && camFps < camBoostFrom + 4) { camUnboost(); camBoostFailed = true; camBoostNote = 'Shortening the exposure did not speed this webcam up, so it was put back. More light on your hands is the way to raise it.'; } }, 5000); floatMsg('Camera sped up for dim light (picture a bit darker)', '#9ad8ff'); }).catch(() => { camBoostFailed = true; camBoostNote = 'The webcam refused a shorter exposure.'; });
 }
 function camUnboost() { if (!camStream || !camBoosted) return; const tr = camStream.getVideoTracks()[0]; camBoosted = false; try { tr.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] }); } catch (e) {} }
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -2507,7 +2507,7 @@ function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.
   $('soloBtn').onclick = () => { netReset(); initAudio(); showMenu('seasonM'); };
   $('storyBtn').onclick = () => { initAudio(); showStory(0, 'read'); };
   let setReturn = 'titleM';
-  const syncSet = () => {
+  const syncSet = window.__syncSet = () => {
     document.querySelectorAll('#setM .seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(SET[sg.dataset.k]) === b.dataset.v)));
     $('minResR').value = Math.round(SET.minRes * 100); $('minResV').textContent = Math.round(SET.minRes * 100) + '%';
     $('resR').value = Math.round(SET.res * 100); $('resV').textContent = Math.round(SET.res * 100) + '%';
@@ -2905,8 +2905,8 @@ function step(now, draw) {
   drawOverlay(rdt); updHUD(); stepMs = stepMs * .9 + (performance.now() - tStep) * .1;
   if (camState === 'live' && camTotal !== pipAt) { pipAt = camTotal; drawPip(); }
   if (now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; camFps = camFrames; camFrames = 0; frame.fpsT = now;
-    if (camState === 'live' && tw && twReady && camFps >= 10 && trackFps < 8 && workerN > 20) slowSecs++; else slowSecs = 0;
-    if (slowSecs >= 4 && now - lastRescue > 20000) { slowSecs = 0; lastRescue = now; helperTried = true; stopHelper(); if (SET.trackDev !== 'cpu') forceCpu = false; restartWorker(); floatMsg('Hand tracking was stuck, restarted it', '#9ad8ff'); }
+    if (camState === 'live' && tw && twReady && camFps >= 10 && trackFps <= 2 && workerN > 20) slowSecs++; else slowSecs = 0;
+    if (slowSecs >= 4 && now - lastRescue > 30000) { slowSecs = 0; lastRescue = now; helperTried = true; stopHelper(); if (SET.trackDev !== 'cpu') forceCpu = false; restartWorker(); floatMsg('Hand tracking was stuck, restarted it', '#9ad8ff'); }
     if (camState === 'live') {
       $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}${tw2Ready ? ' ×2' : ''}) · game ${Math.round(lastFps)}`;
       const hint = camFps && camFps < 22 ? `Your camera only sends ${camFps} frames a second. ${camBoosted ? "Dim-light boost is on; more light on your hands will still help." : camBoostNote || (SET.camBoost === "off" ? "Settings → Camera speed in dim light: Auto Boost can help." : "Trying the dim-light boost…")} Closing other apps that use the camera helps too.`
@@ -2922,6 +2922,7 @@ const maxPR = () => SET.gfx === 'perf' ? Math.min(Q.pr, .75) : SET.gfx === 'bala
 function setShadows(on) { if (renderer.shadowMap.enabled === on) return; renderer.shadowMap.enabled = on; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
 // Auto resolution: the further the frame rate falls below the target, the bigger the drop in render resolution;
 // it creeps back up 5% at a time once frames are smooth again. "Strong" pushes twice as hard and may turn shadows off.
+let autoPerfN = 0, autoPerfDone = false;
 function adaptQuality(rdt) {
   if (rdt > .25 || document.hidden) { perfAcc = perfN = 0; return; }
   perfAcc += rdt; perfN++; if (perfAcc < 1) return;
@@ -2935,6 +2936,9 @@ function adaptQuality(rdt) {
   if (SET.showFps) $('fpsT').textContent = `${Math.round(fps)} fps · ${Math.round(curPR / NATIVE * 100)}% res`;
   if (SET.autoRes === 'off') return;
   const target = SET.fps === 'screen' ? refreshFps : Math.min(refreshFps, +SET.fps), deficit = (target - fps) / target, strength = SET.autoRes === 'strong' ? 2.2 : 1, floor = Math.max(.3, SET.minRes * NATIVE);
+  if (handNow && camState === 'live' && trackMs > 65 && curPR > floor + .001) { curPR = Math.max(floor, Math.round((curPR - .05) * 100) / 100); applyPR(); return; }
+  if (handNow && deficit > .2 && curPR <= floor + .001 && SET.gfx !== 'perf' && !autoPerfDone) { if (++autoPerfN >= 3) { autoPerfDone = true; SET.gfx = 'perf'; saveSet(); if (window.__syncSet) window.__syncSet(); setShadows(false); floatMsg('Switched Graphics to Performance to keep your frame rate up', '#9ad8ff'); } } else autoPerfN = 0;
+  if (handNow && camState === 'live' && trackMs > 65 && deficit < .03) return; // don't raise the resolution back while the tracker is starved
   if (deficit > .07) {
     if (curPR > floor + .001) { curPR = Math.max(floor, Math.round(curPR * (1 - clamp(deficit * strength, .05, .5)) * 100) / 100); applyPR(); }
     else if (SET.autoRes === 'strong' && renderer.shadowMap.enabled) setShadows(false);
