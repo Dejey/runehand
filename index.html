@@ -207,7 +207,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 <div class="menu hidden" id="pauseM"><div class="panel">PAUSED<div class="small">Press Esc or P to continue</div><div class="btns"><button class="alt" id="pauseSet">SETTINGS</button></div></div></div>
 <div class="menu hidden" id="seasonM"><div class="panel">
   <h1 style="font-size:clamp(26px,5vw,46px)">CHOOSE A SEASON</h1>
-  <div class="small">Hold 1, 2 or 3 fingers (or the dog shadow for Rei's trials), or click. Each season is its own story, map and special-grade curse.</div>
+  <div class="small">Hold 1, 2 or 3 fingers, or click. Each season is its own story, map and special-grade curse.</div>
   <div class="cards" id="seasonCards"></div>
   <div class="btns"><button class="alt" id="seasonBack">BACK</button></div>
 </div></div>
@@ -1854,7 +1854,7 @@ self.onmessage = async e => {
   } else if (m.t === 'opts') { try { hl && hl.setOptions(m.o); } catch (err) {}
   } else if (m.t === 'frame') {
     let r = null; const t0 = performance.now(); try { r = hl.detectForVideo(m.bmp, m.ts); } catch (err) {}
-    m.bmp.close(); self.postMessage({ t: 'res', lm: r ? r.landmarks : [], wl: r ? r.worldLandmarks : [], hd: r ? (r.handedness || r.handednesses || []).map(c => c && c[0] ? c[0].categoryName : '') : [], ms: performance.now() - t0 });
+    m.bmp.close(); self.postMessage({ t: 'res', seq: m.seq, lm: r ? r.landmarks : [], wl: r ? r.worldLandmarks : [], hd: r ? (r.handedness || r.handednesses || []).map(c => c && c[0] ? c[0].categoryName : '') : [], ms: performance.now() - t0 });
   }
 };`;
 let trackMsWorker = 0, tw = null, twReady = false, twBusy = false, trackMs = 0, trackDelegate = '';
@@ -1864,13 +1864,13 @@ function startWorker() {
     const m = e.data;
     if (m.t === 'ready') { twReady = true; trackDelegate = m.delegate + ' worker'; if (m.delegate === 'CPU') tryMainGPU(); }
     else if (m.t === 'fail') { tw.terminate(); tw = null; initMainTracker(); }
-    else if (m.t === 'res') { twBusy = false; trackMsWorker = trackMsWorker ? trackMsWorker * .8 + m.ms * .2 : m.ms; stalls = 0; if (++workerN === 40 && !benchTried && !forceCpu && trackDelegate === 'CPU worker') tryMainGPU(); if (trackMode === 'worker') trackMs = trackMsWorker; onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl, hd: m.hd }); submitFrame(); }
+    else if (m.t === 'res') { twBusy = false; trackMsWorker = trackMsWorker ? trackMsWorker * .8 + m.ms * .2 : m.ms; stalls = 0; if (++workerN === 40 && !benchTried && !forceCpu && trackDelegate === 'CPU worker') tryMainGPU(); if (trackMode === 'worker') trackMs = trackMsWorker; applyRes(m); maybeHelper(); submitFrame(); }
   };
   tw.onerror = () => { if (!twReady) { tw.terminate(); tw = null; initMainTracker(); } };
   tw.postMessage({ t: 'init', tv: TV, model: MODEL, numHands: +SET.hands, cpu: forceCpu });
 }
 let forceCpu = SET.trackDev === 'cpu', autoCpuTried = false, fpsHand = 0, fpsNoHand = 0, stalls = 0, trackMode = 'worker', mainMs = 0, mainN = 0, workerN = 0, benchTried = false, camFrames = 0, camFps = 0;
-function applyHands() { const o = { numHands: +SET.hands }; if (tw) tw.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
+function applyHands() { const o = { numHands: +SET.hands }; if (tw) tw.postMessage({ t: 'opts', o }); if (tw2) tw2.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
 async function tryMainGPU() { // race a main-thread GPU tracker against the worker
   benchTried = true;
   try {
@@ -1892,18 +1892,41 @@ async function initMainTracker() {
 const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 let lastVidT = -1, lastDetect = 0;
 let lastSubmit = 0;
+/* ---- a second tracker: when one can't keep up with the camera (two hands double its work), frames alternate between two ---- */
+let tw2 = null, tw2Ready = false, tw2Busy = false, tw2At = 0, helperTried = false, helperBase = 0, helperEval = 0, seqOut = 0, seqIn = 0, lastSubmit2 = 0;
+function applyRes(m) { if (m.seq !== undefined) { if (m.seq <= seqIn) return; seqIn = m.seq; } onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl, hd: m.hd }); }
+function maybeHelper() {
+  if (tw2 || helperTried || !twReady || workerN < 30) return;
+  if (trackMsWorker > 28 && camFps > trackFps * 1.25 && camFps >= 15) startHelper(); // the camera is sending frames the tracker can't take
+}
+function startHelper() {
+  helperTried = true; helperBase = trackFps;
+  try { tw2 = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { tw2 = null; return; }
+  tw2.onmessage = e => { const m = e.data;
+    if (m.t === 'ready') { tw2Ready = true; helperEval = performance.now() + 5000; }
+    else if (m.t === 'fail') stopHelper();
+    else if (m.t === 'res') { tw2Busy = false; applyRes(m); submitFrame(); } };
+  tw2.onerror = () => stopHelper();
+  tw2.postMessage({ t: 'init', tv: TV, model: MODEL, numHands: +SET.hands, cpu: true }); // the helper runs on the CPU so it adds new hardware instead of queueing behind the GPU tracker
+}
+function stopHelper() { try { tw2 && tw2.terminate(); } catch (e) {} tw2 = null; tw2Ready = false; tw2Busy = false; }
 function submitFrame() {
-  if (!tw || !twReady || twBusy || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
-  const n = performance.now(); if (trackMs > 18 && curPR < maxPR() && n - lastSubmit < 40) return; // only throttle when both the tracker and the game are struggling
-  lastVidT = video.currentTime; twBusy = true; lastSubmit = n;
-  const sw = Math.min(640, video.videoWidth);
+  if (!tw || !twReady || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
+  const useMain = !twBusy, useHelp = !useMain && tw2 && tw2Ready && !tw2Busy; if (!useMain && !useHelp) return;
+  const n = performance.now(); if (trackMs > 18 && curPR < maxPR() && n - lastSubmit < 40 && !tw2) return; // only throttle when both the tracker and the game are struggling
+  if (useHelp && n - lastSubmit < 12) return; // don't hand both trackers the same instant
+  // keep the helper only if it really raised the tracking rate
+  if (tw2Ready && helperEval && n > helperEval) { helperEval = 0; if (trackFps < helperBase * 1.15 + 1) stopHelper(); }
+  lastVidT = video.currentTime; const target = useMain ? tw : tw2; if (useMain) { twBusy = true; lastSubmit = n; } else { tw2Busy = true; tw2At = n; }
+  const sw = Math.min(640, video.videoWidth), seq = ++seqOut;
   createImageBitmap(video, { resizeWidth: sw, resizeHeight: Math.round(sw * video.videoHeight / video.videoWidth), resizeQuality: 'medium' })
-    .then(bmp => tw.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp])).catch(() => { twBusy = false; });
+    .then(bmp => target.postMessage({ t: 'frame', bmp, ts: performance.now(), seq }, [bmp])).catch(() => { if (useMain) twBusy = false; else tw2Busy = false; });
 }
 let rvfcOn = false;
-function restartWorker() { try { tw.terminate(); } catch (e) {} tw = null; twReady = false; twBusy = false; workerN = 0; stalls = 0; startWorker(); }
+function restartWorker() { stopHelper(); try { tw.terminate(); } catch (e) {} tw = null; twReady = false; twBusy = false; workerN = 0; stalls = 0; startWorker(); }
 function trackStep() {
   // watchdog: a frame that never comes back is dropped; three in a row and the tracker is restarted
+  if (tw2 && tw2Busy && performance.now() - tw2At > 1200) tw2Busy = false;
   if (tw && twBusy && performance.now() - lastSubmit > 1200) { twBusy = false; lastSubmit = performance.now(); if (++stalls >= 3) restartWorker(); }
   if (tw && trackMode === 'worker') { submitFrame(); return; }
   if (!handsModel || !camOn || !camStream || video.readyState < 2 || !video.videoWidth) return;
@@ -2141,32 +2164,6 @@ const SEASONS = [
     ending: [['', 'The Conductor\'s lantern goes out, and the curtain tears open from the top.'], ['', 'Cold morning light floods the empty crossing.'], ['REI', 'People are coming out of the buildings. They\'re okay.'], ['AREN', 'Then that was the last train it ever calls.']],
     bossLines: ['This stop is yours, sorcerer. Everyone gets off eventually.', 'Last call. The doors are closing.'] },
 ];
-SEASONS.push({ tag: 'REI · ORIGIN', name: 'THE SHADOW TRIALS', pic: ['DOG', '#8a9aff'], only: 'rei', first: true, cast: [],
-  blurb: 'Before the Cursed March. Rei climbs the old shrine hill with only the Divine Dogs, and tames every shadow one by one.',
-  world: 0, final: 8, bosses: [], boss: 'wild_tusker', dawn: 4, spread: 22, endSub: '— THE TEN SHADOWS ANSWER —',
-  trials: { 2: 'rabbits', 4: 'frog', 6: 'owl', 8: 'tusker' },
-  finalSay: ['ELDER SUZU', 'The Tusker is the last shadow, Rei. Raise both palms and open your Shadow Garden!'],
-  chapters: [
-    { wave: 1, z: 0, pal: 2, title: 'CHAPTER I — THE FIRST SHADOW', sub: 'Only the Divine Dogs answer you. Command them.' },
-    { wave: 3, z: -34, pal: 6, title: 'CHAPTER II — THE BOG SHRINE', sub: 'Something old sleeps in the reeds.' },
-    { wave: 5, z: -68, pal: 10, title: 'CHAPTER III — THE STORM STEPS', sub: 'Lightning walks the shrine stairs.' },
-    { wave: 7, z: -104, pal: 3, title: 'CHAPTER IV — THE GREAT TUSKER', sub: 'The last shadow. The biggest.' },
-  ],
-  prologue: [
-    'Two winters before the Cursed March, Rei of the Kurokage clan climbed the old shrine hill above Emberfall alone.',
-    'The Kurokage are shadow summoners. Their shikigami are not given to them: each one is a wild shadow that has to be fought and beaten before it will answer.',
-    'Rei had only two: a pair of Divine Dogs, black and white, bound on Rei\'s tenth birthday. Tonight the shrine is crawling with curses, and the wild shadows are hiding among them.',
-    'Elder Suzu waits at the top of the hill. Reach her with a full set of shadows, and Rei becomes a true summoner. Make the dog shadow, Rei. Two fingers together.',
-  ],
-  pics: [['moon', '#8a9aff'], ['DOG', '#8a9aff'], ['eye', '#4ad0ff'], ['DOG', '#3a4aff']],
-  beats: { 2: ['THE FIRST TRIAL', 'A shadow rabbit darts between the curses.'], 4: ['THE SECOND TRIAL', 'The bog toad wakes.'], 6: ['THE THIRD TRIAL', 'The thunder owl circles overhead.'], 8: ['THE LAST TRIAL', 'The ground shakes. The Tusker is coming.'] },
-  script: {
-    1: [['ELDER SUZU', 'The rabbit is yours. Remember the feeling: a shadow that stops running from you.'], ['REI', 'There is a toad down in the bog shrine. I can feel it watching me.'], ['ELDER SUZU', 'Then go and look it in the eye.']],
-    2: [['', 'The bog toad sinks into Rei\'s shadow and is gone. Above, thunder rolls down the shrine steps.'], ['ELDER SUZU', 'The owl will not come close. It strikes from far away. Make it come to you.'], ['REI', 'Rabbits to chase it, the toad to hold it. Got it.']],
-    3: [['', 'Storm light flickers inside Rei\'s shadow now.'], ['ELDER SUZU', 'One left. The Great Tusker has thrown off every Kurokage for a hundred years.'], ['REI', 'Then I\'ll be the first one it doesn\'t.']],
-  },
-  ending: [['', 'The Great Tusker falls to its knees, and melts into Rei\'s shadow like ink into water.'], ['ELDER SUZU', 'Dogs, rabbits, toad, owl and tusker. The shadows answer you now.'], ['REI', 'All of them. Finally.'], ['ELDER SUZU', 'Go down to Emberfall, summoner. Something is stirring under the Grudgestone, and they will need you.'], ['', 'Dawn comes up over the shrine hill.']],
-  bossLines: ['', ''] });
 let SEASON = SEASONS[0];
 function setSeason(i) {
   SEASON = SEASONS[i] || SEASONS[0]; SEASON_IDX = SEASON.world;
@@ -2217,7 +2214,7 @@ function startGame(fromCh = 0) {
 
 }
 const RITUAL_LINES = { rabbits: 'A shadow that runs from me? Then I\'ll catch it.', frog: 'That toad has been watching me all night. Come here.', owl: 'Lightning in the shape of a bird. I want it.', tusker: 'This one is enormous. If I tame it, nothing gets through the gate.' };
-function maybeRitual(n) {
+function maybeRitual(n) { return; // taming rituals removed: every shikigami is Rei's from the start
   if (!(game.story && !game.endless && SEASON.trials)) return; // the wild shikigami only appear as story fights in Rei's Shadow Trials
   { const id = SEASON.trials[n]; if (!id) return;
     later(4, () => { if (game.state !== 'play') return; spawnEnemy(WILD[id], roadX(-90) + rand(-6, 6), -90); fxe('banner', 'SHADOW TRIAL', `Defeat the ${ETYPES[WILD[id]].name}`, 3.2); fxe('sfx', 'horn'); later(1.4, () => fxe('say', 'REI', RITUAL_LINES[id], 4)); }); return; }
@@ -2604,7 +2601,7 @@ function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charI
   g.quadraticCurveTo(...V(mid, N, -ew * 1.12), wr[0], wr[1]); g.closePath();
   const sg = g.createLinearGradient(...V(E, N, ew * 1.3), ...V(E, N, -ew * 1.3)); // round, lit from the upper left
   [0, .28, .45, .8, 1].forEach((t, i) => sg.addColorStop(t, ST.sl[i]));
-  g.save(); g.shadowColor = col; g.shadowBlur = SET.gfx === 'perf' ? 0 : size * .35; g.lineWidth = size * .09; g.strokeStyle = col; g.globalAlpha = .55; g.stroke(); g.restore();
+  g.save(); g.strokeStyle = col; g.globalAlpha = .18; g.lineWidth = size * .2; g.stroke(); g.globalAlpha = .45; g.lineWidth = size * .09; g.stroke(); g.restore();
   g.fillStyle = sg; g.fill(); g.lineWidth = size * .045; g.strokeStyle = '#020306'; g.stroke();
   { const rim = g.createLinearGradient(...V(E, N, ew * 1.3), ...V(E, N, -ew * 1.3)); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.18, ST.rim || 'rgba(170,190,255,.35)'); rim.addColorStop(.32, 'rgba(255,255,255,0)'); g.fillStyle = rim; g.fill(); }
   // fabric: creases bunching at the inside of the elbow, a long highlight down the forearm
@@ -2767,7 +2764,7 @@ function menuHands() {
   if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
     $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
-  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2, DOG: 3, SWORD: 3 }, prog = [0, 0, 0, 0];
+  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
     $('seasonCards').querySelectorAll('.card').forEach(c => c.querySelector('.pr').style.width = clamp(prog[+c.dataset.i], 0, 1) * 100 + '%'); }
   if (!$('storyM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.2) { h.holdT = -99; $('storyNext').click(); return; } }
@@ -2866,7 +2863,7 @@ function step(now, draw) {
   if (camState === 'live' && camTotal !== pipAt) { pipAt = camTotal; drawPip(); }
   if (now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; camFps = camFrames; camFrames = 0; frame.fpsT = now;
     if (camState === 'live') {
-      $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}) · game ${Math.round(lastFps)}`;
+      $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}${tw2Ready ? ' ×2' : ''}) · game ${Math.round(lastFps)}`;
       const hint = camFps && camFps < 22 ? `Your camera only sends ${camFps} frames a second, so your hand updates slowly. More light on your hand, or closing other apps using the camera, fixes this.`
         : trackMs > 28 ? `Hand tracking is slow on this PC (${Math.round(trackMs)}ms). Settings → Hands tracked: 1 and Camera: 360p will help.`
         : lastFps && lastFps < 40 ? 'The game is running slowly. Settings → Auto resolution: Strong.' : '';
@@ -2909,7 +2906,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camStats: () => ({ fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
