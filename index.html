@@ -1057,7 +1057,7 @@ const iceMat = new THREE.MeshLambertMaterial({ color: 0x3a6aff, emissive: 0x1a3a
 const SPELLS = {
   // ---- AREN: cuts and flame (Sukuna-style) ----
   bolt: { char: 'aren', sign: 'PALM', swipe: 'side', icon: 'PALMSIDE', name: 'Dismantle', color: '#eef3ff', cost: 7, charge: .08, cd: .28, key: '1', repeat: true, desc: 'Flat hand swept sideways: an invisible cut flies at your target.' },
-  world: { char: 'aren', sign: 'SWORD', swipe: 'side', icon: 'SWORDSIDE', name: 'World Cutting Slash', color: '#ffffff', cost: 60, charge: .1, cd: 14, key: '2', desc: 'Two blade fingers swept sideways: one enormous cut across the whole lane.' },
+  world: { char: 'aren', sign: 'SWORD', swipe: 'side', icon: 'SWORDSIDE', name: 'World Cutting Slash', short: 'World Slash', color: '#ffffff', cost: 60, charge: .1, cd: 14, key: '2', desc: 'Two blade fingers swept sideways: one enormous cut across the whole lane.' },
   web: { char: 'aren', sign: 'PALM', swipe: 'down', icon: 'PALMDOWN', name: 'Spiderweb', color: '#ff8a9a', cost: 30, charge: .08, cd: 6, key: '3', desc: 'Flat hand slammed downward: a web of cuts tears outward from the target.' },
   chain: { char: 'aren', sign: 'PEACE', icon: 'PEACE', name: 'Cleave', color: '#ff5a6a', cost: 22, charge: .35, cd: 1.1, key: '4', desc: 'One brutal cut that adapts to its target: the tougher the foe, the deeper it bites.' },
   meteor: { char: 'aren', sign: 'POINT', icon: 'POINT', name: 'Open', color: '#ff7a1a', cost: 45, charge: .9, cd: 4, key: '5', desc: 'Point like an arrow and hold to draw a bow of flame, then loose an arrow that bursts into a firestorm.' },
@@ -1067,14 +1067,14 @@ const SPELLS = {
   hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Divine Dogs', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'Your first shikigami. The dog shadow: two fingers together (thumb up like an ear if you like). A black and a white wolf rise from your shadow, pounce, and bite three curses each.' },
   rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a stampede of white rabbits trips every curse on the field and knocks them off their feet.' },
   frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises, pins a curse with its tongue, and swallows small ones whole.' },
-  tusker: { char: 'rei', tame: true, sign: 'ELEPHANT', icon: 'ELEPHANT', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'The elephant: lay one hand on top of the other, like an elephant\'s head. A shadow elephant drops onto the curses, and its floodwave shoves the whole horde back.' },
+  tusker: { char: 'rei', tame: true, sign: 'ELEPHANT', icon: 'ELEPHANT', name: 'Max Elephant', short: 'Elephant', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'The elephant: lay one hand on top of the other, like an elephant\'s head. A shadow elephant drops onto the curses, and its floodwave shoves the whole horde back.' },
   owl: { char: 'rei', tame: true, sign: 'BIRD', icon: 'BIRD', name: 'Thunder Owl', color: '#ffe14a', cost: 22, charge: .35, cd: 1.6, key: '5', desc: 'The bird shadow, with both hands: cross them at the wrists, hook your thumbs together and spread your fingers like wings. A horned owl dives, and its lightning jumps to two more curses.' },
   rest: { char: 'rei', sign: 'THUMB', icon: 'THUMB', name: 'Shadow Mend', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Shadows knit the gate back together.' },
   // ---- MAREN: the limitless ----
   lapse: { char: 'maren', sign: 'PEACE', icon: 'PEACE', name: 'Blue Points', color: '#4aa8ff', cost: 8, charge: .18, cd: .42, key: '1', repeat: true, desc: 'Small points of attraction fired fast at long range. Hold to keep firing.' },
-  gale: { char: 'maren', sign: 'POINT', icon: 'POINT', name: 'Reversal: Red', color: '#ff3a3a', cost: 22, charge: .3, cd: 3, key: '2', desc: 'Red gathers at your fingertip: a blast of repulsion hurls everything away.' },
+  gale: { char: 'maren', sign: 'POINT', icon: 'POINT', name: 'Reversal: Red', short: 'Red', color: '#ff3a3a', cost: 22, charge: .3, cd: 3, key: '2', desc: 'Red gathers at your fingertip: a blast of repulsion hurls everything away.' },
   frost: { char: 'maren', sign: 'PALM', icon: 'PALM', name: 'Lapse: Blue', color: '#4aa8ff', cost: 28, charge: .45, cd: 5, key: '3', desc: 'An open hand pulls: curses are dragged together and pinned in place.' },
-  purple: { char: 'maren', sign: 'HORNS', icon: 'HORNS', name: 'Hollow Purple', color: '#b04aff', cost: 60, charge: 1.4, cd: 9, key: '4', desc: 'Index and pinky out, the rest folded (the merge sign): Blue and Red crash together into a sphere that erases the lane.' },
+  purple: { char: 'maren', sign: 'HORNS', icon: 'HORNS', name: 'Hollow Purple', short: 'Purple', color: '#b04aff', cost: 60, charge: 1.4, cd: 9, key: '4', desc: 'Index and pinky out, the rest folded (the merge sign): Blue and Red crash together into a sphere that erases the lane.' },
   sight: { char: 'maren', sign: 'SHAKA', icon: 'SHAKA', name: 'Clear Sight', color: '#9ad8ff', cost: 25, charge: .3, cd: 10, key: '5', desc: 'See every curse at once: all of them take 50% more damage for 6 seconds.' },
   mend2: { char: 'maren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
 };
@@ -1990,7 +1990,8 @@ function classify(wl, lm, prev) {
   const ext = FING.map((f, i) => {
     const L = d3(wl[f[0]], wl[f[1]]) + d3(wl[f[1]], wl[f[2]]) + d3(wl[f[2]], wl[f[3]]);
     const r = d3(wl[f[0]], wl[f[3]]) / L, far = d3(wl[0], wl[f[3]]) > d3(wl[0], wl[f[1]]);
-    return r > (prev && prev[i] ? .7 : .8) && far;
+    const on = [.8, .8, .78, .76][i], keep = [.7, .7, .66, .56][i]; // the pinky must clearly change before it flips
+    return r > (prev && prev[i] ? keep : on) && far;
   });
   const palm = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
   let minY = 9; for (let k = 5; k <= 20; k++) minY = Math.min(minY, lm[k].y);
@@ -2256,7 +2257,8 @@ function assembleHand(h) { // predicted joint positions for this exact screen fr
     const om = 2 / Tc, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), pc = h.cS.slice();
     for (const a of [0, 1]) { const tgt = a ? cy : cx, ch = h.cS[a] - tgt, tmp = (h.cV[a] + om * ch) * dt; h.cV[a] = (h.cV[a] - om * tmp) * ex; h.cS[a] = tgt + (ch + tmp) * ex; }
     const kf = 1 - Math.exp(-dt / Tf);
-    for (let i = 0; i < 21; i++) for (const a of [0, 1]) { const tOff = D[i][a] - (a ? cy : cx), sOff = h.lmS[i][a] - pc[a]; h.lmS[i][a] = h.cS[a] + sOff + (tOff - sOff) * kf; }
+    const kfP = 1 - Math.exp(-dt / (Tf * 2.2)), kfR = 1 - Math.exp(-dt / (Tf * 1.4));
+    for (let i = 0; i < 21; i++) { const k_ = i >= 17 ? kfP : i >= 13 ? kfR : kf; for (const a of [0, 1]) { const tOff = D[i][a] - (a ? cy : cx), sOff = h.lmS[i][a] - pc[a]; h.lmS[i][a] = h.cS[a] + sOff + (tOff - sOff) * k_; } } // the little finger is the noisiest: it settles more slowly
   }
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmS[i][0]; D[i][1] = h.lmS[i][1]; } // lmD is what gets drawn
   h.dcx = h.cS[0]; h.dcy = h.cS[1]; h.ax = mapU(h.dcx); h.ay = mapV(h.dcy);
@@ -2284,6 +2286,7 @@ function pairSigns() {
   const ca = [a.cx, a.cy], cb = [b.cx, b.cy], dx = Math.abs(ca[0] - cb[0]), dy = Math.abs(ca[1] - cb[1]);
   if (dy > palm * .35 && dy > dx * 1.1 && Math.hypot(dx, dy) < palm * 1.6) { const top = ca[1] < cb[1] ? a : b; a.pair = top === a ? 'ELEPHANT' : 'ELEPHANTX'; b.pair = top === b ? 'ELEPHANT' : 'ELEPHANTX'; } // one hand laid on top of the other: the elephant's head
 }
+const PINKY_PAIR = {}; for (const [a, b] of [['PALM', 'THREE'], ['SHAKA', 'FIST'], ['HORNS', 'POINT'], ['SHAKA', 'THUMB']]) { PINKY_PAIR[a + '|' + b] = PINKY_PAIR[b + '|' + a] = 1; } // pairs of signs that differ only by the little finger
 function tickHand(h, dt) {
   if (h.castFlash > 0) h.castFlash -= dt;
   if (!h.active) { h.cur = 'NONE'; h.holdT = 0; h.charge = 0; return; }
@@ -2295,7 +2298,7 @@ function tickHand(h, dt) {
   if (h.kind === 'cam' && h.lm && dt > 0) { const sz = Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) + 1e-4; if (h.psz) { const g = Math.log(sz / h.psz) / dt; h.punch = (h.punch || 0) + (g - (h.punch || 0)) * Math.min(1, dt * 14); } h.psz = sz; } // > 0 while the hand rushes toward the camera
   let s = h.pair || h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
-  if ((s === 'FIST' && h.cur === 'THUMB') || (s === 'THUMB' && h.cur === 'FIST')) { h.swapT = (h.swapT || 0) + dt; if (h.swapT < .2) s = h.cur; } else h.swapT = 0;
+  if ((s === 'FIST' && h.cur === 'THUMB') || (s === 'THUMB' && h.cur === 'FIST') || PINKY_PAIR[s + '|' + h.cur]) { h.swapT = (h.swapT || 0) + dt; if (h.swapT < .2) s = h.cur; } else h.swapT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
 }
 /* ---- mouse / keys / touch (the "virtual hand") ---- */
@@ -2777,7 +2780,7 @@ function buildKitUI() {
     ? 'Hold a <b>technique button</b> to cast · drag anywhere to aim (it auto-aims at the nearest curse if you don\'t)<br>Turn the hand camera on to cast with real hand signs instead.'
     : `Playing as <b>${CHARS[me].name}</b>, ${CHARS[me].title} · aim with your palm · hold a sign until its ring fills · techniques with motion lines are released by moving your hand fast<br>No camera? Mouse to aim, keys <b>1–${kit.length}</b> · left click = ${SPELLS[KEYSPELL['1']].name} · <b>8</b> = ${U.name}`;
   const book = $('book'); book.innerHTML = '';
-  for (const [id, S] of kit) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${iconPic(id, 'pic')}</div><div class="n">${S.name.length > 12 ? S.name.split(' ')[0] : S.name}</div><div class="c">${S.cost} CE</div><div class="cd"></div>`; book.appendChild(d); }
+  for (const [id, S] of kit) { const d = document.createElement('div'); d.className = 'sp'; d.id = 'sp_' + id; d.style.setProperty('--c', S.color); d.innerHTML = `<span class="k">${S.key}</span><div class="e">${iconPic(id, 'pic')}</div><div class="n">${S.short || (S.name.length > 12 ? S.name.split(' ')[0] : S.name)}</div><div class="c">${S.cost} CE</div><div class="cd"></div>`; book.appendChild(d); }
   const tc = $('touch'); tc.innerHTML = '';
   for (const [id, S] of [...kit, ['sun', { name: 'Domain', color: U.color }]]) {
     const b = document.createElement('div'); b.className = 'tb'; b.id = 'tb_' + id; b.style.setProperty('--c', S.color); b.innerHTML = `<b>${id === 'sun' ? pic(U.icon, U.color) : iconPic(id, 'pic')}</b><s>${S.name.split(/[ :]/)[0]}</s><i></i>`; tc.appendChild(b);
@@ -3039,13 +3042,13 @@ function queueHand3D(P, Z, col) {
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
   const lift = (i, k) => new THREE.Vector3().lerpVectors(pts[i], pts[i + 1], k);
   const kv = new THREE.Vector3().subVectors(pts[5], pts[17]).normalize(), out = (v, d) => v.addScaledVector(kv, d); // across the knuckles, pointing to the index side
-  const Q = [out(pts[0].clone(), kw * .26), out(pts[1].clone(), kw * .06), lift(2, .1), out(lift(5, .22), rs * FW[1] * .5), lift(9, .22), lift(13, .22), out(lift(17, .22), -rs * FW[4] * .5), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -kw * .1), out(pts[0].clone(), -kw * .26)], NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
+  const Q = [out(pts[0].clone(), kw * .2), new THREE.Vector3().lerpVectors(pts[1], _h3c.copy(pts[0]).add(pts[9]).multiplyScalar(.5), .3), out(lift(5, .22), rs * FW[1] * .38), lift(9, .22), lift(13, .22), out(lift(17, .22), -rs * FW[4] * .38), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -kw * .05), out(pts[0].clone(), -kw * .2)] /* palm only: the thumb grows out of it from its root */, NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
   _h3c.set(0, 0, 0); for (const q of Q) _h3c.add(q); _h3c.multiplyScalar(1 / NQ);
   for (let k = 0; k < K; k++) { const seg = Math.floor(k / per), u = k / per - seg, p0 = Q[(seg - 1 + NQ) % NQ], p1 = Q[seg], p2 = Q[(seg + 1) % NQ], p3 = Q[(seg + 2) % NQ], u2 = u * u, u3 = u2 * u;
     for (const ax of ['x', 'y', 'z']) R[k][ax] = .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
   const t = rs * .16, pa = rig.palm.geometry.attributes.position, put = (k, v, sc, off) => pa.setXYZ(k, _h3c.x + (v.x - _h3c.x) * sc + _h3n.x * off, _h3c.y + (v.y - _h3c.y) * sc + _h3n.y * off, _h3c.z + (v.z - _h3c.z) * sc + _h3n.z * off);
   put(0, _h3c, 0, t); put(1, _h3c, 0, -t);
-  for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .58, t * .97); put(2 + K + k, v, .9, t * .72); put(2 + 2 * K + k, v, 1.02, 0); put(2 + 3 * K + k, v, .9, -t * .72); put(2 + 4 * K + k, v, .58, -t * .97); }
+  for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .58, t * .97); put(2 + K + k, v, .9, t * .72); put(2 + 2 * K + k, v, 1, 0); put(2 + 3 * K + k, v, .9, -t * .72); put(2 + 4 * K + k, v, .58, -t * .97); }
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
 }
 function renderHands3D() {
