@@ -207,7 +207,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
 <div class="menu hidden" id="pauseM"><div class="panel">PAUSED<div class="small">Press Esc or P to continue</div><div class="btns"><button class="alt" id="pauseSet">SETTINGS</button></div></div></div>
 <div class="menu hidden" id="seasonM"><div class="panel">
   <h1 style="font-size:clamp(26px,5vw,46px)">CHOOSE A SEASON</h1>
-  <div class="small">Hold 1, 2 or 3 fingers, or click. Each season is its own story, map and special-grade curse.</div>
+  <div class="small">Hold 1, 2 or 3 fingers, an open palm (4) or a shaka (5), or click. Each season is its own story, map and special-grade curse.</div>
   <div class="cards" id="seasonCards"></div>
   <div class="btns"><button class="alt" id="seasonBack">BACK</button></div>
 </div></div>
@@ -700,7 +700,40 @@ const schoolG = new THREE.Group(), cityG = new THREE.Group(); schoolG.visible = 
   // the curtain: a dome of darkness over the whole district
   const curtain = new THREE.Mesh(new THREE.SphereGeometry(280, 24, 12), new THREE.MeshBasicMaterial({ color: 0x07020e, transparent: true, opacity: .55, side: THREE.BackSide, fog: false, depthWrite: false })); curtain.renderOrder = 0; cityG.add(curtain);
 }
-const WORLDS = [worldG, schoolG, cityG]; let activeWorld = worldG;
+const forestG = new THREE.Group(), ruinsG = new THREE.Group(); forestG.visible = ruinsG.visible = false; scene.add(forestG, ruinsG);
+{ // ---- Mount Hiyama: a forest shrine path up a misty mountain, torii after torii, a great pagoda at the top ----
+  const stage = new THREE.Group(); BUILD = stage;
+  const moss = sm(0x24321e), dirt = sm(0x5a4632), stone = sm(0x7a766c), red = sm(0xb02a22), bark = sm(0x3a2a20), pine = [sm(0x1c3a24), sm(0x24442a), sm(0x163020)], roofM = sm(0x2a2a30), wood = sm(0x6a3a24);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), moss); gr.rotation.x = -Math.PI / 2; gr.position.z = -150; gr.receiveShadow = true; forestG.add(gr);
+  mesh(new THREE.BoxGeometry(13, .06, 240), dirt, 0, .03, -110);
+  for (let z = 6; z > -170; z -= 2.2) mesh(new THREE.BoxGeometry(12.6, .12, .5), stone, 0, .08, z); // worn stone treads
+  for (let z = -10; z > -165; z -= 26) { for (const sx of [-1, 1]) mesh(new THREE.CylinderGeometry(.42, .5, 9, 10), red, sx * 7.4, 4.5, z); mesh(new THREE.BoxGeometry(18, .8, 1), red, 0, 9.2, z); mesh(new THREE.BoxGeometry(15.5, .55, .7), red, 0, 7.6, z); mesh(new THREE.BoxGeometry(19.5, .4, 1.3), roofM, 0, 9.8, z); }
+  for (const sx of [-1, 1]) for (let z = -4; z > -165; z -= 13) { const x = sx * 8.6; mesh(new THREE.BoxGeometry(1, .5, 1), stone, x, .25, z); mesh(new THREE.CylinderGeometry(.18, .22, 1.3, 6), stone, x, 1.15, z); mesh(new THREE.BoxGeometry(.8, .6, .8), lit(0xffd890), x, 2.1, z, BUILD, false); mesh(new THREE.ConeGeometry(.75, .5, 4), stone, x, 2.65, z).rotation.y = Math.PI / 4; }
+  for (const sx of [-1, 1]) for (let i = 0; i < 70; i++) { const x = sx * rand(11, 60), z = rand(20, -200), h = rand(9, 18); mesh(new THREE.CylinderGeometry(.35, .5, h * .4, 6), bark, x, h * .2, z); for (let k = 0; k < 3; k++) mesh(new THREE.ConeGeometry(h * (.32 - k * .07), h * .45, 7), pick(pine), x, h * (.38 + k * .2), z); }
+  // the pagoda at the top of the path
+  for (let t = 0; t < 4; t++) { const w = 20 - t * 3.6, y = t * 6; mesh(new THREE.BoxGeometry(w * .72, 5, w * .72), wood, 0, y + 2.5, -182); mesh(new THREE.BoxGeometry(w + 3, .8, w + 3), roofM, 0, y + 5.4, -182); }
+  mesh(new THREE.CylinderGeometry(.25, .25, 7, 6), sm(0xc8a040), 0, 28.5, -182);
+  // the rival school's banners at each chapter line, and the far mountains
+  for (const z0 of [0, -40, -80]) for (const sx of [-1, 1]) { mesh(new THREE.CylinderGeometry(.08, .08, 5, 5), wood, sx * 6, 2.5, z0 - 3); mesh(new THREE.BoxGeometry(.05, 2.4, 1.1), sm(sx < 0 ? 0x2a3a8a : 0x8a2a2a), sx * 6, 3.6, z0 - 2.4); }
+  const far = new THREE.MeshBasicMaterial({ color: 0x1a2430, fog: false }); for (let i = 0; i < 9; i++) mesh(new THREE.ConeGeometry(rand(50, 90), rand(60, 110), 5), far, -260 + i * 65, 25, -340 + rand(-30, 20), BUILD, false);
+  bakeStatic(stage, forestG); BUILD = scene;
+}
+{ // ---- the Culling Grounds: a broken, sealed district under a grey sky; barrier pillars glow along the street ----
+  const stage = new THREE.Group(); BUILD = stage;
+  const ash = sm(0x2e2e30), crack = sm(0x141416), conc = sm(0x5a5854), rust = sm(0x6a3a24), dark = sm(0x1a1a1e), rubble = [sm(0x6a6660), sm(0x4a4844), sm(0x7a7268)];
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), ash); gr.rotation.x = -Math.PI / 2; gr.position.z = -150; gr.receiveShadow = true; ruinsG.add(gr);
+  for (let i = 0; i < 40; i++) { const c = mesh(new THREE.BoxGeometry(rand(.15, .35), .03, rand(3, 9)), crack, rand(-10, 10), .03, rand(10, -190)); c.rotation.y = rand(-1, 1); }
+  for (const sx of [-1, 1]) { let z = 20; while (z > -200) { const w = pick([12, 16, 20]), hh = pick([14, 22, 30, 44]), d = 16, x = sx * (20 + d / 2); const b = mesh(new THREE.BoxGeometry(d, hh, w), winMat(w, hh), x, hh / 2 - rand(0, 3), z - w / 2); b.rotation.z = rand(-.05, .05);
+      for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(rand(2, 5), rand(1, 4), rand(2, 5)), conc, x + rand(-6, 6), hh - rand(0, 1), z - w / 2 + rand(-5, 5)); // jagged broken tops
+      z -= w + rand(1, 4); } }
+  for (let i = 0; i < 60; i++) { const r = mesh(new THREE.BoxGeometry(rand(.5, 2.4), rand(.4, 1.6), rand(.5, 2.4)), pick(rubble), pick([-1, 1]) * rand(9, 17), .4, rand(15, -190)); r.rotation.set(rand(0, .6), rand(0, 3), rand(0, .6)); }
+  for (const z0 of [0, -40, -80]) { for (let i = 0; i < 5; i++) { const r = mesh(new THREE.BoxGeometry(rand(1.6, 3), rand(.8, 1.6), rand(1, 1.8)), pick(rubble), -8 + i * 4 + rand(-.5, .5), .6, z0 - 3.6); r.rotation.y = rand(-.4, .4); } mesh(new THREE.BoxGeometry(4, 1.6, 2), rust, 6.5, .8, z0 - 6).rotation.y = .5; }
+  const glowP = new THREE.MeshBasicMaterial({ color: 0x8affd0 }); for (const sx of [-1, 1]) for (let z = -6; z > -190; z -= 30) { mesh(new THREE.BoxGeometry(1.2, 14, 1.2), dark, sx * 12.5, 7, z); mesh(new THREE.BoxGeometry(.5, 12, .5), glowP, sx * 12.5, 7, z + .5, BUILD, false); }
+  // the score tower at the end of the street
+  mesh(new THREE.BoxGeometry(18, 46, 18), winMat(18, 46), 0, 23, -205); mesh(new THREE.BoxGeometry(14, 6, .5), new THREE.MeshBasicMaterial({ color: 0x8affd0 }), 0, 38, -195.7, BUILD, false);
+  bakeStatic(stage, ruinsG); BUILD = scene;
+}
+const WORLDS = [worldG, schoolG, cityG, forestG, ruinsG]; let activeWorld = worldG;
 function setOffset(ox, oy, oz) { OX = ox; OY = oy; OZ = oz; activeWorld.position.set(-ox, -oy, -oz); }
 /* ================= PARTICLES ================= */
 class PSys {
@@ -957,6 +990,26 @@ function buildWarlord3() {
   const lamp = new THREE.Group(); P.holdR.add(lamp); part(BOX, P.M(0x2a2a30), lamp, 0, -.5, 0, .5, .7, .5); part(BOX, new THREE.MeshBasicMaterial({ color: 0xffe07a }), lamp, 0, -.5, 0, .38, .55, .55);
   return P;
 }
+// The Rotwood Mother (Season 4): a curse grown out of the mountain's oldest tree; a crown of branches, a hollow for a face
+function buildWarlord4() {
+  const P = buildOgre({ skin: 0x4a3a2a, eye: 0x9aff6a, belly: 0x5a4a32, cloth: 0x2a3a1a, noClub: true });
+  const bark = P.M(0x3a2a1a), leaf = P.M(0x2a4a20), moss = P.M(0x4a6a2a);
+  for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4, br = part(CYL, bark, P.head, Math.sin(a) * .6, .9, -.1, .08, 1.8, .08); br.rotation.z = -a * .8; part(SPH6, leaf, P.head, Math.sin(a) * 1.3, 1.7 + Math.cos(a) * .2, -.1, .35); }
+  part(SPH, P.M(0x0a0604), P.head, 0, -.05, .4, .3, .38, .1); for (let i = 0; i < 8; i++) part(SPH6, moss, P.body, rand(-1.2, 1.2), rand(1.6, 3.4), rand(-.6, .9), rand(.2, .35));
+  const root = new THREE.Group(); P.holdR.add(root); root.rotation.x = Math.PI / 2; part(CYL, bark, root, 0, 1.3, 0, .2, 2.8, .2); for (const sx of [-1, 1]) part(CYL, bark, root, sx * .35, 2.6, 0, .08, 1.1, .08).rotation.z = sx * .6;
+  addEyes(P.body, [[-.5, 3, .9, .09], [.5, 3, .9, .09]], 0x9aff6a);
+  return P;
+}
+// The Scorekeeper (Season 5): a masked curse in a tall collar, its chest a board of glowing tally marks
+function buildWarlord5() {
+  const P = buildOgre({ skin: 0x2a2a30, eye: 0x8affd0, belly: 0x3a3a42, cloth: 0x141418, noClub: true });
+  const mask = P.M(0xe8e4d8), gold = P.M(0xc8a040), tally = P.M(0x8affd0);
+  part(BOX, mask, P.head, 0, 0, .35, .95, 1.1, .2); part(BOX, P.M(0x0a0a0e), P.head, -.2, .15, .46, .22, .08, .05); part(BOX, P.M(0x0a0a0e), P.head, .2, .15, .46, .22, .08, .05); part(BOX, P.M(0x0a0a0e), P.head, 0, -.25, .46, .4, .06, .05);
+  part(CYL, P.M(0x141418), P.body, 0, 3.3, 0, 1.1, .9, 1.1); for (const sx of [-1, 1]) part(BOX, gold, P.body, sx * 1.25, 3.25, 0, .5, .2, .9);
+  part(BOX, P.M(0x0e1a16), P.body, 0, 2.3, .95, 1.5, 1.1, .08); for (let i = 0; i < 5; i++) part(BOX, tally, P.body, -.5 + i * .25, 2.3, 1.0, .06, .8, .04); part(BOX, tally, P.body, 0, 2.3, 1.02, 1.3, .06, .04).rotation.z = -.5;
+  const staff = new THREE.Group(); P.holdR.add(staff); staff.rotation.x = Math.PI / 2; part(CYL, gold, staff, 0, 1.3, 0, .09, 2.8, .09); part(BOX, gold, staff, 0, 2.8, 0, .9, .6, .12);
+  return P;
+}
 // wild shikigami (shadow beasts, not curses): beat one in its taming ritual to summon it from then on
 function buildWildRabbit() { const P = buildHumanoid({ skin: 0x14141e, eye: 0xffffff, tY: .9, tW: .55, tH: .55, tD: .6, hY: 1.5, hZ: .2, hR: .42, sX: .35, sY: 1.1, aL: .4, aR: .1, fR: .12, hX: .25, hpY: .5, lL: .5, lR: .14, baseH: 1.9 });
   for (const sx of [-1, 1]) { const ear = part(CONE, P.skin, P.head, sx * .18, .72, -.05, .12, .9, .12); ear.rotation.z = -sx * .15; } addEyes(P.head, [[-.16, .08, .36, .07], [.16, .08, .36, .07]], 0xffffff); return P; }
@@ -978,6 +1031,8 @@ const ETYPES = {
   warlord: { name: 'The Grudge King', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord, pitch: .6 },
   warlord2: { name: 'The Hollow Choir', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord2, pitch: .6 },
   warlord3: { name: 'The Midnight Conductor', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord3, pitch: .6 },
+  warlord4: { name: 'The Rotwood Mother', hp: 1150, speed: 1.6, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2600, ult: 35, stride: 2.6, knockRes: .92, fireMul: 1.4, shockMul: 1, boss: true, scale: 1.7, regen: 6, build: buildWarlord4, pitch: .55 },
+  warlord5: { name: 'The Scorekeeper', hp: 1250, speed: 1.9, dmg: 26, cd: 3.4, wind: 1, radius: 2.7, h: 7.7, score: 3000, ult: 35, stride: 2.6, knockRes: .92, fireMul: .9, shockMul: 1.3, boss: true, scale: 1.7, build: buildWarlord5, pitch: .65 },
   crawler: { name: 'Crawler Curse', hp: 22, speed: 7.2, dmg: 3, cd: .8, wind: .2, radius: .65, h: 1.1, score: 35, ult: 2, stride: .4, zig: 3.2, build: buildCrawler, pitch: 2.1 },
   bloater: { name: 'Bloater Curse', hp: 70, speed: 2.2, dmg: 16, cd: 1, wind: .4, radius: 1.3, h: 3.2, score: 120, ult: 6, stride: .7, boom: true, build: buildBloater, pitch: .9 },
   phantom: { name: 'Phantom Curse', hp: 60, speed: 3.4, dmg: 9, cd: 1.6, wind: .5, radius: .9, h: 3.1, score: 130, ult: 7, stride: 1, blink: true, shockMul: 1.6, build: buildPhantom, pitch: 1.6 },
@@ -2302,6 +2357,14 @@ const PALC = [
   { fog: 0x0e0614, mid: 0x06020c, zen: 0x000000, sun: 0x9a2aff, light: 0x7a4aff, hemi: 0x5a3a8a }, // 10 curtain
   { fog: 0x200610, mid: 0x100208, zen: 0x000000, sun: 0xff2a4a, light: 0xff4a6a, hemi: 0x804a70 }, // 11 platform
   { fog: 0xd8a8b0, mid: 0x8a7aa8, zen: 0x3a4a8a, sun: 0xfff0d0, light: 0xffe8d0, hemi: 0xffe0e0 }, // 12 city dawn
+  { fog: 0x9ab09a, mid: 0x6a8aa0, zen: 0x2a4a7a, sun: 0xfff0c0, light: 0xfff0d0, hemi: 0xd8f0d8 }, // 13 mountain afternoon
+  { fog: 0xc07a4a, mid: 0x8a4a5a, zen: 0x2a2048, sun: 0xffa050, light: 0xffb070, hemi: 0xe0a080 }, // 14 forest dusk
+  { fog: 0x1a2a24, mid: 0x0c1a1a, zen: 0x020608, sun: 0x9affc8, light: 0x6affb0, hemi: 0x507a68 }, // 15 cursed forest night
+  { fog: 0xd8c8a0, mid: 0x9aa8b8, zen: 0x4a6a9a, sun: 0xfff4d0, light: 0xfff0d8, hemi: 0xfff0e0 }, // 16 mountain dawn
+  { fog: 0x7a7a80, mid: 0x5a5a66, zen: 0x2a2a38, sun: 0xd8e0e8, light: 0xc8d0d8, hemi: 0xb0b8c0 }, // 17 grey sealed sky
+  { fog: 0x3a3048, mid: 0x221a34, zen: 0x08060e, sun: 0x8affd0, light: 0x9affd8, hemi: 0x6a7a90 }, // 18 barrier night
+  { fog: 0x4a0e18, mid: 0x24060e, zen: 0x020002, sun: 0xff3a3a, light: 0xff6a5a, hemi: 0xa05060 }, // 19 final game
+  { fog: 0xe0c0a0, mid: 0x9a8ab0, zen: 0x3a5a9a, sun: 0xfff0d0, light: 0xffecd0, hemi: 0xfff0e0 }, // 20 grounds dawn
 ].map(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, new THREE.Color(v)])));
 let palA = 0, palB = 0, palT = 1;
 function setPal(a, b, t) {
@@ -2338,6 +2401,27 @@ const SEASONS = [
     ending: [['', 'The Conductor\'s lantern goes out, and the curtain tears open from the top.'], ['', 'Cold morning light floods the empty crossing.'], ['REI', 'People are coming out of the buildings. They\'re okay.'], ['AREN', 'Then that was the last train it ever calls.']],
     bossLines: ['This stop is yours, sorcerer. Everyone gets off eventually.', 'Last call. The doors are closing.'] },
 ];
+SEASONS.push(
+  { tag: 'SEASON 4', name: 'THE GOODWILL EXCHANGE', pic: ['leaf', '#6aff9a'], world: 3, final: 9, bosses: [6, 9], boss: 'warlord4', dawn: 16, spread: 20, endSub: '— DAWN ON MOUNT HIYAMA —', cast: ['maren', 'rei'],
+    blurb: 'Spring. Kirisame and its rival school meet for a friendly contest on Mount Hiyama, until the mountain itself wakes up hungry.',
+    chapters: [{ wave: 1, z: 0, pal: 13, title: 'CHAPTER I — THE SHRINE STEPS', sub: 'The contest begins. So does something else.' }, { wave: 4, z: -40, pal: 14, title: 'CHAPTER II — THE CEDAR WOOD', sub: 'The trees are moving between the torii.' }, { wave: 7, z: -80, pal: 15, title: 'CHAPTER III — THE ROOT OF THE MOUNTAIN', sub: 'The oldest tree on Hiyama has opened its eyes.' }],
+    prologue: ['Every spring, Kirisame Academy and Hiyama Academy send their first-years up Mount Hiyama for the Goodwill Exchange: a friendly contest, curses released on purpose, points for every one exorcised.', 'This year, someone released one curse too many. It went into the mountain\'s oldest cedar and stayed there.', 'By noon the shrine path is crawling. The Hiyama students are pinned at the pagoda, and the contest is over. Now it is a rescue.'],
+    pics: [['leaf', '#6aff9a'], ['eye', '#9aff6a'], ['gate', '#ff9a3a']],
+    beats: { 3: ['THE CONTEST IS OVER', 'Every curse on the mountain is heading for you.'], 8: ['THE ROOTS MOVE', 'The whole path is shaking.'] },
+    script: { 1: [['REI', 'Aren, the Hiyama kids are trapped at the pagoda. The path is the only way up.'], ['MAREN', 'Then we go up the path. Points don\'t matter any more.'], ['AREN', 'Didn\'t matter before either.']],
+      2: [['THE ROTWOOD MOTHER', 'Children on my mountain. Climbing. Shouting. Breaking my branches.'], ['', 'The Rotwood Mother pulls back into the forest, and the roots of every tree around the path begin to move.'], ['MAREN', 'It\'s rooted in the oldest cedar. Burn the heart and the forest lets go.']] },
+    ending: [['', 'The great cedar splits down the middle, and the forest goes still.'], ['REI', 'The Hiyama students are all out. Every one of them.'], ['AREN', 'So who won the contest?'], ['MAREN', 'Nobody counts points in a rescue. Come on. It\'s a long way down.'], ['', 'Dawn breaks over Mount Hiyama.']],
+    bossLines: ['Every tree on this mountain is mine. Every root is a hand.', 'Burn me, then. The mountain remembers.'] },
+  { tag: 'SEASON 5', name: 'THE CULLING GROUNDS', pic: ['hourglass', '#8affd0'], world: 4, final: 9, bosses: [6, 9], boss: 'warlord5', dawn: 20, spread: 14, endSub: '— THE BARRIER FALLS —', cast: ['rei', 'maren'],
+    blurb: 'A whole district sealed behind glowing barrier pillars, where a curse keeps score and nobody leaves until the game ends.',
+    chapters: [{ wave: 1, z: 0, pal: 17, title: 'CHAPTER I — THE SEALED STREET', sub: 'The barrier closes behind you. The scoreboard lights up.' }, { wave: 4, z: -40, pal: 18, title: 'CHAPTER II — THE PILLAR LINE', sub: 'Every pillar you pass adds a rule.' }, { wave: 7, z: -80, pal: 19, title: 'CHAPTER III — THE SCORE TOWER', sub: 'The keeper of the game is waiting at the top.' }],
+    prologue: ['Last winter\'s curtain was only a test. This time the barrier fell over a whole district at once, and it brought rules with it.', 'Inside, every curse is worth points, and so is every sorcerer. A voice from the tower at the end of the street reads out the scores every hour.', 'The only way out is to finish the game. Aren, Rei and Maren walk in together.'],
+    pics: [['hourglass', '#8affd0'], ['shield', '#8affd0'], ['eye', '#ff3a3a']],
+    beats: { 3: ['A NEW RULE', 'The scoreboard says the curses get stronger every round.'], 8: ['FINAL ROUND', 'The tower lights go red.'] },
+    script: { 1: [['THE SCOREKEEPER', 'Three new players. How exciting. Your score is zero.'], ['MAREN', 'It\'s talking through the pillars. Ignore it.'], ['REI', 'Hard to ignore something that keeps counting.']],
+      2: [['THE SCOREKEEPER', 'Very good! You\'re winning! Winners go to the final round.'], ['', 'The Scorekeeper flickers out of the street and reappears on top of the tower.'], ['AREN', 'Then let\'s finish its game.']] },
+    ending: [['', 'The Scorekeeper\'s mask cracks, and every number on the tower goes dark.'], ['', 'One by one, the barrier pillars stop glowing.'], ['REI', 'No more rules.'], ['AREN', 'Final score?'], ['MAREN', 'Everyone walks out. That\'s the only score that counts.'], ['', 'Morning light reaches the street for the first time in weeks.']],
+    bossLines: ['Welcome to the final round. Do try to score.', 'Game over, sorcerer. For one of us.'] });
 let SEASON = SEASONS[0];
 function setSeason(i) {
   SEASON = SEASONS[i] || SEASONS[0]; SEASON_IDX = SEASON.world;
@@ -3112,8 +3196,8 @@ function menuHands() {
   if (!$('charM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
     for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickChar(idx[h.cur]); return; } }
     $('charCards').querySelectorAll('.pr').forEach((p, i) => p.style.width = clamp(prog[i], 0, 1) * 100 + '%'); }
-  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2 }, prog = [0, 0, 0];
-    for (const h of hs) if (h.cur in idx) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
+  if (!$('seasonM').classList.contains('hidden')) { const idx = { POINT: 0, PEACE: 1, THREE: 2, PALM: 3, SHAKA: 4 }, prog = [0, 0, 0, 0, 0];
+    for (const h of hs) if (h.cur in idx && SEASONS[idx[h.cur]]) { prog[idx[h.cur]] = Math.max(prog[idx[h.cur]], h.holdT / 1.4); if (h.holdT > 1.4) { h.holdT = -99; window.__pickSeason(idx[h.cur]); return; } }
     $('seasonCards').querySelectorAll('.card').forEach(c => c.querySelector('.pr').style.width = clamp(prog[+c.dataset.i], 0, 1) * 100 + '%'); }
   if (!$('storyM').classList.contains('hidden')) { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.2) { h.holdT = -99; $('storyNext').click(); return; } }
   if (game.state === 'over' && !$('overM').classList.contains('hidden') && game.stateT > 1.5 && NET.role !== 'guest') { for (const h of hs) if (h.cur === 'THUMB' && h.holdT > 1.5) { h.holdT = -99; startGame(chapterOf(game.wave)); return; } }

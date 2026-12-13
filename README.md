@@ -12,9 +12,11 @@ Three playable sorcerers, each with their own hand signs, techniques, arm and do
 
 The story's other sorcerers stand beside you at the barricade, speak in the story scenes and fight alongside you.
 
-- Three seasons, each a playable story with its own map, chapters, dialogue and ending:
+- Five seasons, each a playable story with its own map, chapters, dialogue and ending:
   - Season 1, The Cursed March: Emberfall and the shrine road to the Grudgestone
   - Season 2, Night School: curses flood Kirisame Academy at night
+  - Season 4, The Goodwill Exchange: a rival-school contest on Mount Hiyama turns into a rescue from a cursed forest
+  - Season 5, The Culling Grounds: a sealed, ruined district where a curse keeps score
   - Season 3, Midnight Station: a city district sealed under a curtain of darkness
 - Settings: auto resolution (off / gentle / strong) that drops resolution harder the more the game lags, lowest resolution, target frame rate, shadows, FPS display
 - Curses from grade 4 up to the special-grade Grudge King
