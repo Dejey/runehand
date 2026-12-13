@@ -1066,7 +1066,7 @@ const SPELLS = {
   hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Divine Dogs', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'Your first shikigami. The dog shadow: two fingers together (thumb up like an ear if you like). A black and a white wolf rise from your shadow, pounce, and bite three curses each.' },
   rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a stampede of white rabbits trips every curse on the field and knocks them off their feet.' },
   frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises, pins a curse with its tongue, and swallows small ones whole.' },
-  tusker: { char: 'rei', tame: true, sign: 'FIST', icon: 'FIST', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'A shadow elephant drops onto the curses, and its floodwave shoves the whole horde back.' },
+  tusker: { char: 'rei', tame: true, sign: 'ELEPHANT', icon: 'ELEPHANT', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'The elephant: lay one hand on top of the other, like an elephant\'s head. A shadow elephant drops onto the curses, and its floodwave shoves the whole horde back.' },
   owl: { char: 'rei', tame: true, sign: 'BIRD', icon: 'BIRD', name: 'Thunder Owl', color: '#ffe14a', cost: 22, charge: .35, cd: 1.6, key: '5', desc: 'The bird shadow, with both hands: cross them at the wrists, hook your thumbs together and spread your fingers like wings. A horned owl dives, and its lightning jumps to two more curses.' },
   rest: { char: 'rei', sign: 'THUMB', icon: 'THUMB', name: 'Shadow Mend', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Shadows knit the gate back together.' },
   // ---- MAREN: the limitless ----
@@ -1208,9 +1208,10 @@ function makeArt(key, col) {
   const id = key + '|' + col; if (ART[id]) return ART[id];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); let sd = 7; for (const ch of id) sd = (sd * 31 + ch.charCodeAt(0)) % 2147483646 + 1; AR = artRng(sd);
   const motion = /(SIDE|DOWN|PUNCH)$/.exec(key); if (motion) key = key.slice(0, -motion[1].length);
-  if (POSES[key] || key === 'PALM2' || key === 'BIRD') splash(g, 64, 70, 48, col || '#c9a46a');
+  if (POSES[key] || key === 'PALM2' || key === 'BIRD' || key === 'ELEPHANT') splash(g, 64, 70, 48, col || '#c9a46a');
   else { g.fillStyle = PAPER; g.globalAlpha = .92; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.globalAlpha = 1; rpath(g, smoothPts(Array.from({ length: 12 }, (_, i) => [64 + Math.cos(i / 12 * 6.283) * 58, 64 + Math.sin(i / 12 * 6.283) * 58])), true, 2.4); }
   if (POSES[key]) drawHandPic(g, POSES[key], 0, 0, 1);
+  else if (key === 'ELEPHANT') { g.save(); g.translate(64, 64); g.rotate(Math.PI); g.translate(-64, -64); drawHandPic(g, POSES.PALM, 4, 28, .56); g.restore(); g.save(); g.translate(64, 50); g.rotate(-Math.PI / 2); g.translate(-64, -50); drawHandPic(g, POSES.PALM, 4, 6, .56); g.restore(); }
   else if (key === 'BIRD') { for (const m of [1, -1]) { g.save(); g.translate(64, 78); g.scale(m, 1); g.rotate(-.62); g.translate(-64, -78); drawHandPic(g, POSES.PALM, -2, 34, .6); g.restore(); } }
   else if (key === 'PALM2') { drawHandPic(g, POSES.PALM, -6, 40, .68); g.save(); g.translate(128, 0); g.scale(-1, 1); drawHandPic(g, POSES.PALM, -6, 40, .68); g.restore(); }
   if (motion) { g.save(); g.strokeStyle = INK; g.lineCap = 'round';
@@ -2198,7 +2199,7 @@ function onResults(r) {
   { const freeH = camHands.map((h, i) => i).filter(i => camHands[i].active && !hU.has(i)), freeD = dets.map((d, i) => i).filter(i => !dU.has(i));
     if (freeH.length === 1 && freeD.length === 1) { const hi = freeH[0], d = dets[freeD[0]], h = camHands[hi]; if (Math.hypot(d.cx - h.cx, d.cy - h.cy) > .2) h.lf = null; dU.add(freeD[0]); hU.add(hi); feed(h, d, now); } }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
-  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > ((h.spd || 0) > 1 ? 1 : dimMode ? .8 : .5)) { lastLost = now; h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
+  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > ((h.spd || 0) > 1 ? 1 : dimMode ? .8 : .5) && !(now - h.lastSeen < 4 && camHands.some((o, j) => j !== i && hU.has(j) && o.active && Math.hypot(o.cx - h.cx, o.cy - h.cy) < Math.max(.24, 2.4 * (h.lm ? Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) : .1))))) { /* a hand that vanished right next to the other hand is hidden behind it (touching hands look like one to the tracker): keep it */ lastLost = now; h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
 let lastLost = -9;
 function feed(h, d, now) {
@@ -2268,7 +2269,9 @@ function pairSigns() {
   const [a, b] = camHands; a.pair = b.pair = null; if (!a.active || !b.active || !a.lm || !b.lm || !a.ext || !b.ext) return;
   const open = h => h.ext.filter(Boolean).length >= 3, d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), palm = Math.max(d(a.lm[0], a.lm[9]), d(b.lm[0], b.lm[9]));
   const hooked = Math.min(d(a.lm[4], b.lm[4]), d(a.lm[4], b.lm[3]), d(a.lm[3], b.lm[4])) < palm * .55;
-  if (open(a) && open(b) && hooked) { a.pair = 'BIRD'; b.pair = 'BIRDX'; }
+  if (open(a) && open(b) && hooked) { a.pair = 'BIRD'; b.pair = 'BIRDX'; return; }
+  const ca = [a.cx, a.cy], cb = [b.cx, b.cy], dx = Math.abs(ca[0] - cb[0]), dy = Math.abs(ca[1] - cb[1]);
+  if (dy > palm * .35 && dy > dx * 1.1 && Math.hypot(dx, dy) < palm * 1.6) { const top = ca[1] < cb[1] ? a : b; a.pair = top === a ? 'ELEPHANT' : 'ELEPHANTX'; b.pair = top === b ? 'ELEPHANT' : 'ELEPHANTX'; } // one hand laid on top of the other: the elephant's head
 }
 function tickHand(h, dt) {
   if (h.castFlash > 0) h.castFlash -= dt;
@@ -2278,6 +2281,7 @@ function tickHand(h, dt) {
   const sx_ = h.kind === 'cam' ? h.tx : h.ax, sy_ = h.kind === 'cam' ? h.ty : h.ay;
   if (h.pax !== undefined && dt > 0) { const vx = (sx_ - h.pax) / dt * (W / H), vy = (sy_ - h.pay) / dt, k = 1 - Math.exp(-dt * 18); h.spd = (h.spd || 0) + (Math.hypot(vx, vy) - (h.spd || 0)) * k; if (Math.hypot(vx, vy) > .3) h.sang = Math.atan2(vy, vx); }
   h.pax = sx_; h.pay = sy_; if (h.swipeT > 0) h.swipeT -= dt;
+  if (h.kind === 'cam' && h.lm && dt > 0) { const sz = Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) + 1e-4; if (h.psz) { const g = Math.log(sz / h.psz) / dt; h.punch = (h.punch || 0) + (g - (h.punch || 0)) * Math.min(1, dt * 14); } h.psz = sz; } // > 0 while the hand rushes toward the camera
   let s = h.pair || h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
@@ -2344,9 +2348,9 @@ function processCasting(dt) {
     if (!keyed) { // a real hand: a fast enough motion in the right direction releases a swipe technique
       const spd = h.spd || 0, cx = Math.cos(h.sang || 0), sy = Math.sin(h.sang || 0);
       for (const id of list) { const S = SPELLS[id]; if (!S.swipe) continue;
-        const okDir = S.swipe === 'side' ? Math.abs(cx) > .72 : S.swipe === 'down' ? sy > .72 : true;
+        const punched = S.swipe === 'any' && (h.punch || 0) > .9, okDir = S.swipe === 'side' ? Math.abs(cx) > .72 : S.swipe === 'down' ? sy > .72 : true;
         h.charge = Math.max(h.charge, clamp(spd / SWIPE, 0, 1));
-        if (h.holdT >= S.charge && spd > SWIPE && okDir && !h.swiped && pl.cds[id] <= 0) {
+        if (h.holdT >= S.charge && (spd > SWIPE && okDir || punched) && !h.swiped && pl.cds[id] <= 0) {
           if (pl.mana >= S.cost) { castSpell(id, h); h.swiped = true; h.swipeT = .3; h.holdT = 0; } else if (pl.noMana <= 0) { pl.noMana = 1.5; fxe('nomana', h.owner); }
           break;
         } }
@@ -2953,13 +2957,13 @@ const H3 = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(0, 1, 0
 const H3_CYL = new THREE.CylinderGeometry(.86, 1, 1, 14, 1, true), H3_SPH = new THREE.SphereGeometry(1, 16, 12), H3_UP = new THREE.Vector3(0, 1, 0);
 const H3_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const H3_BONES = [], H3_JR = new Array(21).fill(0);
-[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .47 * (1 - j * .12); H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
-for (const [a, b, r] of [[0, 1, .12], [1, 5, .085], [5, 9, FW[1] * .45], [9, 13, FW[2] * .45], [13, 17, FW[3] * .45], [17, 0, .11]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
+[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .56 * (1 - j * .1); H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
+for (const [a, b, r] of [[0, 1, .16], [1, 5, .12], [5, 9, FW[1] * .54], [9, 13, FW[2] * .54], [13, 17, FW[3] * .54], [17, 0, .15]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
 const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
-const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * 1.1, 0., 1.)), uOp); }';
+const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * .55, 0., 1.)), uOp); }';
 const H3_RING = [0, 1, 5, 9, 13, 17];
 function makeRig() {
-  const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xeef2f8) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: .55 } }, vertexShader: H3_VS, fragmentShader: H3_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide });
+  const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xeef2f8) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: .72 } }, vertexShader: H3_VS, fragmentShader: H3_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide });
   const g = new THREE.Group(), bones = new THREE.InstancedMesh(H3_CYL, mat, H3_BONES.length), joints = new THREE.InstancedMesh(H3_SPH, mat, 21); g.add(bones); g.add(joints); // one draw for all bones, one for all joints
   const pg = new THREE.BufferGeometry(), N = H3_RING.length, idx = []; pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 2 * 3), 3));
   for (let i = 0; i < N; i++) { const a = 1 + i, b = 1 + (i + 1) % N, o = N + 1; idx.push(0, a, b, o, o + b, o + a, a, o + a, o + b, a, o + b, b); } pg.setIndex(idx);
@@ -2979,7 +2983,7 @@ function queueHand3D(P, Z, col) {
   // the palm slab: a fan across the palm points, given thickness along the palm's own facing direction
   _h3c.set(0, 0, 0); for (const i of H3_RING) _h3c.add(pts[i]); _h3c.multiplyScalar(1 / H3_RING.length);
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
-  const t = size * .12, pa = rig.palm.geometry.attributes.position, N = H3_RING.length, put = (k, v, s_) => pa.setXYZ(k, v.x + _h3n.x * s_, v.y + _h3n.y * s_, v.z + _h3n.z * s_);
+  const t = size * .17, pa = rig.palm.geometry.attributes.position, N = H3_RING.length, put = (k, v, s_) => pa.setXYZ(k, v.x + _h3n.x * s_, v.y + _h3n.y * s_, v.z + _h3n.z * s_);
   put(0, _h3c, t); put(N + 1, _h3c, -t); H3_RING.forEach((i, j) => { put(1 + j, pts[i], t * .8); put(N + 2 + j, pts[i], -t * .8); });
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
 }
