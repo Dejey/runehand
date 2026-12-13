@@ -2936,7 +2936,11 @@ function screenPositions() {
 }
 const HAND_SCALE = .6; // the drawn hand is this much of your real hand's spread on camera
 function drawGhost(h, col) {
-  const D = h.lmD; if (!D) return; const s = HAND_SCALE, ux = mapUr(h.dcx), vy = mapVr(h.dcy), cx = h.ax * W + (ux - clamp(ux, 0, 1)) * W * s, cy = h.ay * H + (vy - clamp(vy, 0, 1)) * H * s; // near an edge the hand slides partly off-screen instead of being squashed against it
+  const D = h.lmD; if (!D) return; const s = HAND_SCALE, ux = mapUr(h.dcx), vy = mapVr(h.dcy); let cx = h.ax * W + (ux - clamp(ux, 0, 1)) * W * s, cy = h.ay * H + (vy - clamp(vy, 0, 1)) * H * s;
+  { // two hands close together are placed by their REAL distance apart (around their midpoint), so hands that touch are drawn touching; apart, each follows its own aim
+    const o = camHands.find(q => q !== h && q.active && q.lmD && q.dcx !== undefined), ps = h.lm ? Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) : .12;
+    if (o) { const d = Math.hypot(h.dcx - o.dcx, h.dcy - o.dcy), k = clamp(1 - (d - 2 * ps) / (2 * ps), 0, 1);
+      if (k > 0) { const mx = (h.dcx + o.dcx) / 2, my = (h.dcy + o.dcy) / 2, nx = mapU(mx) * W + (mapUr(h.dcx) - mapUr(mx)) * W * s, ny = mapV(my) * H + (mapVr(h.dcy) - mapVr(my)) * H * s; cx += (nx - cx) * k; cy += (ny - cy) * k; } } } // near an edge the hand slides partly off-screen instead of being squashed against it
   const P = D.map(p => [cx + (mapUr(p[0]) - ux) * W * s, cy + (mapVr(p[1]) - vy) * H * s]);
   curZ = h.lm && h.lm.length === 21 ? h.lm.map(p => -(p.z || 0) * W / (1 - 2 * AIM_M) * s) : null;
   drawHandShape(fx, P, col, .62, charOf(h.owner));
