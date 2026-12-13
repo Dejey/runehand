@@ -2939,7 +2939,7 @@ function drawGhost(h, col) {
   const D = h.lmD; if (!D) return; const s = HAND_SCALE, ux = mapUr(h.dcx), vy = mapVr(h.dcy); let cx = h.ax * W + (ux - clamp(ux, 0, 1)) * W * s, cy = h.ay * H + (vy - clamp(vy, 0, 1)) * H * s;
   { // two hands close together are placed by their REAL distance apart (around their midpoint), so hands that touch are drawn touching; apart, each follows its own aim
     const o = camHands.find(q => q !== h && q.active && q.lmD && q.dcx !== undefined), ps = h.lm ? Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) : .12;
-    if (o) { const d = Math.hypot(h.dcx - o.dcx, h.dcy - o.dcy), k = clamp(1 - (d - 2 * ps) / (2 * ps), 0, 1);
+    if (o) { const d = Math.hypot(h.dcx - o.dcx, h.dcy - o.dcy), k = clamp(1 - (d - 1.7 * ps) / ps, 0, 1); /* full when touching or nearly (under 1.7 hand-lengths apart), gone by 2.7 */
       if (k > 0) { const mx = (h.dcx + o.dcx) / 2, my = (h.dcy + o.dcy) / 2, nx = mapU(mx) * W + (mapUr(h.dcx) - mapUr(mx)) * W * s, ny = mapV(my) * H + (mapVr(h.dcy) - mapVr(my)) * H * s; cx += (nx - cx) * k; cy += (ny - cy) * k; } } } // near an edge the hand slides partly off-screen instead of being squashed against it
   const P = D.map(p => [cx + (mapUr(p[0]) - ux) * W * s, cy + (mapVr(p[1]) - vy) * H * s]);
   curZ = h.lm && h.lm.length === 21 ? h.lm.map(p => -(p.z || 0) * W / (1 - 2 * AIM_M) * s) : null;
@@ -3026,21 +3026,22 @@ function queueHand3D(P, Z, col) {
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2 || H3.used >= 4) return;
   const rig = H3.rigs[H3.used] || (H3.rigs[H3.used] = makeRig()); H3.used++; rig.g.visible = true; rig.mat.uniforms.uRim.value.set(col);
   const pts = _h3p; for (let i = 0; i < 21; i++) pts[i].set(P[i][0], P[i][1], Z ? Z[i] : 0);
+  const kw = pts[5].distanceTo(pts[17]) || size * .7, rs = Math.min(size, kw * 1.05); // knuckle width decides how thick fingers and palm are
   const o = _h3o; H3_BONES.forEach(([a, b, r], k) => { _h3a.subVectors(pts[b], pts[a]); const len = _h3a.length();
-    if (len < .5) o.scale.setScalar(0); else { o.position.addVectors(pts[a], pts[b]).multiplyScalar(.5); o.quaternion.setFromUnitVectors(H3_UP, _h3a.multiplyScalar(1 / len)); o.scale.set(r * size, len, r * size); }
+    if (len < .5) o.scale.setScalar(0); else { o.position.addVectors(pts[a], pts[b]).multiplyScalar(.5); o.quaternion.setFromUnitVectors(H3_UP, _h3a.multiplyScalar(1 / len)); o.scale.set(r * rs, len, r * rs); }
     o.updateMatrix(); rig.bones.setMatrixAt(k, o.matrix); });
-  o.quaternion.identity(); for (let i = 0; i < 21; i++) { o.position.copy(pts[i]); o.scale.setScalar(H3_JR[i] * size); o.updateMatrix(); rig.joints.setMatrixAt(i, o.matrix); }
+  o.quaternion.identity(); for (let i = 0; i < 21; i++) { o.position.copy(pts[i]); o.scale.setScalar(H3_JR[i] * rs); o.updateMatrix(); rig.joints.setMatrixAt(i, o.matrix); }
   rig.bones.instanceMatrix.needsUpdate = rig.joints.instanceMatrix.needsUpdate = true;
   // the palm cushion: a smooth closed curve through the wrist, the thumb's root and first joint, and a little way up each finger,
   // puffed up in the middle and rounded off at the edge, all one piece (no separate bars or balls to show seams)
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
   const lift = (i, k) => new THREE.Vector3().lerpVectors(pts[i], pts[i + 1], k);
   const kv = new THREE.Vector3().subVectors(pts[5], pts[17]).normalize(), out = (v, d) => v.addScaledVector(kv, d); // across the knuckles, pointing to the index side
-  const Q = [out(pts[0].clone(), size * .28), out(pts[1].clone(), size * .1), out(lift(2, .1), size * .05), out(lift(5, .22), size * FW[1] * .48), lift(9, .22), lift(13, .22), out(lift(17, .22), -size * FW[4] * .5), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -size * .16), out(pts[0].clone(), -size * .3)], NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
+  const Q = [out(pts[0].clone(), kw * .26), out(pts[1].clone(), kw * .06), lift(2, .1), out(lift(5, .22), rs * FW[1] * .5), lift(9, .22), lift(13, .22), out(lift(17, .22), -rs * FW[4] * .5), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -kw * .1), out(pts[0].clone(), -kw * .26)], NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
   _h3c.set(0, 0, 0); for (const q of Q) _h3c.add(q); _h3c.multiplyScalar(1 / NQ);
   for (let k = 0; k < K; k++) { const seg = Math.floor(k / per), u = k / per - seg, p0 = Q[(seg - 1 + NQ) % NQ], p1 = Q[seg], p2 = Q[(seg + 1) % NQ], p3 = Q[(seg + 2) % NQ], u2 = u * u, u3 = u2 * u;
     for (const ax of ['x', 'y', 'z']) R[k][ax] = .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
-  const t = size * .16, pa = rig.palm.geometry.attributes.position, put = (k, v, sc, off) => pa.setXYZ(k, _h3c.x + (v.x - _h3c.x) * sc + _h3n.x * off, _h3c.y + (v.y - _h3c.y) * sc + _h3n.y * off, _h3c.z + (v.z - _h3c.z) * sc + _h3n.z * off);
+  const t = rs * .16, pa = rig.palm.geometry.attributes.position, put = (k, v, sc, off) => pa.setXYZ(k, _h3c.x + (v.x - _h3c.x) * sc + _h3n.x * off, _h3c.y + (v.y - _h3c.y) * sc + _h3n.y * off, _h3c.z + (v.z - _h3c.z) * sc + _h3n.z * off);
   put(0, _h3c, 0, t); put(1, _h3c, 0, -t);
   for (let k = 0; k < K; k++) { const v = R[k]; put(2 + k, v, .58, t * .97); put(2 + K + k, v, .9, t * .72); put(2 + 2 * K + k, v, 1.02, 0); put(2 + 3 * K + k, v, .9, -t * .72); put(2 + 4 * K + k, v, .58, -t * .97); }
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
