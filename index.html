@@ -2762,6 +2762,7 @@ function capsule(g, a, b, w0, w1) {
 }
 function richHand(g, P, size, skin) {
   g.fillStyle = skin; palmPath(g, P); g.fill();
+  { const cx = (P[0][0] + P[5][0] + P[9][0] + P[13][0] + P[17][0]) / 5, cy = (P[0][1] + P[5][1] + P[9][1] + P[13][1] + P[17][1]) / 5, r = size * .45, gr = g.createRadialGradient(cx, cy - r * .2, r * .05, cx, cy, r); gr.addColorStop(0, 'rgba(255,236,214,.4)'); gr.addColorStop(1, 'rgba(255,236,214,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); } // a soft rounded highlight in the middle of the palm
   // the fleshy pad at the base of the thumb
   { const cx = (P[1][0] + P[2][0] + P[0][0]) / 3, cy = (P[1][1] + P[2][1] + P[0][1]) / 3, r = size * .26, gr = g.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
     gr.addColorStop(0, '#f6d4ae'); gr.addColorStop(1, 'rgba(214,166,122,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
@@ -2819,8 +2820,10 @@ function drawHandShape(g, P, col, alpha, charId = 'aren') { const ST = ARM[charI
   g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = size * .035; g.beginPath(); g.moveTo(...V(V(c0, A, size * .3), N, ww * 1.18)); g.lineTo(...V(V(c0, A, size * .3), N, -ww * 1.18)); g.stroke(); g.globalAlpha = 1;
   // ---- skin: the wrist, then the hand, shaded round from the palm ----
   const pc = [(P[0][0] + P[5][0] + P[17][0] + P[9][0]) / 4, (P[0][1] + P[5][1] + P[17][1] + P[9][1]) / 4];
-  const skin = g.createRadialGradient(pc[0] - size * .2, pc[1] - size * .3, size * .1, pc[0], pc[1], size * 1.7);
-  skin.addColorStop(0, '#f6d6b0'); skin.addColorStop(.55, '#e2b78e'); skin.addColorStop(1, '#b98660');
+  // the palm and wrist share the fingers' skin tones and light direction: lit along one edge of the hand, shaded along the other
+  const hu = [P[9][0] - P[0][0], P[9][1] - P[0][1]], hl = Math.hypot(hu[0], hu[1]) || 1, hn = [-hu[1] / hl, hu[0] / hl], hw = Math.max(palmW, size * .7) * .62;
+  const skin = g.createLinearGradient(pc[0] + hn[0] * hw, pc[1] + hn[1] * hw, pc[0] - hn[0] * hw, pc[1] - hn[1] * hw);
+  skin.addColorStop(0, '#fbe2c2'); skin.addColorStop(.35, '#ebc39a'); skin.addColorStop(.78, '#cf9d74'); skin.addColorStop(1, '#a8714e');
   g.fillStyle = '#4a2a16'; g.beginPath(); g.moveTo(...V(P[0], N, ww * .92)); g.lineTo(...V(c0, N, ww * 1.0)); g.lineTo(...V(c0, N, -ww * 1.0)); g.lineTo(...V(P[0], N, -ww * .92)); g.closePath(); g.fill();
   g.fillStyle = skin; g.beginPath(); g.moveTo(...V(P[0], N, ww * .84)); g.lineTo(...V(c0, N, ww * .93)); g.lineTo(...V(c0, N, -ww * .93)); g.lineTo(...V(P[0], N, -ww * .84)); g.closePath(); g.fill();
   { const sh = g.createLinearGradient(...c0, ...V(c0, A, -size * .25)); sh.addColorStop(0, 'rgba(40,20,10,.45)'); sh.addColorStop(1, 'rgba(40,20,10,0)'); g.fillStyle = sh; g.beginPath(); g.moveTo(...V(c0, N, ww)); g.lineTo(...V(V(c0, A, -size * .25), N, ww * .9)); g.lineTo(...V(V(c0, A, -size * .25), N, -ww * .9)); g.lineTo(...V(c0, N, -ww)); g.closePath(); g.fill(); }
