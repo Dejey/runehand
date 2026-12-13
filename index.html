@@ -2958,7 +2958,8 @@ const H3_CYL = new THREE.CylinderGeometry(.86, 1, 1, 14, 1, true), H3_SPH = new 
 const H3_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
 const H3_BONES = [], H3_JR = new Array(21).fill(0);
 [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .56 * (1 - j * .1); H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
-for (const [a, b, r] of [[0, 1, .16], [1, 5, .12], [5, 9, FW[1] * .54], [9, 13, FW[2] * .54], [13, 17, FW[3] * .54], [17, 0, .15]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
+for (const [a, b, r] of [[0, 1, .16], [1, 5, .12], [17, 0, .15]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
+[[5, 1], [9, 2], [13, 3], [17, 4]].forEach(([k, i]) => H3_JR[k] = FW[i] * .56 * .86); // knuckle balls sit inside the finger: no lump where it starts
 const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
 const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * .55, 0., 1.)), uOp); }';
 const H3_RING = [0, 1, 5, 9, 13, 17];
@@ -2984,7 +2985,7 @@ function queueHand3D(P, Z, col) {
   _h3c.set(0, 0, 0); for (const i of H3_RING) _h3c.add(pts[i]); _h3c.multiplyScalar(1 / H3_RING.length);
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
   const t = size * .17, pa = rig.palm.geometry.attributes.position, N = H3_RING.length, put = (k, v, s_) => pa.setXYZ(k, v.x + _h3n.x * s_, v.y + _h3n.y * s_, v.z + _h3n.z * s_);
-  put(0, _h3c, t); put(N + 1, _h3c, -t); H3_RING.forEach((i, j) => { put(1 + j, pts[i], t * .8); put(N + 2 + j, pts[i], -t * .8); });
+  put(0, _h3c, t); put(N + 1, _h3c, -t); H3_RING.forEach((i, j) => { const v = i >= 5 ? _h3b.lerpVectors(pts[i], pts[i + 1], .22) : pts[i]; put(1 + j, v, t * .8); put(N + 2 + j, v, -t * .8); }); // knuckle points lifted a little up each finger
   pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
 }
 function renderHands3D() {
