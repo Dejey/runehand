@@ -236,6 +236,8 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <label>Hand style</label><div class="seg" data-k="handStyle"><button data-v="hidden">HIDDEN</button><button data-v="vr">VR HANDS</button><button data-v="sorcerer">SORCERER (WITH ARMS)</button></div>
     <label>Hand feel</label><div class="seg" data-k="handFeel"><button data-v="smooth">SMOOTH</button><button data-v="balanced">BALANCED</button><button data-v="snappy">SNAPPY</button></div>
     <div class="small">Smooth glides between camera readings like VR hands. Snappy follows your hand the instant a new reading arrives, a little shakier.</div>
+    <label>Low-light help</label><div class="seg" data-k="lowLight"><button data-v="auto">AUTO</button><button data-v="off">OFF</button></div>
+    <div class="small">In a dim or backlit room, the picture the hand tracker sees is brightened automatically (your preview stays the same), and the tracker holds on to your hand a little longer.</div>
     <label>Camera speed in dim light</label><div class="seg" data-k="camBoost"><button data-v="auto">AUTO BOOST</button><button data-v="off">OFF</button></div>
     <div class="small">If your webcam drops below 30 fps (usually because the room is dim), Auto shortens its exposure so it keeps sending 30 a second. The picture gets a little darker. More light on your hands always helps most.</div>
     <label>Camera resolution</label><div class="seg" data-k="camRes"><button data-v="480">480p</button><button data-v="360">360p (FASTER)</button></div>
@@ -426,7 +428,7 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ faceTrack: 'on', handStyle: 'vr', handFeel: 'balanced', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'balanced', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
 const NATIVE = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !TOUCH && DPR < 1.5, powerPreference: 'high-performance' });
@@ -2047,8 +2049,8 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/h
 const WORKER_SRC = `
 self.importScripts = (...u) => { for (const url of u) { const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); (0, eval)(x.responseText); } };
 let hl = null, fl = null, flLoading = false, FD = 'GPU', TVU = '';
-async function loadFace() { try { const mod = await import(TVU + '/vision_bundle.mjs'); const files = await mod.FilesetResolver.forVisionTasks(TVU + '/wasm');
-  fl = await mod.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: FD }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); } catch (err) { fl = null; } }
+async function loadFace() { self.postMessage({ t: 'fl', on: 1 }); try { const mod = await import(TVU + '/vision_bundle.mjs'); const files = await mod.FilesetResolver.forVisionTasks(TVU + '/wasm');
+  fl = await mod.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: FD }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); } catch (err) { fl = null; } self.postMessage({ t: 'fl', on: 0 }); }
 const r3 = v => Math.round(v * 1000) / 1000;
 function faceOut(fr) { // head angles + position, and the few expressions an avatar needs
   if (!fr || !fr.faceBlendshapes || !fr.faceBlendshapes.length) return null; const bs = {}; for (const c of fr.faceBlendshapes[0].categories) bs[c.categoryName] = c.score;
@@ -2080,13 +2082,14 @@ function startWorker() {
     const m = e.data;
     if (m.t === 'ready') { twReady = true; trackDelegate = m.delegate + ' worker'; if (m.delegate === 'CPU') tryMainGPU(); }
     else if (m.t === 'fail') { tw.terminate(); tw = null; initMainTracker(); }
+    else if (m.t === 'fl') { faceLoading = !!m.on; lastSubmit = performance.now(); }
     else if (m.t === 'res') { twBusy = false; if (m.f) { myFace = m.f; myFaceT = performance.now(); } trackMsWorker = trackMsWorker ? trackMsWorker * .8 + m.ms * .2 : m.ms; stalls = 0; if (++workerN === 40 && !benchTried && !forceCpu && trackDelegate === 'CPU worker') tryMainGPU(); if (trackMode === 'worker') trackMs = trackMsWorker; applyRes(m); maybeHelper(); submitFrame(); }
   };
   tw.onerror = () => { if (!twReady) { tw.terminate(); tw = null; initMainTracker(); } };
   tw.postMessage({ t: 'init', tv: TV, model: MODEL, numHands: +SET.hands, cpu: forceCpu });
 }
 let forceCpu = SET.trackDev === 'cpu', autoCpuTried = false, fpsHand = 0, fpsNoHand = 0, stalls = 0, trackMode = 'worker', mainMs = 0, mainN = 0, workerN = 0, benchTried = false, camFrames = 0, camFps = 0;
-function applyHands() { const o = { numHands: +SET.hands }; if (tw) tw.postMessage({ t: 'opts', o }); if (tw2) tw2.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
+function applyHands() { const o = { numHands: +SET.hands, minHandDetectionConfidence: dimMode ? .38 : .5, minHandPresenceConfidence: dimMode ? .32 : .4, minTrackingConfidence: dimMode ? .32 : .4 }; if (tw) tw.postMessage({ t: 'opts', o }); if (tw2) tw2.postMessage({ t: 'opts', o }); if (handsModel) try { handsModel.setOptions(o); } catch (e) {} }
 async function tryMainGPU() { // race a main-thread GPU tracker against the worker
   benchTried = true;
   try {
@@ -2107,7 +2110,7 @@ async function initMainTracker() {
 }
 const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 let lastVidT = -1, lastDetect = 0;
-let lastSubmit = 0, myFace = null, myFaceT = 0, allyFace = null, allyFaceT = 0;
+let faceLoading = false, lastSubmit = 0, myFace = null, myFaceT = 0, allyFace = null, allyFaceT = 0;
 const faceWanted = () => NET.open && SET.faceTrack !== 'off';
 const myFaceNow = () => myFace && performance.now() - myFaceT < 1200 ? myFace : 0;
 /* ---- a second tracker: when one can't keep up with the camera (two hands double its work), frames alternate between two ---- */
@@ -2138,18 +2141,34 @@ function submitFrame() {
   // keep the helper only if it really raised the tracking rate
   if (tw2Ready && helperEval && n > helperEval) { helperEval = n + 5000; if (trackFps < helperBase * 1.15 + 1 || trackMsWorker > helperMsBase * 1.5 + 10 || camFps < 20) stopHelper(); }
   lastVidT = video.currentTime; const target = useMain ? tw : tw2; if (useMain) { twBusy = true; lastSubmit = n; } else { tw2Busy = true; tw2At = n; }
-  const sw = Math.min(640, video.videoWidth), seq = ++seqOut;
-  createImageBitmap(video, { resizeWidth: sw, resizeHeight: Math.round(sw * video.videoHeight / video.videoWidth), resizeQuality: 'medium' })
+  const sw = Math.min(640, video.videoWidth), seq = ++seqOut, shh = Math.round(sw * video.videoHeight / video.videoWidth);
+  measureLight(n);
+  let src; if (lightGain > 1.06) { // dim or backlit: brighten (and lift the shadows a little) before the tracker looks
+    if (prepC.width !== sw || prepC.height !== shh) { prepC.width = sw; prepC.height = shh; }
+    prepX.filter = `brightness(${lightGain.toFixed(2)}) contrast(${(1 + (lightGain - 1) * .12).toFixed(2)})`; prepX.drawImage(video, 0, 0, sw, shh); src = createImageBitmap(prepC);
+  } else src = createImageBitmap(video, { resizeWidth: sw, resizeHeight: shh, resizeQuality: 'medium' });
+  src
     .then(bmp => target.postMessage({ t: 'frame', bmp, ts: performance.now(), seq, face: target === tw && faceWanted() && seq % 2 === 0 }, [bmp])).catch(() => { if (useMain) twBusy = false; else tw2Busy = false; });
 }
 let rvfcOn = false;
 function restartWorker() { stopHelper(); try { tw.terminate(); } catch (e) {} tw = null; twReady = false; twBusy = false; workerN = 0; stalls = 0; startWorker(); }
 let camBoostT = 0, slowSecs = 0, lastRescue = -1e9;
+// ---- low light ----
+const prepC = document.createElement('canvas'), prepX = prepC.getContext('2d'), lumC = document.createElement('canvas'), lumX = lumC.getContext('2d', { willReadFrequently: true }); lumC.width = 32; lumC.height = 24;
+let lightGain = 1, lightLevel = .5, lightT = 0, dimMode = false, expoTried = false;
+function measureLight(n) { // about twice a second: how bright is the middle of the picture, where the hands are?
+  if (n - lightT < 450 || SET.lowLight === 'off') { if (SET.lowLight === 'off') lightGain = 1; return; } lightT = n;
+  try { lumX.drawImage(video, 0, 0, 32, 24); const d = lumX.getImageData(6, 4, 20, 16).data; let sum = 0, k = 0; for (let i = 0; i < d.length; i += 4) { sum += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; k++; } lightLevel = sum / k / 255; } catch (e) { return; }
+  const want = clamp(.46 / Math.max(lightLevel, .04), 1, 2.8); lightGain += (want - lightGain) * .5; if (lightGain < 1.04) lightGain = 1;
+  const dim = lightLevel < .3; if (dim !== dimMode) { dimMode = dim; applyHands(); } // the tracker gets a little less picky in the dark
+  if (dim && !expoTried && camStream && !camBoosted) { expoTried = true; try { const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; // and the webcam is asked to brighten too
+    if (caps.exposureCompensation && caps.exposureCompensation.max > 0) tr.applyConstraints({ advanced: [{ exposureCompensation: caps.exposureCompensation.max * .6 }] }).catch(() => {}); } catch (e) {} }
+}
 function trackStep() {
   if (camStream && !camBoosted && SET.camBoost !== 'off' && performance.now() - camBoostT > 8000) { camBoostT = performance.now(); camBoost(); }
   // watchdog: a frame that never comes back is dropped; three in a row and the tracker is restarted
   if (tw2 && tw2Busy && performance.now() - tw2At > 1200) tw2Busy = false;
-  if (tw && twBusy && performance.now() - lastSubmit > 1200) { twBusy = false; lastSubmit = performance.now(); if (++stalls >= 3) restartWorker(); }
+  if (tw && twBusy && !faceLoading && performance.now() - lastSubmit > 1200) { twBusy = false; lastSubmit = performance.now(); if (++stalls >= 3) restartWorker(); }
   if (tw && trackMode === 'worker') { submitFrame(); return; }
   if (!handsModel || !camOn || !camStream || video.readyState < 2 || !video.videoWidth) return;
   const n = performance.now(); if (video.currentTime === lastVidT || n - lastDetect < 14) return; // only new camera frames, max ~70/s
@@ -2173,7 +2192,7 @@ function onResults(r) {
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
-  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .5) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
+  camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > (dimMode ? .8 : .5)) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
 function feed(h, d, now) {
   if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < 2) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
@@ -3332,7 +3351,7 @@ function step(now, draw) {
     if (camState === 'live' && tw && twReady && camFps >= 10 && trackFps <= 2 && workerN > 20) slowSecs++; else slowSecs = 0;
     if (slowSecs >= 4 && now - lastRescue > 30000) { slowSecs = 0; lastRescue = now; helperTried = true; stopHelper(); if (SET.trackDev !== 'cpu') forceCpu = false; restartWorker(); floatMsg('Hand tracking was stuck, restarted it', '#9ad8ff'); }
     if (camState === 'live') {
-      $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}${tw2Ready ? ' ×2' : ''}) · game ${Math.round(lastFps)}`;
+      $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}${tw2Ready ? ' ×2' : ''}) · game ${Math.round(lastFps)}${lightGain > 1.06 ? ' · light ×' + lightGain.toFixed(1) : ''}`;
       const hint = camFps && camFps < 22 ? `Your camera only sends ${camFps} frames a second. ${camBoosted ? "Dim-light boost is on; more light on your hands will still help." : camBoostNote || (SET.camBoost === "off" ? "Settings → Camera speed in dim light: Auto Boost can help." : "Trying the dim-light boost…")} Closing other apps that use the camera helps too.`
         : trackMs > 28 ? `Hand tracking is slow on this PC (${Math.round(trackMs)}ms). Settings → Hands tracked: 1 and Camera: 360p will help.`
         : lastFps && lastFps < 40 ? 'The game is running slowly. Settings → Auto resolution: Strong.' : '';
@@ -3379,7 +3398,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
