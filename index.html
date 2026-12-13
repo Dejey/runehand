@@ -2113,7 +2113,7 @@ async function initMainTracker() {
 }
 const TV = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 let lastVidT = -1, lastDetect = 0;
-let faceLoading = false, lastSubmit = 0, myFace = null, myFaceT = 0, allyFace = null, allyFaceT = 0;
+let lastCamSub = -1, faceLoading = false, lastSubmit = 0, myFace = null, myFaceT = 0, allyFace = null, allyFaceT = 0;
 const faceWanted = () => NET.open && SET.faceTrack !== 'off';
 const myFaceNow = () => myFace && performance.now() - myFaceT < 1200 ? myFace : 0;
 /* ---- a second tracker: when one can't keep up with the camera (two hands double its work), frames alternate between two ---- */
@@ -2137,13 +2137,14 @@ function startHelper() {
 }
 function stopHelper() { try { tw2 && tw2.terminate(); } catch (e) {} tw2 = null; tw2Ready = false; tw2Busy = false; }
 function submitFrame() {
-  if (!tw || !twReady || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVidT) return;
+  // only a NEW camera frame goes to the tracker: the browser tells us exactly when one arrives (camTotal); a webcam's playback clock keeps ticking between frames, so it is not a safe test
+  if (!tw || !twReady || !camOn || !camStream || video.readyState < 2 || !video.videoWidth || (rvfcOn ? camTotal === lastCamSub : video.currentTime === lastVidT)) return;
   const useMain = !twBusy, useHelp = !useMain && tw2 && tw2Ready && !tw2Busy; if (!useMain && !useHelp) return;
   const n = performance.now(); if (trackMs > 18 && curPR < maxPR() && n - lastSubmit < 40 && !tw2) return; // only throttle when both the tracker and the game are struggling
   if (useHelp && n - lastSubmit < 12) return; // don't hand both trackers the same instant
   // keep the helper only if it really raised the tracking rate
   if (tw2Ready && helperEval && n > helperEval) { helperEval = n + 5000; if (trackFps < helperBase * 1.15 + 1 || trackMsWorker > helperMsBase * 1.5 + 10 || camFps < 20) stopHelper(); }
-  lastVidT = video.currentTime; const target = useMain ? tw : tw2; if (useMain) { twBusy = true; lastSubmit = n; } else { tw2Busy = true; tw2At = n; }
+  lastVidT = video.currentTime; lastCamSub = camTotal; const target = useMain ? tw : tw2; if (useMain) { twBusy = true; lastSubmit = n; } else { tw2Busy = true; tw2At = n; }
   const sw = Math.min(640, video.videoWidth), seq = ++seqOut, shh = Math.round(sw * video.videoHeight / video.videoWidth);
   measureLight(n);
   let src; if (lightGain > 1.06) { // dim or backlit: brighten (and lift the shadows a little) before the tracker looks
