@@ -2740,8 +2740,10 @@ function handEnergy(P, sp, c) {
 // A solid, glowing "spirit hand": filled palm + thick tapered fingers drawn off-screen, then blended in, so it reads as a hand, not a skeleton.
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], PALM_IDX = [0, 1, 2, 5, 9, 13, 17], FW = [.34, .3, .31, .29, .25];
 const hC = document.createElement('canvas'), hX = hC.getContext('2d');
-function palmPath(g, P) { const Q = PALM_IDX.map(i => P[i]), n = Q.length; g.beginPath(); g.moveTo((Q[0][0] + Q[1][0]) / 2, (Q[0][1] + Q[1][1]) / 2);
-  for (let i = 1; i <= n; i++) { const a = Q[i % n], b = Q[(i + 1) % n]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } g.closePath(); }
+function palmPath(g, P) { // a smooth curve that passes through every edge point (so the palm keeps its full size)
+  const Q = PALM_IDX.map(i => P[i]), n = Q.length, t = .18; g.beginPath(); g.moveTo(Q[0][0], Q[0][1]);
+  for (let i = 0; i < n; i++) { const p0 = Q[(i - 1 + n) % n], p1 = Q[i], p2 = Q[(i + 1) % n], p3 = Q[(i + 2) % n];
+    g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t, p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t, p2[0], p2[1]); } g.closePath(); }
 function handShape(g, P, size, k) {
   palmPath(g, P);
   g.lineWidth = size * .3 * k; g.fill(); g.stroke();
@@ -2761,7 +2763,7 @@ function capsule(g, a, b, w0, w1) {
   g.arc(b[0], b[1], w1 / 2, an, an + Math.PI, true); g.lineTo(a[0] - nx * w0 / 2, a[1] - ny * w0 / 2); g.arc(a[0], a[1], w0 / 2, an + Math.PI, an + Math.PI * 2, true); g.closePath(); g.fill();
 }
 function richHand(g, P, size, skin) {
-  g.fillStyle = skin; palmPath(g, P); g.fill();
+  g.fillStyle = g.strokeStyle = skin; g.lineJoin = 'round'; g.lineWidth = size * .3; palmPath(g, P); g.fill(); g.stroke(); // the thick skin edge gives the palm its full width, as before
   { const cx = (P[0][0] + P[5][0] + P[9][0] + P[13][0] + P[17][0]) / 5, cy = (P[0][1] + P[5][1] + P[9][1] + P[13][1] + P[17][1]) / 5, r = size * .45, gr = g.createRadialGradient(cx, cy - r * .2, r * .05, cx, cy, r); gr.addColorStop(0, 'rgba(255,236,214,.4)'); gr.addColorStop(1, 'rgba(255,236,214,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); } // a soft rounded highlight in the middle of the palm
   // the fleshy pad at the base of the thumb
   { const cx = (P[1][0] + P[2][0] + P[0][0]) / 3, cy = (P[1][1] + P[2][1] + P[0][1]) / 3, r = size * .26, gr = g.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
