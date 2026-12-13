@@ -236,6 +236,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <label>Hand style</label><div class="seg" data-k="handStyle"><button data-v="hidden">HIDDEN</button><button data-v="vr">VR HANDS</button><button data-v="sorcerer">SORCERER (WITH ARMS)</button></div>
     <label>Hand feel</label><div class="seg" data-k="handFeel"><button data-v="smooth">SMOOTH</button><button data-v="balanced">BALANCED</button><button data-v="snappy">SNAPPY</button></div>
     <div class="small">Smooth glides between camera readings like VR hands. Snappy follows your hand the instant a new reading arrives, a little shakier.</div>
+    <label>Menu intro</label><div class="seg" data-k="menuIntro"><button data-v="on">ON</button><button data-v="off">OFF</button></div>
     <label>Low-light help</label><div class="seg" data-k="lowLight"><button data-v="auto">AUTO</button><button data-v="off">OFF</button></div>
     <div class="small">In a dim or backlit room, the picture the hand tracker sees is brightened automatically (your preview stays the same), and the tracker holds on to your hand a little longer.</div>
     <label>Camera speed in dim light</label><div class="seg" data-k="camBoost"><button data-v="auto">AUTO BOOST</button><button data-v="off">OFF</button></div>
@@ -428,7 +429,7 @@ function musicTick() {
 
 /* ================= RENDERER / SCENE ================= */
 const Q = TOUCH ? { pr: Math.min(DPR, 1), sh: 1024, trees: 150, grass: 700, rocks: 60 } : { pr: Math.min(DPR, 1.25), sh: 2048, trees: 320, grass: 2400, rocks: 140 };
-const SET = Object.assign({ lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'smooth', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
+const SET = Object.assign({ menuIntro: 'on', lowLight: 'auto', faceTrack: 'on', handStyle: 'vr', handFeel: 'smooth', camBoost: 'auto', trackDev: 'auto', gfx: 'balanced', hands: '2', camRes: '480', autoRes: 'gentle', minRes: .5, res: 1, fps: 'screen', shadows: true, showFps: false }, (() => { try { return JSON.parse(localStorage.getItem('runehand_settings') || '{}'); } catch (e) { return {}; } })());
 const saveSet = () => { try { localStorage.setItem('runehand_settings', JSON.stringify(SET)); } catch (e) {} };
 if ((SET.smoothVer || 0) < 1) { SET.smoothVer = 1; SET.handFeel = 'smooth'; SET.lowLight = 'auto'; if (SET.handStyle !== 'hidden' && SET.handStyle !== 'sorcerer') SET.handStyle = 'vr'; saveSet(); } // once: everyone moves to the smoothest hand settings
 const NATIVE = window.devicePixelRatio || 1;
@@ -2160,11 +2161,20 @@ function restartWorker() { stopHelper(); try { tw.terminate(); } catch (e) {} tw
 let camBoostT = 0, slowSecs = 0, lastRescue = -1e9;
 // ---- low light ----
 const prepC = document.createElement('canvas'), prepX = prepC.getContext('2d'), lumC = document.createElement('canvas'), lumX = lumC.getContext('2d', { willReadFrequently: true }); lumC.width = 32; lumC.height = 24;
-let lightGain = 1, lightLevel = .5, lightT = 0, dimMode = false, expoTried = false;
+let handLight = .5, handSeenT = 0, searchI = 0, lightGain = 1, lightLevel = .5, lightT = 0, dimMode = false, expoTried = false;
 function measureLight(n) { // about twice a second: how bright is the middle of the picture, where the hands are?
   if (n - lightT < 450 || SET.lowLight === 'off') { if (SET.lowLight === 'off') lightGain = 1; return; } lightT = n;
   try { lumX.drawImage(video, 0, 0, 32, 24); const d = lumX.getImageData(6, 4, 20, 16).data; let sum = 0, k = 0; for (let i = 0; i < d.length; i += 4) { sum += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; k++; } lightLevel = sum / k / 255; } catch (e) { return; }
-  const want = clamp(.46 / Math.max(lightLevel, .04), 1, 2.8); lightGain += (want - lightGain) * .5; if (lightGain < 1.04) lightGain = 1;
+  let want = clamp(.46 / Math.max(lightLevel, .04), 1, 2.8);
+  // the HAND matters, not the room: measure the brightness of the tracked hand itself and brighten until it stands out.
+  // Darker skin reflects less light, so a hand can be too dark for the tracker even in a well-lit room.
+  const hh = camHands.find(h => h.active && h.lm && h.lm.length === 21);
+  if (hh) { let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (const p of hh.lm) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    const bx = clamp(Math.floor(x0 * 32), 0, 31), by = clamp(Math.floor(y0 * 24), 0, 23), bw = clamp(Math.ceil((x1 - x0) * 32), 1, 32 - bx), bh = clamp(Math.ceil((y1 - y0) * 24), 1, 24 - by);
+    try { const d = lumX.getImageData(bx, by, bw, bh).data; let sum = 0, k = 0; for (let i = 0; i < d.length; i += 4) { sum += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; k++; } handLight = sum / k / 255; want = Math.max(want, clamp(.5 / Math.max(handLight, .04), 1, 2.8)); } catch (e) {}
+    handSeenT = n; searchI = 0;
+  } else if (camStream && n - handSeenT > 1500) { searchI = (searchI + 1) % 3; want = [1, 1.7, 2.4][searchI]; lightGain = want; return; } // no hand found: try normal, brighter and brightest in turn until the tracker finds one
+  lightGain += (want - lightGain) * .5; if (lightGain < 1.04) lightGain = 1;
   const dim = lightLevel < .3; if (dim !== dimMode) { dimMode = dim; applyHands(); } // the tracker gets a little less picky in the dark
   if (dim && !expoTried && camStream && !camBoosted) { expoTried = true; try { const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; // and the webcam is asked to brighten too
     if (caps.exposureCompensation && caps.exposureCompensation.max > 0) tr.applyConstraints({ advanced: [{ exposureCompensation: caps.exposureCompensation.max * .6 }] }).catch(() => {}); } catch (e) {} }
@@ -2791,8 +2801,38 @@ async function checkForUpdate() {
     if (game.state === 'title') location.replace(location.pathname + '?v=' + Date.now() + location.hash);
   } catch (e) {}
 }
-setTimeout(checkForUpdate, 2500); setInterval(checkForUpdate, 300000);
-function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.remove('cine'); setSeason(0); game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); }
+setTimeout(checkForUpdate, 2500); setTimeout(() => playMenuCut(), 60); setInterval(checkForUpdate, 300000);
+// ---- the menu intro: a camera swoop over the valley, the emblem igniting, RUNEHAND brushed on, then the menu fades in ----
+let menuCut = null;
+document.head.insertAdjacentHTML('beforeend', '<style>#titleM{transition:opacity .7s ease}body.mcut #titleM{opacity:0;pointer-events:none}</style>');
+function playMenuCut() { if (SET.menuIntro === 'off' || game.state !== 'title') return; menuCut = { t: 0, boom: false }; document.body.classList.add('mcut'); try { sfx('dcut'); } catch (e) {} }
+function endMenuCut() { menuCut = null; document.body.classList.remove('mcut'); }
+addEventListener('pointerdown', () => { if (menuCut && menuCut.t > .3) endMenuCut(); }); addEventListener('keydown', () => { if (menuCut && menuCut.t > .3) endMenuCut(); });
+function drawMenuCut(dt) {
+  const M = menuCut; if (!M) return; if (game.state !== 'title') { endMenuCut(); return; } M.t += dt; const t = M.t;
+  if (camHands.some(h => h.active && h.holdT > .4) && t > .8) { endMenuCut(); return; } // show a hand to skip
+  if (t > 3.2 && document.body.classList.contains('mcut')) document.body.classList.remove('mcut'); if (t > 3.7) { menuCut = null; return; }
+  fx.save();
+  const blk = t < .7 ? 1 - t / .7 : 0; if (blk > 0) { fx.fillStyle = `rgba(0,0,0,${blk})`; fx.fillRect(0, 0, W, H); }
+  const bar = H * .11 * (t < 2.8 ? 1 : Math.max(0, 1 - (t - 2.8) / .5)); fx.fillStyle = '#000'; fx.fillRect(0, 0, W, bar); fx.fillRect(0, H - bar, W, bar);
+  // the emblem ignites
+  if (t > 1.3 && t < 3.4) { const k = Math.min(1, (t - 1.3) / .35), out = t > 3 ? (3.4 - t) / .4 : 1, cx = W / 2, cy = H * .36, R = H * .13 * (.6 + .4 * k);
+    if (!M.boom) { M.boom = true; game.flashW = Math.max(game.flashW, .35); try { sfx('horn'); } catch (e) {} }
+    fx.globalAlpha = out; fx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + t * .4, L = R * (1.6 + .5 * Math.sin(t * 6 + i)); fx.strokeStyle = 'rgba(255,170,60,.35)'; fx.lineWidth = 3; fx.beginPath(); fx.moveTo(cx + Math.cos(a) * R * 1.05, cy + Math.sin(a) * R * 1.05); fx.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); fx.stroke(); }
+    const g = fx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.6); g.addColorStop(0, 'rgba(255,190,90,.75)'); g.addColorStop(1, 'rgba(255,120,40,0)'); fx.fillStyle = g; fx.beginPath(); fx.arc(cx, cy, R * 1.6, 0, 7); fx.fill();
+    fx.globalCompositeOperation = 'source-over'; fx.strokeStyle = '#e8b860'; fx.lineWidth = 4; fx.beginPath(); fx.arc(cx, cy, R, 0, 7); fx.stroke();
+    fx.drawImage(makeArt('PALM', '#ffb040').c, cx - R * .8, cy - R * .8, R * 1.6, R * 1.6); }
+  // RUNEHAND brushed on from left to right, with ink flecks at the brush tip
+  if (t > 1.9 && t < 3.4) { const k = Math.min(1, (t - 1.9) / .7), out = t > 3 ? (3.4 - t) / .4 : 1, y = H * .6, fs_ = Math.round(Math.min(H * .13, W * .12));
+    fx.globalAlpha = out; fx.font = `900 ${fs_}px Cinzel,Georgia`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; const tw = fx.measureText('RUNEHAND').width, x0 = W / 2 - tw / 2;
+    fx.save(); fx.beginPath(); fx.rect(x0 - 10, y - fs_, (tw + 20) * k, fs_ * 2); fx.clip(); fx.lineWidth = Math.max(4, fs_ * .06); fx.strokeStyle = '#2a1206'; fx.strokeText('RUNEHAND', W / 2, y); const tg = fx.createLinearGradient(0, y - fs_ / 2, 0, y + fs_ / 2); tg.addColorStop(0, '#ffe7a8'); tg.addColorStop(1, '#e09a3a'); fx.fillStyle = tg; fx.fillText('RUNEHAND', W / 2, y); fx.restore();
+    if (k < 1) { const bx = x0 + tw * k; fx.fillStyle = '#e8b860'; for (let i = 0; i < 6; i++) { fx.beginPath(); fx.arc(bx + rand(-10, 10), y + rand(-fs_ * .5, fs_ * .5), rand(1.5, 4), 0, 7); fx.fill(); } }
+    fx.font = `700 ${Math.round(fs_ * .22)}px Cinzel,Georgia`; fx.fillStyle = `rgba(232,184,96,${Math.min(1, (t - 2.4) * 3) * out})`; fx.fillText('— THE CURSED MARCH —', W / 2, y + fs_ * .75); }
+  if (t > .4 && t < 3.3) { fx.globalAlpha = .7 * Math.min(1, (t - .4) * 2) * (t > 2.9 ? (3.3 - t) / .4 : 1); fx.font = '600 13px Georgia'; fx.textAlign = 'right'; fx.fillStyle = '#c9a46a'; fx.fillText('click, press a key or show a hand to skip', W - 18, H - 16); }
+  fx.restore();
+}
+function toTitle() { travel = null; FXF.say('', '', 0); document.body.classList.remove('cine'); setSeason(0); game.state = 'title'; musicLevel = 0; document.body.classList.remove('playing'); showMenu('titleM'); playMenuCut(); }
 {
   const CH_IDS = Object.keys(CHARS);
   const pickChar = i => { setLocalChar(CH_IDS[i]); sfx('select'); showStory(0, 'prologue'); };
@@ -2991,7 +3031,8 @@ function queueHand3D(P, Z, col) {
   // puffed up in the middle and rounded off at the edge, all one piece (no separate bars or balls to show seams)
   _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
   const lift = (i, k) => new THREE.Vector3().lerpVectors(pts[i], pts[i + 1], k);
-  const Q = [pts[0].clone(), pts[1].clone(), lift(2, .1), lift(5, .22), lift(9, .22), lift(13, .22), lift(17, .22)], NQ = Q.length, K = H3_PK, per = K / NQ, R = rig.ring;
+  const kv = new THREE.Vector3().subVectors(pts[5], pts[17]).normalize(), out = (v, d) => v.addScaledVector(kv, d); // across the knuckles, pointing to the index side
+  const Q = [out(pts[0].clone(), size * .28), out(pts[1].clone(), size * .1), out(lift(2, .1), size * .05), out(lift(5, .22), size * FW[1] * .48), lift(9, .22), lift(13, .22), out(lift(17, .22), -size * FW[4] * .5), out(new THREE.Vector3().lerpVectors(pts[17], pts[0], .5), -size * .16), out(pts[0].clone(), -size * .3)], NQ = Q.length, /* the outline runs along the OUTER edges of the index and little fingers and round the heel of the hand, so every finger sits inside it */ K = H3_PK, per = K / NQ, R = rig.ring;
   _h3c.set(0, 0, 0); for (const q of Q) _h3c.add(q); _h3c.multiplyScalar(1 / NQ);
   for (let k = 0; k < K; k++) { const seg = Math.floor(k / per), u = k / per - seg, p0 = Q[(seg - 1 + NQ) % NQ], p1 = Q[seg], p2 = Q[(seg + 1) % NQ], p3 = Q[(seg + 2) % NQ], u2 = u * u, u3 = u2 * u;
     for (const ax of ['x', 'y', 'z']) R[k][ax] = .5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * u + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * u2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * u3); } // Catmull-Rom
@@ -3293,6 +3334,7 @@ function drawOverlay(dt) {
   if (game.flashW > 0) { fx.fillStyle = `rgba(255,245,215,${game.flashW * .8})`; fx.fillRect(0, 0, W, H); }
   if (game.flashG > 0) { fx.fillStyle = `rgba(90,255,140,${game.flashG * .25})`; fx.fillRect(0, 0, W, H); }
   if (game.dc) drawDomainCut(dt);
+  if (menuCut) drawMenuCut(dt);
 }
 
 /* ================= MENU HAND INPUT ================= */
@@ -3346,7 +3388,9 @@ function step(now, draw) {
   camSway.set(Math.sin(time * .5) * .08 + (aimH.ax - .5) * .6, Math.sin(time * .8) * .05, 0);
   const sk = game.shake * game.shake * .6;
   camera.position.set(CAM.x + camSway.x + rand(-sk, sk), CAM.y + camSway.y + rand(-sk, sk) + (travel && travel.move ? Math.abs(Math.sin(time * 5.5)) * .14 : 0), CAM.z);
-  camera.lookAt(LOOK.x + (aimH.ax - .5) * 3, LOOK.y + (.5 - aimH.ay) * 1.5, LOOK.z);
+  if (menuCut && game.state === 'title') { const u = Math.min(1, menuCut.t / 2.9), k = u * u * (3 - 2 * u), r = 1 - k; // a swoop from high over the valley down to the gate
+    camera.position.set(CAM.x + Math.sin(menuCut.t * .9) * 14 * r, CAM.y + 40 * r, CAM.z - 70 * r); camera.lookAt(LOOK.x * k, LOOK.y * k, -20 * r + LOOK.z * k); }
+  else camera.lookAt(LOOK.x + (aimH.ax - .5) * 3, LOOK.y + (.5 - aimH.ay) * 1.5, LOOK.z);
   sky.position.copy(camera.position);
   // enemies & projectiles visuals
   for (const e of enemies) animEnemy(e, dt, NET.role === 'guest');
