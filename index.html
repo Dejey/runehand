@@ -2191,6 +2191,8 @@ function onResults(r) {
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
+  { const freeH = camHands.map((h, i) => i).filter(i => camHands[i].active && !hU.has(i)), freeD = dets.map((d, i) => i).filter(i => !dU.has(i));
+    if (freeH.length === 1 && freeD.length === 1) { const hi = freeH[0], d = dets[freeD[0]], h = camHands[hi]; if (Math.hypot(d.cx - h.cx, d.cy - h.cy) > .2) h.lf = null; dU.add(freeD[0]); hU.add(hi); feed(h, d, now); } }
   dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
   camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > (dimMode ? .8 : .5)) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
@@ -2203,7 +2205,7 @@ function feed(h, d, now) {
   if (bc >= 2 || h.hist.length === 1) h.sign = best;
   // Every joint gets its own One Euro filter: it barely smooths fast motion (so it keeps up) and steadies the hand at rest.
   // The filtered joints + their speeds are then pushed forward to "now" every screen frame in tickHand.
-  if (!h.lf) h.lf = Array.from({ length: 21 }, () => [new OneEuro(1.6, 14, 4), new OneEuro(1.6, 14, 4)]);
+  const mc = dimMode ? .9 : 1.3; if (!h.lf) h.lf = Array.from({ length: 21 }, () => [new OneEuro(mc, 14, 4), new OneEuro(mc, 14, 4)]); else if (h.lf[0][0].mc !== mc) for (const q of h.lf) { q[0].mc = mc; q[1].mc = mc; }
   h.lmF = d.lm.map((p, i) => [h.lf[i][0].f(p.x, now), h.lf[i][1].f(p.y, now)]);
   h.lmV = h.lf.map(q => [q[0].dx, q[1].dx]);
   { let cx = 0, cy = 0, vx = 0, vy = 0; for (const k of PALM5) { cx += d.lm[k].x / 5; cy += d.lm[k].y / 5; vx += h.lmV[k][0] / 5; vy += h.lmV[k][1] / 5; } // how much the hand REALLY moved since the last reading: when it stops, prediction stops too
@@ -2214,9 +2216,12 @@ const PRED_LEAD = .05, PRED_MAX = .1, PALM5 = [0, 5, 9, 13, 17];
 const HAND_FEEL = { smooth: { k: 1.2, f: 1.9 }, balanced: { k: .75, f: 1.5 }, snappy: { k: .35, f: 1.1 } };
 function assembleHand(h) { // predicted joint positions for this exact screen frame
   const feel = HAND_FEEL[SET.handFeel] || HAND_FEEL.balanced, Tc0 = clamp(.55 / Math.max(trackFps || 20, 8) * feel.k, .008, .06);
-  const lead = clamp(.03 + trackMs / 1500, PRED_LEAD, .1) + Tc0 * .6 /* predict past the camera+tracker delay, plus what the glide spring holds back */, pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
+  const lead = clamp(.03 + trackMs / 1500, PRED_LEAD, .1) + Tc0 * .6 /* predict past the camera+tracker delay, plus what the glide spring holds back */, age = performance.now() / 1000 - h.tRes, overdue = age > Math.max(.13, 1.8 / Math.max(trackFps || 20, 6)), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
   let vx = 0, vy = 0; for (const k of PALM5) { vx += h.lmV[k][0]; vy += h.lmV[k][1]; } vx /= 5; vy /= 5;
-  const vr = h.vRatio ?? 1, mx = clamp(vx * pt * vr, -.05, .05), my = clamp(vy * pt * vr, -.05, .05), fp = Math.min(pt, .03);
+  // a reading overdue mid-swing means the tracker lost the hand (fast arm, motion blur): keep it gliding along its last
+  // direction and ease to a stop, instead of freezing, so the motion (and any swipe) carries on until the hand is found again
+  let pt = Math.min(age + lead, lead + .05); if (overdue) { const tau = .14; pt = lead + tau * (1 - Math.exp(-(age) / tau)); }
+  const lim = overdue ? .14 : .05, vr = overdue ? 1 : (h.vRatio ?? 1), mx = clamp(vx * pt * vr, -lim, lim), my = clamp(vy * pt * vr, -lim, lim), fp = Math.min(pt, .03);
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
   let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } cx /= 5; cy /= 5;
   h.tx = mapU(cx); h.ty = mapV(cy); // raw predicted aim: swipes are measured on this, so fast flicks keep their speed
@@ -2224,8 +2229,12 @@ function assembleHand(h) { // predicted joint positions for this exact screen fr
   // moves continuously between camera readings instead of stepping. The wrist follows quickly; finger shapes settle a bit more.
   const tn = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, tn - (h.tS || tn))); h.tS = tn;
   const Tc = Tc0, Tf = Tc * feel.f;
-  if (!h.lmS || Math.hypot(cx - h.cS[0], cy - h.cS[1]) > .25) { h.lmS = D.map(p => p.slice()); h.cS = [cx, cy]; h.cV = [0, 0]; }
+  if (!h.lmS || Math.hypot(cx - h.cS[0], cy - h.cS[1]) > .25) { h.lmS = D.map(p => p.slice()); h.cS = [cx, cy]; h.cV = [0, 0]; h.stab = [cx, cy]; }
   else {
+    // stabiliser: the target only moves once the hand has moved more than the noise; small wobbles are soaked up, real moves pass straight through
+    if (!h.stab) h.stab = [cx, cy]; const dz = dimMode ? .0075 : .0045, sx = cx - h.stab[0], sy = cy - h.stab[1], sd = Math.hypot(sx, sy);
+    if (sd > dz) { const k = (sd - dz) / sd; h.stab[0] += sx * k; h.stab[1] += sy * k; } const ox = h.stab[0] - cx, oy = h.stab[1] - cy; cx = h.stab[0]; cy = h.stab[1];
+    for (let i = 0; i < 21; i++) { D[i][0] += ox; D[i][1] += oy; }
     const om = 2 / Tc, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), pc = h.cS.slice();
     for (const a of [0, 1]) { const tgt = a ? cy : cx, ch = h.cS[a] - tgt, tmp = (h.cV[a] + om * ch) * dt; h.cV[a] = (h.cV[a] - om * tmp) * ex; h.cS[a] = tgt + (ch + tmp) * ex; }
     const kf = 1 - Math.exp(-dt / Tf);
