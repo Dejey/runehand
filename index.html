@@ -1976,7 +1976,7 @@ function onResults(r) {
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
-  dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
+  dets.forEach((d, di) => { if (dU.has(di)) return; let hi = camHands.findIndex((h, i) => !hU.has(i) && !h.active); if (hi < 0) hi = camHands.findIndex((h, i) => !hU.has(i)); if (hi < 0) return; hU.add(hi); const h = camHands[hi]; h.fresh = true; h.lf = null; h.lmD = null; h.lmS = null; h.hist.length = 0; h.ext = null; feed(h, d, now); });
   camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .5) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
 function feed(h, d, now) {
@@ -1994,12 +1994,25 @@ function feed(h, d, now) {
 }
 const PRED_LEAD = .05, PRED_MAX = .1, PALM5 = [0, 5, 9, 13, 17];
 function assembleHand(h) { // predicted joint positions for this exact screen frame
-  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .09), pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
+  const lead = clamp(.035 + trackMs / 1000, PRED_LEAD, .09) + .02 /* +20 ms makes up for the glide spring */, pt = clamp(performance.now() / 1000 - h.tRes + lead, 0, lead + .05), D = h.lmD || (h.lmD = Array.from({ length: 21 }, () => [0, 0]));
   let vx = 0, vy = 0; for (const k of PALM5) { vx += h.lmV[k][0]; vy += h.lmV[k][1]; } vx /= 5; vy /= 5;
   const mx = clamp(vx * pt, -.06, .06), my = clamp(vy * pt, -.06, .06), fp = Math.min(pt, .03);
   for (let i = 0; i < 21; i++) { D[i][0] = h.lmF[i][0] + mx + clamp((h.lmV[i][0] - vx) * fp, -.012, .012); D[i][1] = h.lmF[i][1] + my + clamp((h.lmV[i][1] - vy) * fp, -.012, .012); }
-  let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } h.dcx = cx / 5; h.dcy = cy / 5;
-  h.tx = h.ax = mapU(h.dcx); h.ty = h.ay = mapV(h.dcy);
+  let cx = 0, cy = 0; for (const k of PALM5) { cx += D[k][0]; cy += D[k][1]; } cx /= 5; cy /= 5;
+  h.tx = mapU(cx); h.ty = mapV(cy); // raw predicted aim: swipes are measured on this, so fast flicks keep their speed
+  // VR-style glide: the drawn hand follows the prediction on a critically damped spring sized to the tracking rate, so it
+  // moves continuously between camera readings instead of stepping. The wrist follows quickly; finger shapes settle a bit more.
+  const tn = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, tn - (h.tS || tn))); h.tS = tn;
+  const iv = 1 / Math.max(trackFps || 20, 8), Tc = clamp(iv * .55, .014, .055), Tf = Tc * 1.7;
+  if (!h.lmS || Math.hypot(cx - h.cS[0], cy - h.cS[1]) > .25) { h.lmS = D.map(p => p.slice()); h.cS = [cx, cy]; h.cV = [0, 0]; }
+  else {
+    const om = 2 / Tc, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), pc = h.cS.slice();
+    for (const a of [0, 1]) { const tgt = a ? cy : cx, ch = h.cS[a] - tgt, tmp = (h.cV[a] + om * ch) * dt; h.cV[a] = (h.cV[a] - om * tmp) * ex; h.cS[a] = tgt + (ch + tmp) * ex; }
+    const kf = 1 - Math.exp(-dt / Tf);
+    for (let i = 0; i < 21; i++) for (const a of [0, 1]) { const tOff = D[i][a] - (a ? cy : cx), sOff = h.lmS[i][a] - pc[a]; h.lmS[i][a] = h.cS[a] + sOff + (tOff - sOff) * kf; }
+  }
+  for (let i = 0; i < 21; i++) { D[i][0] = h.lmS[i][0]; D[i][1] = h.lmS[i][1]; } // lmD is what gets drawn
+  h.dcx = h.cS[0]; h.dcy = h.cS[1]; h.ax = mapU(h.dcx); h.ay = mapV(h.dcy);
 }
 function drawPip(dets) {
   const w = pipC.width, h = pipC.height; pip.save(); pip.translate(w, 0); pip.scale(-1, 1); pip.globalAlpha = .85; pip.drawImage(video, 0, 0, w, h); pip.restore();
@@ -2020,8 +2033,9 @@ function tickHand(h, dt) {
   if (!h.active) { h.cur = 'NONE'; h.holdT = 0; h.charge = 0; return; }
   if (h.kind === 'cam' && h.lmF) assembleHand(h);
   else { const k = 1 - Math.exp(-dt * 30); h.ax += (h.tx - h.ax) * k; h.ay += (h.ty - h.ay) * k; }
-  if (h.pax !== undefined && dt > 0) { const vx = (h.ax - h.pax) / dt * (W / H), vy = (h.ay - h.pay) / dt, k = 1 - Math.exp(-dt * 18); h.spd = (h.spd || 0) + (Math.hypot(vx, vy) - (h.spd || 0)) * k; if (Math.hypot(vx, vy) > .3) h.sang = Math.atan2(vy, vx); }
-  h.pax = h.ax; h.pay = h.ay; if (h.swipeT > 0) h.swipeT -= dt;
+  const sx_ = h.kind === 'cam' ? h.tx : h.ax, sy_ = h.kind === 'cam' ? h.ty : h.ay;
+  if (h.pax !== undefined && dt > 0) { const vx = (sx_ - h.pax) / dt * (W / H), vy = (sy_ - h.pay) / dt, k = 1 - Math.exp(-dt * 18); h.spd = (h.spd || 0) + (Math.hypot(vx, vy) - (h.spd || 0)) * k; if (Math.hypot(vx, vy) > .3) h.sang = Math.atan2(vy, vx); }
+  h.pax = sx_; h.pay = sy_; if (h.swipeT > 0) h.swipeT -= dt;
   let s = h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
