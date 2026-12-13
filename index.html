@@ -2005,6 +2005,7 @@ function classify(wl, lm, prev) {
   return { sign: map[code] || 'NONE', ext };
 }
 const AIM_M = .2, AIM_MV = .17;
+const mapUr = x => ((1 - x) - AIM_M) / (1 - 2 * AIM_M), mapVr = y => (y - AIM_MV) / (1 - 2 * AIM_MV);
 const mapU = x => clamp(((1 - x) - AIM_M) / (1 - 2 * AIM_M), 0, 1), mapV = y => clamp((y - AIM_MV) / (1 - 2 * AIM_MV), 0, 1);
 let camOn = (!TOUCH && !HASH.includes('nocam')) || HASH.includes('fakecam'), camState = 'off', handsModel = null, trackFrames = 0, trackFps = 0, lastResult = 0, camStream = null;
 const video = $('cam'), pipC = $('pip'), pip = pipC.getContext('2d');
@@ -2615,7 +2616,8 @@ function drawAllyHands(dt) {
   for (const a of allySm) { if (!a || performance.now() - a.t > 400) continue;
     a.ax += (a.tax - a.ax) * k; a.ay += (a.tay - a.ay) * k; if (!a.tlm || !a.lm) continue;
     for (let j = 0; j < 42; j++) a.lm[j] += (a.tlm[j] - a.lm[j]) * k;
-    const cx = a.ax * W, cy = a.ay * H, s = HAND_SCALE, P = []; for (let j = 0; j < 21; j++) P.push([cx + (mapU(a.lm[j * 2] / 1000) * W - cx) * s, cy + (mapV(a.lm[j * 2 + 1] / 1000) * H - cy) * s]);
+    const s = HAND_SCALE, P = []; let pcx = 0, pcy = 0; for (const k of PALM5) { pcx += a.lm[k * 2] / 5000; pcy += a.lm[k * 2 + 1] / 5000; } const ux = mapUr(pcx), vy = mapVr(pcy), cx = a.ax * W + (ux - clamp(ux, 0, 1)) * W * s, cy = a.ay * H + (vy - clamp(vy, 0, 1)) * H * s;
+    for (let j = 0; j < 21; j++) P.push([cx + (mapUr(a.lm[j * 2] / 1000) - ux) * W * s, cy + (mapVr(a.lm[j * 2 + 1] / 1000) - vy) * H * s]);
     const sp = SIGN2SPELL_OF(other, a.cur); drawHandShape(fx, P, sp ? SPELLS[sp].color : col, .5, charOf(other));
     fx.save(); fx.font = '700 13px Cinzel,Georgia'; fx.textAlign = 'center'; fx.lineWidth = 3; fx.strokeStyle = '#000'; const ty = Math.min(...P.map(p => p[1])) - 14; fx.strokeText('ALLY', cx, ty); fx.fillStyle = col; fx.fillText('ALLY', cx, ty); fx.restore(); }
 }
@@ -2867,7 +2869,8 @@ function screenPositions() {
 }
 const HAND_SCALE = .6; // the drawn hand is this much of your real hand's spread on camera
 function drawGhost(h, col) {
-  const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = HAND_SCALE, P = D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]);
+  const D = h.lmD; if (!D) return; const s = HAND_SCALE, ux = mapUr(h.dcx), vy = mapVr(h.dcy), cx = h.ax * W + (ux - clamp(ux, 0, 1)) * W * s, cy = h.ay * H + (vy - clamp(vy, 0, 1)) * H * s; // near an edge the hand slides partly off-screen instead of being squashed against it
+  const P = D.map(p => [cx + (mapUr(p[0]) - ux) * W * s, cy + (mapVr(p[1]) - vy) * H * s]);
   curZ = h.lm && h.lm.length === 21 ? h.lm.map(p => -(p.z || 0) * W / (1 - 2 * AIM_M) * s) : null;
   drawHandShape(fx, P, col, .62, charOf(h.owner));
   const sp = SIGN2SPELL[h.cur]; if (h.charge > .02 && (sp === 'gale' || sp === 'frost' || sp === 'purple')) handEnergy(P, sp, h.charge);
