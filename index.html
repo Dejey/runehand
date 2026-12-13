@@ -2728,6 +2728,7 @@ function screenPositions() {
 const HAND_SCALE = .6; // the drawn hand is this much of your real hand's spread on camera
 function drawGhost(h, col) {
   const D = h.lmD; if (!D) return; const cx = h.ax * W, cy = h.ay * H, s = HAND_SCALE, P = D.map(p => [cx + (mapU(p[0]) * W - cx) * s, cy + (mapV(p[1]) * H - cy) * s]);
+  curZ = h.lm && h.lm.length === 21 ? h.lm.map(p => -(p.z || 0) * W / (1 - 2 * AIM_M) * s) : null;
   drawHandShape(fx, P, col, .62, charOf(h.owner));
   const sp = SIGN2SPELL[h.cur]; if (h.charge > .02 && (sp === 'gale' || sp === 'frost' || sp === 'purple')) handEnergy(P, sp, h.charge);
 }
@@ -2779,6 +2780,53 @@ function richHand(g, P, size, skin) {
 }
 // VR-style hand: smooth, light and slightly see-through, a glowing rim in the spell colour, no arm (the wrist fades out).
 // Drawn solid into its own buffer first, then laid over the scene at once, so overlapping fingers don't stack up darker.
+// A real 3D hand, like VR hand tracking: a rounded tube per finger bone, a sphere per joint and a thin slab for the palm,
+// posed every frame from the tracker's 3D points and drawn in its own pass on top of the scene. Turned sideways it shows a
+// true side view (thin palm, fingers one behind another) instead of a flattened drawing.
+const H3 = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(0, 1, 0, 1, -6000, 6000), rigs: [], used: 0 };
+const H3_CYL = new THREE.CylinderGeometry(.86, 1, 1, 14, 1, true), H3_SPH = new THREE.SphereGeometry(1, 16, 12), H3_UP = new THREE.Vector3(0, 1, 0);
+const H3_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+const H3_BONES = [], H3_JR = new Array(21).fill(0);
+[[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach((fg, i) => { for (let j = 0; j < 3; j++) { const r = FW[i] * .47 * (1 - j * .12); H3_BONES.push([fg[j], fg[j + 1], r]); H3_JR[fg[j]] = Math.max(H3_JR[fg[j]], r); H3_JR[fg[j + 1]] = Math.max(H3_JR[fg[j + 1]], r * .86); } });
+for (const [a, b, r] of [[0, 1, .12], [1, 5, .085], [5, 9, FW[1] * .45], [9, 13, FW[2] * .45], [13, 17, FW[3] * .45], [17, 0, .11]]) { H3_BONES.push([a, b, r]); H3_JR[a] = Math.max(H3_JR[a], r); H3_JR[b] = Math.max(H3_JR[b], r); }
+const H3_VS = 'varying vec3 vN; void main(){ vec4 p = vec4(position, 1.); vec3 nn = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\nvN = normalize(normalMatrix * nn); gl_Position = projectionMatrix * modelViewMatrix * p; }';
+const H3_FS = 'uniform vec3 uCol; uniform vec3 uRim; uniform float uOp; varying vec3 vN; void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float rim = pow(1. - n.z, 2.); float l = .66 + .34 * max(dot(n, normalize(vec3(-.4, -.5, .75))), 0.); gl_FragColor = vec4(mix(uCol * l, uRim, clamp(rim * 1.1, 0., 1.)), uOp); }';
+const H3_RING = [0, 1, 5, 9, 13, 17];
+function makeRig() {
+  const mat = new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(0xeef2f8) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: .55 } }, vertexShader: H3_VS, fragmentShader: H3_FS, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide });
+  const g = new THREE.Group(), bones = new THREE.InstancedMesh(H3_CYL, mat, H3_BONES.length), joints = new THREE.InstancedMesh(H3_SPH, mat, 21); g.add(bones); g.add(joints); // one draw for all bones, one for all joints
+  const pg = new THREE.BufferGeometry(), N = H3_RING.length, idx = []; pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 2 * 3), 3));
+  for (let i = 0; i < N; i++) { const a = 1 + i, b = 1 + (i + 1) % N, o = N + 1; idx.push(0, a, b, o, o + b, o + a, a, o + a, o + b, a, o + b, b); } pg.setIndex(idx);
+  const palm = new THREE.Mesh(pg, mat); g.add(palm); g.frustumCulled = false; g.traverse(o => o.frustumCulled = false); H3.scene.add(g);
+  return { g, mat, bones, joints, palm };
+}
+const _h3o = new THREE.Object3D(), _h3a = new THREE.Vector3(), _h3b = new THREE.Vector3(), _h3n = new THREE.Vector3(), _h3c = new THREE.Vector3(), _h3p = Array.from({ length: 21 }, () => new THREE.Vector3());
+function queueHand3D(P, Z, col) {
+  const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2 || H3.used >= 4) return;
+  const rig = H3.rigs[H3.used] || (H3.rigs[H3.used] = makeRig()); H3.used++; rig.g.visible = true; rig.mat.uniforms.uRim.value.set(col);
+  const pts = _h3p; for (let i = 0; i < 21; i++) pts[i].set(P[i][0], P[i][1], Z ? Z[i] : 0);
+  const o = _h3o; H3_BONES.forEach(([a, b, r], k) => { _h3a.subVectors(pts[b], pts[a]); const len = _h3a.length();
+    if (len < .5) o.scale.setScalar(0); else { o.position.addVectors(pts[a], pts[b]).multiplyScalar(.5); o.quaternion.setFromUnitVectors(H3_UP, _h3a.multiplyScalar(1 / len)); o.scale.set(r * size, len, r * size); }
+    o.updateMatrix(); rig.bones.setMatrixAt(k, o.matrix); });
+  o.quaternion.identity(); for (let i = 0; i < 21; i++) { o.position.copy(pts[i]); o.scale.setScalar(H3_JR[i] * size); o.updateMatrix(); rig.joints.setMatrixAt(i, o.matrix); }
+  rig.bones.instanceMatrix.needsUpdate = rig.joints.instanceMatrix.needsUpdate = true;
+  // the palm slab: a fan across the palm points, given thickness along the palm's own facing direction
+  _h3c.set(0, 0, 0); for (const i of H3_RING) _h3c.add(pts[i]); _h3c.multiplyScalar(1 / H3_RING.length);
+  _h3n.crossVectors(_h3a.subVectors(pts[5], pts[0]), _h3b.subVectors(pts[17], pts[0])); if (_h3n.lengthSq() < 1e-6) _h3n.set(0, 0, 1); _h3n.normalize();
+  const t = size * .12, pa = rig.palm.geometry.attributes.position, N = H3_RING.length, put = (k, v, s_) => pa.setXYZ(k, v.x + _h3n.x * s_, v.y + _h3n.y * s_, v.z + _h3n.z * s_);
+  put(0, _h3c, t); put(N + 1, _h3c, -t); H3_RING.forEach((i, j) => { put(1 + j, pts[i], t * .8); put(N + 2 + j, pts[i], -t * .8); });
+  pa.needsUpdate = true; rig.palm.geometry.computeVertexNormals();
+}
+function renderHands3D() {
+  for (let i = H3.used; i < H3.rigs.length; i++) H3.rigs[i].g.visible = false;
+  if (!H3.used) return; H3.used = 0;
+  H3.cam.right = W; H3.cam.bottom = H; H3.cam.updateProjectionMatrix();
+  const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.clearDepth();
+  H3.scene.overrideMaterial = H3_DEPTH; renderer.render(H3.scene, H3.cam); // depth first, so each pixel is coloured once: even see-through, no darker overlaps
+  H3.scene.overrideMaterial = null; renderer.render(H3.scene, H3.cam);
+  renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh;
+}
+let curZ = null;
 const vrC = document.createElement('canvas'), vrX = vrC.getContext('2d');
 const VR_FING = [[-1, 2, 3, 4, .34, .25], [5, 6, 7, 8, .3, .21], [9, 10, 11, 12, .31, .21], [13, 14, 15, 16, .29, .2], [17, 18, 19, 20, .25, .17]];
 function smoothFinger(X, P, F, size, grow) {
@@ -2823,7 +2871,7 @@ function drawVRHand(g, P, col, alpha) {
   X.fillStyle = X.strokeStyle = gr; vrShape(X, P, size, 1, palmW); // no wrist or arm: the hand ends at the palm
   g.save(); g.globalAlpha = .55; g.imageSmoothingEnabled = true; g.drawImage(vrC, 0, 0, cw, ch, x0, y0, x1 - x0, y1 - y0); g.restore();
 }
-function drawHandShape(g, P, col, alpha, charId = 'aren') { if (SET.handStyle === 'hidden') return; if (SET.handStyle !== 'sorcerer') return drawVRHand(g, P, col, alpha); const ST = ARM[charId] || ARM.aren;
+function drawHandShape(g, P, col, alpha, charId = 'aren') { if (SET.handStyle === 'hidden') return; if (SET.handStyle !== 'sorcerer') { const z = curZ; curZ = null; return queueHand3D(P, z, col); } const ST = ARM[charId] || ARM.aren;
   const size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]); if (size < 2) return;
   const cv = g.canvas, maxY = g === fx ? H : cv.height, midX = (g === fx ? W : cv.width) / 2;
   const V = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k];
@@ -3145,7 +3193,7 @@ function step(now, draw) {
   adaptQuality(rdt);
   if ((++frameN & 1) || frameN < 4) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
-  drawOverlay(rdt); updHUD(); stepMs = stepMs * .9 + (performance.now() - tStep) * .1;
+  drawOverlay(rdt); renderHands3D(); updHUD(); stepMs = stepMs * .9 + (performance.now() - tStep) * .1;
   if (camState === 'live' && camTotal !== pipAt) { pipAt = camTotal; drawPip(); }
   if (now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; camFps = camFrames; camFrames = 0; frame.fpsT = now;
     if (camState === 'live' && tw && twReady && camFps >= 10 && trackFps <= 2 && workerN > 20) slowSecs++; else slowSecs = 0;
