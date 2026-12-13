@@ -2216,8 +2216,19 @@ function onResults(r) {
 let lastLost = -9;
 function feed(h, d, now) {
   if (!h.active) { h.candN = now - (h.candT || 0) < .4 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < (now - lastLost < 1.5 ? 1 : 2)) return; } // a one-frame phantom never shows; a real hand shows on its second sighting
-  h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side;
-  const c = classify(d.wl, d.lm, h.ext); h.ext = c.ext;
+  let glitch = false;
+  if (h.active && h.lm && h.lm.length === 21) {
+    const o = camHands.find(q => q !== h && q.active && q.lm && q.lm.length === 21);
+    const bb = L => { let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (const p of L) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } return [x0, y0, x1, y1]; };
+    if (o) { const a = bb(d.lm), b = bb(o.lm), ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), inter = ix * iy, sm = Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])); h.occl = sm > 0 && inter / sm > .2; /* overlap measured against the smaller hand */ } else h.occl = false;
+    if (h.occl) { // compare the finger shape (relative to the palm) with last reading
+      const pal = Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) || .1; let dev = 0; for (let k = 1; k < 21; k++) dev += Math.hypot((d.lm[k].x - d.cx) - (h.lm[k].x - h.cx), (d.lm[k].y - d.cy) - (h.lm[k].y - h.cy)); dev /= 20;
+      if (dev > pal * .15 && (h.glitchN || 0) < 6) { glitch = true; h.glitchN = (h.glitchN || 0) + 1; const dx = d.cx - h.cx, dy = d.cy - h.cy; d = { ...d, lm: h.lm.map(p => ({ x: p.x + dx, y: p.y + dy, z: p.z })), wl: h.wlLast || d.wl }; }
+      else h.glitchN = 0;
+    } else h.glitchN = 0;
+  } else h.occl = false;
+  h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side; if (!glitch) h.wlLast = d.wl;
+  const c = glitch ? { sign: h.sign, ext: h.ext } : classify(d.wl, d.lm, h.ext); h.ext = c.ext;
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
   const cnt = {}; let best = h.sign, bc = 0; for (const s of h.hist) { cnt[s] = (cnt[s] || 0) + 1; if (cnt[s] > bc) { bc = cnt[s]; best = s; } }
   if (bc >= 2 || h.hist.length === 1) h.sign = best;
@@ -2278,13 +2289,17 @@ function updCamStat() {
   $('camStat').textContent = s; $('camBtn').textContent = 'HAND CAMERA: ' + (camOn ? 'ON' : 'OFF');
 }
 // the bird (Nue): both hands open with fingers spread, thumbs hooked together. The first hand casts; the other just holds the shape.
+let pairCand = null, pairSince = 0;
 function pairSigns() {
   const [a, b] = camHands; a.pair = b.pair = null; if (!a.active || !b.active || !a.lm || !b.lm || !a.ext || !b.ext) return;
   const open = h => h.ext.filter(Boolean).length >= 3, d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), palm = Math.max(d(a.lm[0], a.lm[9]), d(b.lm[0], b.lm[9]));
   const hooked = Math.min(d(a.lm[4], b.lm[4]), d(a.lm[4], b.lm[3]), d(a.lm[3], b.lm[4])) < palm * .55;
-  if (open(a) && open(b) && hooked) { a.pair = 'BIRD'; b.pair = 'BIRDX'; return; }
+  let cand = null;
+  if (open(a) && open(b) && hooked) cand = 'BIRD';
   const ca = [a.cx, a.cy], cb = [b.cx, b.cy], dx = Math.abs(ca[0] - cb[0]), dy = Math.abs(ca[1] - cb[1]);
-  if (dy > palm * .35 && dy > dx * 1.1 && Math.hypot(dx, dy) < palm * 1.6) { const top = ca[1] < cb[1] ? a : b; a.pair = top === a ? 'ELEPHANT' : 'ELEPHANTX'; b.pair = top === b ? 'ELEPHANT' : 'ELEPHANTX'; } // one hand laid on top of the other: the elephant's head
+  const topA = ca[1] < cb[1]; if (!cand && dy > palm * .35 && dy > dx * 1.1 && Math.hypot(dx, dy) < palm * 1.6) cand = 'ELEPHANT';
+  const t_ = performance.now(); if (cand !== pairCand) { pairCand = cand; pairSince = t_; } if (!cand || t_ - pairSince < 200) return; // a two-hand sign has to hold for a fifth of a second
+  if (cand === 'BIRD') { a.pair = 'BIRD'; b.pair = 'BIRDX'; } else { a.pair = topA ? 'ELEPHANT' : 'ELEPHANTX'; b.pair = topA ? 'ELEPHANTX' : 'ELEPHANT'; } // one hand laid on top of the other: the elephant's head
 }
 const PINKY_PAIR = {}; for (const [a, b] of [['PALM', 'THREE'], ['SHAKA', 'FIST'], ['HORNS', 'POINT'], ['SHAKA', 'THUMB']]) { PINKY_PAIR[a + '|' + b] = PINKY_PAIR[b + '|' + a] = 1; } // pairs of signs that differ only by the little finger
 function tickHand(h, dt) {
@@ -2298,6 +2313,7 @@ function tickHand(h, dt) {
   if (h.kind === 'cam' && h.lm && dt > 0) { const sz = Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) + 1e-4; if (h.psz) { const g = Math.log(sz / h.psz) / dt; h.punch = (h.punch || 0) + (g - (h.punch || 0)) * Math.min(1, dt * 14); } h.psz = sz; } // > 0 while the hand rushes toward the camera
   let s = h.pair || h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
+  if (h.occl && s !== h.cur && h.cur !== 'NONE' && s !== 'NONE' && h.pair == null) { h.occT = (h.occT || 0) + dt; if (h.occT < .32) s = h.cur; } else h.occT = 0;
   if ((s === 'FIST' && h.cur === 'THUMB') || (s === 'THUMB' && h.cur === 'FIST') || PINKY_PAIR[s + '|' + h.cur]) { h.swapT = (h.swapT || 0) + dt; if (h.swapT < .2) s = h.cur; } else h.swapT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
 }
