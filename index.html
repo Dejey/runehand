@@ -938,7 +938,7 @@ const SPELLS = {
   flash: { char: 'aren', sign: 'FIST', swipe: 'any', icon: 'FISTPUNCH', name: 'Black Flash', color: '#ff2a3a', cost: 26, charge: .05, cd: 4, key: '6', desc: 'Make a fist and throw it as a fast punch: black lightning, and the hit lands many times over.' },
   heal: { char: 'aren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '7', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
   // ---- REI: shadow-puppet signs call shadow beasts ----
-  hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Shadow Hounds', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'The dog shadow: two fingers together, thumb up like an ear. Hounds run down the target, then hunt another.' },
+  hounds: { char: 'rei', sign: 'DOG', icon: 'DOG', name: 'Divine Dogs', color: '#8a9aff', cost: 18, charge: .3, cd: 1.4, key: '1', desc: 'Your first shikigami. The dog shadow: two fingers together (thumb up like an ear if you like). The dogs run down the target, then hunt another.' },
   rabbits: { char: 'rei', tame: true, sign: 'PEACE', icon: 'PEACE', name: 'Rabbit Flood', color: '#d8d8ff', cost: 26, charge: .3, cd: 7, key: '2', desc: 'Bunny ears: a flood of shadow rabbits trips up every curse on the field.' },
   frog: { char: 'rei', tame: true, sign: 'OK', icon: 'OK', name: 'Bog Toad', color: '#6aff9a', cost: 20, charge: .4, cd: 3, key: '3', desc: 'Thumb and finger make the toad\'s mouth: it rises and pins a curse with its tongue.' },
   tusker: { char: 'rei', tame: true, sign: 'FIST', icon: 'FIST', name: 'Shadow Tusker', color: '#3a6aff', cost: 45, charge: .9, cd: 5, key: '4', desc: 'A giant of shadow and floodwater drops onto the curses.' },
@@ -955,7 +955,7 @@ const SPELLS = {
 const CHARS = {
   aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'PALM2', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
     ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'PALM2', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' } },
-  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with only the Shadow Hounds. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
+  rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Starts with the Divine Dogs. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
     ult: { name: 'Shadow Garden', color: '#3a4aff', icon: 'PALM2', desc: 'Both palms: the ground turns to shadow and swallows every curse in sight.' } },
   maren: { name: 'MAREN', title: 'The Limitless', color: '#4aa8ff', pic: 'maren', ultSign: 'CROSS', blurb: 'Blue, Red and Hollow Purple at long range. Many arrows and orbs simply stop before they reach her.',
     ult: { name: 'Boundless Void', color: '#9aa8ff', icon: 'CROSS', desc: 'Cross your fingers (middle over index) when the domain bar is full: every curse in sight freezes, then shatters.' } },
@@ -963,6 +963,7 @@ const CHARS = {
 const KITS = {}, PRIMARY = {};
 for (const c in CHARS) { KITS[c] = {}; PRIMARY[c] = {}; }
 for (const [id, S] of Object.entries(SPELLS)) { (KITS[S.char][S.sign] = KITS[S.char][S.sign] || []).push(id); }
+KITS.rei.SWORD = ['hounds']; // two fingers together without the thumb still calls the dogs
 for (const c in KITS) for (const sg in KITS[c]) PRIMARY[c][sg] = KITS[c][sg].find(id => !SPELLS[id].swipe) || KITS[c][sg][0];
 const TAMED = new Set((() => { try { return JSON.parse(localStorage.getItem('runehand_tamed') || '[]'); } catch (e) { return []; } })());
 const tamedOf = owner => owner === ME ? TAMED : (players[owner] && players[owner].tamed) || new Set();
@@ -1788,7 +1789,7 @@ self.onmessage = async e => {
     try {
       const { FilesetResolver, HandLandmarker } = await import(m.tv + '/vision_bundle.mjs');
       const files = await FilesetResolver.forVisionTasks(m.tv + '/wasm');
-      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+      const o = d => ({ baseOptions: { modelAssetPath: m.model, delegate: d }, runningMode: 'VIDEO', numHands: m.numHands || 2, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
       let dg = m.cpu ? 'CPU' : 'GPU'; if (m.cpu) hl = await HandLandmarker.createFromOptions(files, o('CPU')); else try { hl = await HandLandmarker.createFromOptions(files, o('GPU')); } catch (err) { dg = 'CPU'; hl = await HandLandmarker.createFromOptions(files, o('CPU')); }
       self.postMessage({ t: 'ready', delegate: dg });
     } catch (err) { self.postMessage({ t: 'fail', msg: String(err && err.message || err) }); }
@@ -1817,7 +1818,7 @@ async function tryMainGPU() { // race a main-thread GPU tracker against the work
   try {
     const { FilesetResolver, HandLandmarker } = await import(TV + '/vision_bundle.mjs');
     const files = await FilesetResolver.forVisionTasks(TV + '/wasm');
-    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
+    handsModel = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: +SET.hands, minHandDetectionConfidence: .6, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
     trackMode = 'main'; mainN = 0; mainMs = 0;
   } catch (e) { handsModel = null; trackMode = 'worker'; }
 }
@@ -1863,6 +1864,7 @@ function onResults(r) {
   const asp = video.videoWidth / video.videoHeight || 1.33;
   const dets = L.map((lm, i) => { let cx = 0, cy = 0; for (const k of [0, 5, 9, 13, 17]) { cx += lm[k].x; cy += lm[k].y; } return { lm, wl: WL[i] || lm.map(p => ({ x: p.x * asp, y: p.y, z: p.z * asp })), cx: cx / 5, cy: cy / 5 }; });
   const HD = r.hd || []; dets.forEach((d, i) => d.side = HD[i] || '');
+  for (let i = dets.length - 1; i > 0; i--) for (let j = 0; j < i; j++) if (Math.hypot(dets[i].cx - dets[j].cx, dets[i].cy - dets[j].cy) < .09) { dets.splice(i, 1); break; } // one hand reported twice
   const pairs = []; dets.forEach((d, di) => camHands.forEach((h, hi) => { if (h.active) pairs.push([Math.hypot(d.cx - h.cx, d.cy - h.cy) + (d.side && h.side && d.side !== h.side ? .35 : 0), di, hi]); }));
   pairs.sort((a, b) => a[0] - b[0]); const dU = new Set(), hU = new Set();
   for (const [dist, di, hi] of pairs) { if (dist > .45 || dU.has(di) || hU.has(hi)) continue; dU.add(di); hU.add(hi); feed(camHands[hi], dets[di], now); }
@@ -1870,6 +1872,7 @@ function onResults(r) {
   camHands.forEach((h, i) => { if (!hU.has(i) && h.active && now - h.lastSeen > .35) { h.active = false; h.sign = 'NONE'; h.cur = 'NONE'; h.lm = null; h.lock = null; } });
 }
 function feed(h, d, now) {
+  if (!h.active) { h.candN = now - (h.candT || 0) < .15 ? (h.candN || 0) + 1 : 1; h.candT = now; h.cx = d.cx; h.cy = d.cy; if (h.candN < 3) return; } // ignore a hand until it has been seen 3 frames running
   h.active = true; h.lastSeen = now; h.lm = d.lm; h.cx = d.cx; h.cy = d.cy; if (d.side) h.side = d.side;
   const c = classify(d.wl, d.lm, h.ext); h.ext = c.ext;
   h.hist.push(c.sign); if (h.hist.length > 3) h.hist.shift();
@@ -2124,6 +2127,7 @@ function startGame(fromCh = 0) {
   hideMenus(); document.body.classList.add('playing');
   if (NET.role === 'host') netSend({ t: 'start' });
   startWave(ch.wave);
+  if (charOf(ME) === 'rei') later(4.2, () => { if (game.state === 'play') FXF.say('', 'Your Divine Dogs are ready: hold two fingers together (the dog shadow) to send them. Every other shikigami has to be tamed first.', 6.5); });
 }
 const RITUAL_LINES = { rabbits: 'A shadow that runs from me? Then I\'ll catch it.', frog: 'That toad has been watching me all night. Come here.', owl: 'Lightning in the shape of a bird. I want it.', tusker: 'This one is enormous. If I tame it, nothing gets through the gate.' };
 function maybeRitual(n) {
