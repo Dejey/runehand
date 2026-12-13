@@ -229,7 +229,7 @@ input{font:700 18px monospace;letter-spacing:4px;text-transform:uppercase;width:
     <label>Target frame rate</label><div class="seg" data-k="fps"><button data-v="30">30</button><button data-v="60">60</button><button data-v="90">90</button><button data-v="120">120</button><button data-v="144">144</button><button data-v="screen">MATCH SCREEN</button></div>
     <label>Shadows</label><div class="seg" data-k="shadows"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
     <label>Hand tracking runs on</label><div class="seg" data-k="trackDev"><button data-v="auto">AUTO</button><button data-v="gpu">GPU</button><button data-v="cpu">CPU (FREES THE GPU)</button></div>
-    <div class="small">CPU tracking runs in its own thread, so the graphics card is left entirely to the game: best for high frame rates. Auto switches to it if your frame rate drops whenever a hand is on camera.</div>
+    <div class="small">CPU tracking runs in its own thread, so the graphics card is left entirely to the game: best for high frame rates. Auto keeps it on the GPU, which tracks fastest on most PCs.</div>
     <label>Hands tracked</label><div class="seg" data-k="hands"><button data-v="1">1 (FASTER)</button><button data-v="2">2</button></div>
     <label>Camera speed in dim light</label><div class="seg" data-k="camBoost"><button data-v="auto">AUTO BOOST</button><button data-v="off">OFF</button></div>
     <div class="small">If your webcam drops below 30 fps (usually because the room is dim), Auto shortens its exposure so it keeps sending 30 a second. The picture gets a little darker. More light on your hands always helps most.</div>
@@ -1847,16 +1847,17 @@ async function openCam() {
 }
 // In dim light webcams stretch each frame's exposure and fall to 15-24 fps. If the camera lets us, cap the exposure at one
 // frame's length (darker picture, but a steady 30) and lift the brightness a little to make up for it.
-let camBoosted = false, camBoostNote = '';
+let camBoosted = false, camBoostNote = '', camBoostFailed = false, camBoostFrom = 0;
 function camBoost() {
-  if (SET.camBoost === 'off' || !camStream || camBoosted) return; const tr = camStream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return;
+  if (SET.camBoost === 'off' || !camStream || camBoosted || camBoostFailed) return; const tr = camStream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return;
   let caps; try { caps = tr.getCapabilities(); } catch (e) { return; } const st = tr.getSettings ? tr.getSettings() : {};
   const target = Math.min(30, (caps.frameRate && caps.frameRate.max) || 30); if (!camFps || camFps >= target * .85) return;
   const adv = {};
   if (caps.exposureMode && caps.exposureMode.includes('manual') && caps.exposureTime) { adv.exposureMode = 'manual'; adv.exposureTime = clamp(Math.min(st.exposureTime || 1e9, 1e4 / target * .92), caps.exposureTime.min, caps.exposureTime.max); }
   if (adv.exposureMode && caps.brightness) adv.brightness = caps.brightness.min + (caps.brightness.max - caps.brightness.min) * .62;
   if (!adv.exposureMode) { camBoostNote = 'This webcam does not let the game shorten its exposure, so more light is the only way to raise its frame rate.'; return; }
-  tr.applyConstraints({ advanced: [adv] }).then(() => { camBoosted = true; camBoostNote = ''; floatMsg('Camera sped up for dim light (picture a bit darker)', '#9ad8ff'); }).catch(() => { camBoostNote = 'The webcam refused a shorter exposure.'; });
+  camBoostFrom = camFps; tr.applyConstraints({ advanced: [adv] }).then(() => { camBoosted = true; camBoostNote = '';
+    setTimeout(() => { if (camBoosted && camFps < camBoostFrom + 4) { camUnboost(); camBoostFailed = true; camBoostNote = 'Shortening the exposure did not speed this webcam up, so it was put back. More light on your hands is the way to raise it.'; } }, 5000); floatMsg('Camera sped up for dim light (picture a bit darker)', '#9ad8ff'); }).catch(() => { camBoostNote = 'The webcam refused a shorter exposure.'; });
 }
 function camUnboost() { if (!camStream || !camBoosted) return; const tr = camStream.getVideoTracks()[0]; camBoosted = false; try { tr.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] }); } catch (e) {} }
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -1919,11 +1920,12 @@ let lastSubmit = 0;
 let tw2 = null, tw2Ready = false, tw2Busy = false, tw2At = 0, helperTried = false, helperBase = 0, helperEval = 0, seqOut = 0, seqIn = 0, lastSubmit2 = 0;
 function applyRes(m) { if (m.seq !== undefined) { if (m.seq <= seqIn) return; seqIn = m.seq; } onResults({ multiHandLandmarks: m.lm, multiHandWorldLandmarks: m.wl, hd: m.hd }); }
 function maybeHelper() {
-  if (tw2 || helperTried || !twReady || workerN < 30) return;
+  if (tw2 || helperTried || !twReady || workerN < 30 || !trackDelegate.startsWith('GPU') || SET.trackDev === 'cpu') return;
   if (trackMsWorker > 28 && camFps > trackFps * 1.25 && camFps >= 15) startHelper(); // the camera is sending frames the tracker can't take
 }
+let helperMsBase = 0;
 function startHelper() {
-  helperTried = true; helperBase = trackFps;
+  helperTried = true; helperBase = trackFps; helperMsBase = trackMsWorker;
   try { tw2 = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { tw2 = null; return; }
   tw2.onmessage = e => { const m = e.data;
     if (m.t === 'ready') { tw2Ready = true; helperEval = performance.now() + 5000; }
@@ -1939,7 +1941,7 @@ function submitFrame() {
   const n = performance.now(); if (trackMs > 18 && curPR < maxPR() && n - lastSubmit < 40 && !tw2) return; // only throttle when both the tracker and the game are struggling
   if (useHelp && n - lastSubmit < 12) return; // don't hand both trackers the same instant
   // keep the helper only if it really raised the tracking rate
-  if (tw2Ready && helperEval && n > helperEval) { helperEval = 0; if (trackFps < helperBase * 1.15 + 1) stopHelper(); }
+  if (tw2Ready && helperEval && n > helperEval) { helperEval = n + 5000; if (trackFps < helperBase * 1.15 + 1 || trackMsWorker > helperMsBase * 1.5 + 10 || camFps < 20) stopHelper(); }
   lastVidT = video.currentTime; const target = useMain ? tw : tw2; if (useMain) { twBusy = true; lastSubmit = n; } else { tw2Busy = true; tw2At = n; }
   const sw = Math.min(640, video.videoWidth), seq = ++seqOut;
   createImageBitmap(video, { resizeWidth: sw, resizeHeight: Math.round(sw * video.videoHeight / video.videoWidth), resizeQuality: 'medium' })
@@ -1947,7 +1949,7 @@ function submitFrame() {
 }
 let rvfcOn = false;
 function restartWorker() { stopHelper(); try { tw.terminate(); } catch (e) {} tw = null; twReady = false; twBusy = false; workerN = 0; stalls = 0; startWorker(); }
-let camBoostT = 0;
+let camBoostT = 0, slowSecs = 0, lastRescue = -1e9;
 function trackStep() {
   if (camStream && !camBoosted && SET.camBoost !== 'off' && performance.now() - camBoostT > 8000) { camBoostT = performance.now(); camBoost(); }
   // watchdog: a frame that never comes back is dropped; three in a row and the tracker is restarted
@@ -2888,6 +2890,8 @@ function step(now, draw) {
   drawOverlay(rdt); updHUD(); stepMs = stepMs * .9 + (performance.now() - tStep) * .1;
   if (camState === 'live' && camTotal !== pipAt) { pipAt = camTotal; drawPip(); }
   if (now - (frame.fpsT || 0) > 1000) { trackFps = trackFrames; trackFrames = 0; camFps = camFrames; camFrames = 0; frame.fpsT = now;
+    if (camState === 'live' && tw && twReady && camFps >= 10 && trackFps < 8 && workerN > 20) slowSecs++; else slowSecs = 0;
+    if (slowSecs >= 4 && now - lastRescue > 20000) { slowSecs = 0; lastRescue = now; helperTried = true; stopHelper(); if (SET.trackDev !== 'cpu') forceCpu = false; restartWorker(); floatMsg('Hand tracking was stuck, restarted it', '#9ad8ff'); }
     if (camState === 'live') {
       $('pipR').textContent = ''; $('pipStats').textContent = `camera ${camFps} · tracking ${trackFps} (${Math.round(trackMs)}ms ${trackDelegate.replace(' worker', '')}${tw2Ready ? ' ×2' : ''}) · game ${Math.round(lastFps)}`;
       const hint = camFps && camFps < 22 ? `Your camera only sends ${camFps} frames a second. ${camBoosted ? "Dim-light boost is on; more light on your hands will still help." : camBoostNote || (SET.camBoost === "off" ? "Settings → Camera speed in dim light: Auto Boost can help." : "Trying the dim-light boost…")} Closing other apps that use the camera helps too.`
@@ -2910,9 +2914,9 @@ function adaptQuality(rdt) {
   const handNow = camHands.some(h => h.active);
   if (handNow) fpsHand = fpsHand ? fpsHand * .6 + fps * .4 : fps; else fpsNoHand = fpsNoHand ? fpsNoHand * .6 + fps * .4 : fps;
   { const tgt = SET.fps === 'screen' ? refreshFps : Math.min(refreshFps, +SET.fps);
-    if (SET.trackDev === 'auto' && !autoCpuTried && tw && trackDelegate.startsWith('GPU') && fpsHand && fpsNoHand && fpsHand < tgt * .88 && fpsNoHand > fpsHand * 1.1) {
+    if (false && SET.trackDev === 'auto' && !autoCpuTried && tw && trackDelegate.startsWith('GPU') && fpsHand && fpsNoHand && fpsHand < tgt * .88 && fpsNoHand > fpsHand * 1.1) {
       autoCpuTried = true; forceCpu = true; restartWorker(); floatMsg('Hand tracking moved to the CPU to keep your frame rate up', '#9ad8ff'); }
-    else if (autoCpuTried && forceCpu && SET.trackDev === 'auto' && trackDelegate === 'CPU worker' && workerN > 60 && trackFps < 12) { forceCpu = false; restartWorker(); } }
+ }
   if (SET.showFps) $('fpsT').textContent = `${Math.round(fps)} fps · ${Math.round(curPR / NATIVE * 100)}% res`;
   if (SET.autoRes === 'off') return;
   const target = SET.fps === 'screen' ? refreshFps : Math.min(refreshFps, +SET.fps), deficit = (target - fps) / target, strength = SET.autoRes === 'strong' ? 2.2 : 1, floor = Math.max(.3, SET.minRes * NATIVE);
