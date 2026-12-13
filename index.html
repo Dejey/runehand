@@ -2443,20 +2443,33 @@ function showOver() {
 }
 const inPlayChars = () => new Set([charOf(0), ...(coop() ? [charOf(1)] : [])]);
 const runePool = () => { const ip = inPlayChars(); return RUNES.filter(r => (!r.ch || ip.has(r.ch)) && !(r.once && taken.has(r.id))); };
+// each player is offered upgrades for their OWN character (plus the general ones); in co-op both pick, then the wave starts
+const runePoolFor = c => RUNES.filter(r => (!r.ch || r.ch === c) && !(r.once && taken.has(r.id)));
+let upOpts2 = [], upTimer = 0;
 function showUpgrade() {
   game.state = 'upgrade'; game.stateT = 0; game.wardOn = false;
-  upOpts = shuffle(runePool().slice()).slice(0, 3);
+  upOpts = shuffle(runePoolFor(charOf(0)).slice()).slice(0, 3);
+  if (coop()) { const mine = new Set(upOpts.map(r => r.id)), pool = shuffle(runePoolFor(charOf(1)).slice()); upOpts2 = [...pool.filter(r => !mine.has(r.id)), ...pool.filter(r => mine.has(r.id))].slice(0, 3); }
+  else upOpts2 = [];
+  game.picked = [false, !coop()]; clearTimeout(upTimer);
+  if (coop()) upTimer = setTimeout(() => { if (game.state === 'upgrade' && !game.picked[1] && upOpts2.length) pickUpgrade(Math.floor(Math.random() * upOpts2.length), 1); }, 20000);
   renderCards(upOpts); showMenu('upM');
 }
+function waitingCards(txt) { $('cards').innerHTML = `<div class="small" style="padding:30px 10px;font-size:18px">${txt}</div>`; }
 function choose(i) {
   if (game.state !== 'upgrade') return;
-  if (NET.role === 'guest') { netSend({ t: 'pick', i }); sfx('ui'); return; }
+  if (NET.role === 'guest') { if (game.guestPicked) return; game.guestPicked = true; netSend({ t: 'pick', i }); sfx('ui'); waitingCards(`You took <b>${(upOpts[i] || {}).n || ''}</b>. Waiting for the host…`); return; }
   pickUpgrade(i);
 }
-function pickUpgrade(i) {
-  if (game.state !== 'upgrade' || !upOpts[i]) return;
-  const r = upOpts[i]; r.a(); taken.add(r.id); hideMenus();
-  fxe('sfx', 'select'); game.state = 'play'; nextWave(); if (game.state === 'play') later(.01, () => fxe('banner', r.n, r.d, 1.8));
+function pickUpgrade(i, who = 0) {
+  const opts = who ? upOpts2 : upOpts; if (game.state !== 'upgrade' || !opts[i] || (game.picked && game.picked[who])) return;
+  const r = opts[i]; r.a(); taken.add(r.id); game.picked[who] = true; fxe('sfx', 'select');
+  if (who === 0) { game.pickedName = r.n; if (!game.picked[1]) waitingCards(`You took <b>${r.n}</b>. Waiting for your ally to choose…`); }
+  else { game.allyPickName = r.n; if (!game.picked[0]) floatMsg('Your ally took ' + r.n, '#5ad8ff'); }
+  if (!game.picked.every(Boolean)) return;
+  clearTimeout(upTimer); hideMenus(); game.state = 'play'; nextWave();
+  const msg = coop() ? `You: ${game.pickedName || r.n} · Ally: ${game.allyPickName || ''}` : r.d;
+  if (game.state === 'play') later(.01, () => fxe('banner', coop() ? 'UPGRADES TAKEN' : r.n, msg, 2));
 }
 function renderCards(opts) {
   const signs = ['POINT', 'PEACE', 'THREE'];
@@ -2529,7 +2542,7 @@ function onNet(m) {
       if (m.c && CHARS[m.c]) players[1].char = m.c; if (Array.isArray(m.tm)) players[1].tamed = new Set(m.tm);
       m.h.forEach((a, i) => { const h = remoteHands[i]; if (!h) return; h.active = !!a[0]; h.tx = a[1]; h.ty = a[2]; h.sign = a[3]; h.vspell = a[4] && SPELLS[a[4]] ? a[4] : null; if (h.fresh && h.active) { h.ax = h.tx; h.ay = h.ty; h.fresh = false; } if (!h.active) h.fresh = true; if (h.active) feedAlly(i, a[1], a[2], a[5], a[3]); });
       remoteUlt = !!m.u;
-    } else if (m.t === 'pick') pickUpgrade(m.i);
+    } else if (m.t === 'pick') pickUpgrade(m.i, 1);
   } else {
     if (m.t === 'start') { clearWorld(); resetStats(); hideMenus(); game.state = 'play'; document.body.classList.add('playing'); initAudio(); }
     else if (m.t === 's') applySnap(m);
@@ -2544,7 +2557,7 @@ function snapshot() {
   for (const q of eprojs) if (!q.dead) p.push([q.id, KINDS.indexOf(q.kind) + (q.reflected ? 100 : 0), r2(q.pos.x), r2(q.pos.y), r2(q.pos.z), r2(q.vel.x), r2(q.vel.y), r2(q.vel.z)]);
   const ah = localHands().filter(h => h.active).map(h => [r2(h.ax), r2(h.ay), h.cur, r2(h.charge), packLm(h)]);
   const g = { st: game.state, hp: r2(game.hp), mh: stats.maxHp, w: game.wave, sc: game.score, u: r2(game.ult), cb: game.combo, wd: game.wardOn ? 1 : 0, mm: stats.maxMana, m: [r2(players[0].mana), r2(players[1].mana)], cd: players[1].cds, uh: r2(game.ultHold / 1.2), b: game.boss && !game.boss.dead ? r2(game.boss.hp / game.boss.maxHp) : -1, ah, ml: musicLevel, lf: game.left, k: game.kills, bs: game.best };
-  if (game.state === 'upgrade') g.op = upOpts.map(r => r.id);
+  if (game.state === 'upgrade') { g.op = (upOpts2.length ? upOpts2 : upOpts).map(r => r.id); g.gp = game.picked && game.picked[1] ? 1 : 0; }
   g.o = [r2(OX), r2(OY), r2(OZ)]; g.pl = [palA, palB, r2(palT)]; g.sn = SEASONS.indexOf(SEASON); g.ch = charOf(0);
   netSend({ t: 's', g, e, p, ev: NET.ev }); NET.ev = [];
 }
@@ -2557,7 +2570,7 @@ function applySnap(m) {
   if (g.o) gOff = g.o; if (g.pl) setPal(g.pl[0], g.pl[1], g.pl[2]);
   stats.maxHp = g.mh; stats.maxMana = g.mm; players[0].mana = g.m[0]; players[1].mana = g.m[1]; players[1].cds = g.cd; allyHands = g.ah; (g.ah || []).forEach((a, i) => feedAlly(i, a[0], a[1], a[4], a[2])); musicLevel = g.ml;
   if (g.st !== game.state) {
-    if (g.st === 'upgrade') { game.state = 'upgrade'; upOpts = (g.op || []).map(id => RUNES.find(r => r.id === id)).filter(Boolean); renderCards(upOpts); showMenu('upM'); }
+    if (g.st === 'upgrade') { game.guestPicked = false; game.state = 'upgrade'; upOpts = (g.op || []).map(id => RUNES.find(r => r.id === id)).filter(Boolean); renderCards(upOpts); showMenu('upM'); }
     else if (g.st === 'play') { game.state = 'play'; hideMenus(); document.body.classList.add('playing'); }
     else if (g.st === 'travel' || g.st === 'ending') { game.state = g.st; hideMenus(); }
     else if (g.st === 'over') { game.state = 'over'; game.best = Math.max(game.best, g.bs || 0); document.body.classList.remove('playing'); }
