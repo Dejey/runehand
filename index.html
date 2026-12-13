@@ -877,6 +877,49 @@ function buildShaman() {
   P.keep.push([staff, P.armR]);
   return P;
 }
+// Crawler Curse (grade 4): a knee-high skittering thing of legs and teeth; they come in packs and zigzag
+function buildCrawler() {
+  const P = buildHumanoid({ skin: 0x3a2a30, eye: 0xff4a2a, tY: .55, tW: .5, tH: .3, tD: .6, hY: .7, hZ: .5, hR: .3, hSy: .8, sX: .4, sY: .6, aL: .55, aR: .06, fR: .07, hX: .3, hpY: .45, lL: .45, lR: .06, baseH: 1.1 });
+  P.torso.rotation.x = .2; const leg = P.M(0x1a1014), tooth = P.M(0xf0e8d0);
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const l = part(CYL, leg, P.body, sx * .45, .5, -.25 + i * .25, .04, .6, .04); l.rotation.z = sx * 1.1; }
+  addEyes(P.head, [[-.12, .1, .24, .05], [.12, .1, .24, .05], [0, .18, .22, .04], [-.2, 0, .18, .035], [.2, 0, .18, .035]], 0xff4a2a);
+  part(BOX, P.M(0x0a0204), P.head, 0, -.1, .25, .3, .08, .08); addTeeth(P.head, -.12, .12, -.07, .3, 5, .06, true, tooth);
+  return P;
+}
+// Bloater Curse (grade 3): a swollen sac of rot on stubby legs; it bursts when it dies, and blows up at the gate
+function buildBloater() {
+  const P = buildHumanoid({ skin: 0x6a7a3a, eye: 0xfff06a, tY: 1.7, tW: 1.25, tH: 1.3, tD: 1.15, hY: 2.95, hZ: .25, hR: .32, sX: 1.1, sY: 2.2, aL: .7, aR: .12, fR: .15, hX: .45, hpY: .7, lL: .6, lR: .2, baseH: 3.2 });
+  const pus = P.M(0xc8e04a), vein = P.M(0x3a2a1a);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1.2 + (i % 3) * .45; part(SPH6, pus, P.body, Math.cos(a) * 1.15, y, Math.sin(a) * 1.05, rand(.16, .28)); }
+  for (let i = 0; i < 6; i++) { const v = part(CYL, vein, P.body, Math.cos(i) * .9, 1.7, Math.sin(i) * .85, .04, 1.8, .04); v.rotation.z = Math.cos(i * 2) * .4; }
+  part(SPH, P.M(0x1a0a06), P.body, 0, 1.6, 1.1, .45, .35, .12); addTeeth(P.body, -.3, .3, 1.75, 1.18, 6, .14, true, P.M(0xe8e0c8));
+  return P;
+}
+// Phantom Curse (grade 2): a pale hooded shape that blinks forward through space; lightning hurts it most
+function buildPhantom() {
+  const P = buildHumanoid({ skin: 0xb8c4e8, eye: 0x5ae0ff, tY: 1.95, tW: .55, tH: .8, tD: .45, hY: 2.75, hZ: .1, hR: .34, sX: .6, sY: 2.4, aL: 1.5, aR: .08, fR: .1, hX: .2, hpY: 1.1, lL: .9, lR: .08, baseH: 3.1 });
+  const robe = P.M(0x8a96c8); part(CONE, robe, P.body, 0, 1.25, 0, .85, 2.5, .75); const hood = part(CONE, P.M(0x5a6498), P.head, 0, .18, -.05, .45, .8, .45); hood.rotation.x = -.15;
+  part(SPH, P.M(0x0a0a18), P.head, 0, -.02, .16, .26, .3, .2); addEyes(P.head, [[-.1, .05, .34, .06], [.1, .05, .34, .06]], 0x5ae0ff);
+  const claw = P.M(0xdfe6ff); for (const hold of [P.holdL, P.holdR]) for (let i = -1; i <= 1; i++) part(CONE, claw, hold, i * .07, -.25, 0, .03, .5, .03).rotation.x = Math.PI;
+  return P;
+}
+// Warden Curse (grade 2): an armoured brute with a bone shield; curses near it take less damage
+function buildWarden() {
+  const P = buildHumanoid({ skin: 0x5a4a3a, eye: 0xff8a2a, tY: 2.25, tW: 1.05, tH: 1.05, tD: .85, hY: 3.45, hZ: .25, hR: .42, sX: 1.1, sY: 3.0, aL: 1.6, aR: .26, fR: .34, hX: .55, hpY: 1.2, lL: 1.15, lR: .3, baseH: 4.2 });
+  const plate = P.M(0x2a2420), bone = P.M(0xe6dcc6);
+  part(BOX, plate, P.body, 0, 2.4, .1, 2.3, 1.5, 1.4); part(BOX, plate, P.head, 0, .15, 0, .95, .55, .95); part(BOX, P.M(0xff8a2a), P.head, 0, .1, .48, .6, .08, .05);
+  for (const sx of [-1, 1]) part(SPH, plate, P.body, sx * 1.15, 3.05, 0, .5, .4, .5);
+  const sh = new THREE.Group(); P.holdL.add(sh); sh.position.set(0, .3, .45); part(BOX, bone, sh, 0, 0, 0, 1.9, 2.6, .25); for (let i = 0; i < 5; i++) part(CONE, bone, sh, -.7 + i * .35, 1.4, 0, .1, .4, .1);
+  part(SPH6, P.M(0x1a0a06), sh, 0, .2, .14, .35);
+  return P;
+}
+// Brood Mother (grade 1): a bloated many-eyed hulk with egg sacs on its back; it keeps birthing crawlers
+function buildBrood() {
+  const P = buildOgre({ skin: 0x6a3a4a, eye: 0xff4a8a, belly: 0x8a4a5a, cloth: 0x2a1018, noClub: true });
+  const egg = P.M(0xd8c0a0); for (let i = 0; i < 8; i++) { const a = i / 8 * 3.1 + .2; part(SPH, egg, P.body, Math.cos(a) * 1, 2.6 + Math.sin(a) * .8, -.95, .32, .42, .32); }
+  addEyes(P.body, [[-.6, 3.2, .7, .1], [.6, 3.2, .7, .1], [-.3, 3.5, .6, .08], [.3, 3.5, .6, .08]], 0xff4a8a);
+  return P;
+}
 // The Grudge King (special grade): black skin, a crown of horns, eyes all over its chest, a bone cleaver
 function buildWarlord() {
   const P = buildOgre({ skin: 0x2a2232, eye: 0xff2a1a, belly: 0x3a2c40, cloth: 0x5a0a14, noClub: true });
@@ -934,6 +977,11 @@ const ETYPES = {
   warlord: { name: 'The Grudge King', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord, pitch: .6 },
   warlord2: { name: 'The Hollow Choir', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord2, pitch: .6 },
   warlord3: { name: 'The Midnight Conductor', hp: 1100, speed: 1.7, dmg: 24, cd: 3.8, wind: 1.1, radius: 2.7, h: 7.7, score: 2500, ult: 35, stride: 2.6, knockRes: .92, fireMul: .75, shockMul: 1.5, boss: true, scale: 1.7, build: buildWarlord3, pitch: .6 },
+  crawler: { name: 'Crawler Curse', hp: 22, speed: 7.2, dmg: 3, cd: .8, wind: .2, radius: .65, h: 1.1, score: 35, ult: 2, stride: .4, zig: 3.2, build: buildCrawler, pitch: 2.1 },
+  bloater: { name: 'Bloater Curse', hp: 70, speed: 2.2, dmg: 16, cd: 1, wind: .4, radius: 1.3, h: 3.2, score: 120, ult: 6, stride: .7, boom: true, build: buildBloater, pitch: .9 },
+  phantom: { name: 'Phantom Curse', hp: 60, speed: 3.4, dmg: 9, cd: 1.6, wind: .5, radius: .9, h: 3.1, score: 130, ult: 7, stride: 1, blink: true, shockMul: 1.6, build: buildPhantom, pitch: 1.6 },
+  warden: { name: 'Warden Curse', hp: 260, speed: 2.1, dmg: 14, cd: 2.8, wind: .9, radius: 1.6, h: 4.2, score: 220, ult: 10, stride: 1.4, knockRes: .8, aura: 6, build: buildWarden, pitch: .85 },
+  brood: { name: 'Brood Mother', hp: 300, speed: 1.5, dmg: 18, cd: 3.2, wind: 1, radius: 1.9, h: 4, score: 300, ult: 12, stride: 1.6, knockRes: .6, spawns: 'crawler', build: buildBrood, pitch: .75 },
   wild_rabbit: { name: 'Wild Shadow Rabbit', hp: 230, speed: 7, dmg: 6, cd: .9, wind: .2, radius: .8, h: 1.9, score: 400, ult: 10, stride: .5, build: buildWildRabbit, pitch: 1.9, tames: 'rabbits' },
   wild_toad: { name: 'Wild Bog Toad', hp: 420, speed: 2.4, dmg: 14, cd: 2.2, wind: .6, radius: 1.6, h: 2.6, score: 600, ult: 14, stride: 1.2, knockRes: .4, build: buildWildToad, pitch: 1.2, tames: 'frog' },
   wild_owl: { name: 'Wild Thunder Owl', hp: 380, speed: 4.2, dmg: 12, cd: 2.4, wind: .7, radius: 1.2, h: 2.9, score: 700, ult: 14, stride: 1, range: 46, ranged: 'orb', build: buildWildOwl, pitch: 1.1, tames: 'owl' },
@@ -1194,6 +1242,8 @@ const FXF = {
   poof(x, y, z) { for (let i = 0; i < 10; i++) SMK.emit(x, y, z, rand(-1, 1), rand(.5, 2), rand(-1, 1), .7, .6, 1.6, .03, .03, .06, .7, -.2, 1); },
   shadowPool(x, z, r) { const y = terrainH(x, z) + .06, d = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x05060e, transparent: true, opacity: .9, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.set(x, y, z);
     addTemp(d, 1.1, (o, k) => { o.scale.setScalar(r * Math.min(1, k * 5)); o.material.opacity = .9 * (1 - Math.max(0, k - .5) * 2); }); for (let i = 0; i < 14; i++) SMK.emit(x + rand(-r, r) * .6, y, z + rand(-r, r) * .6, 0, rand(1, 3), 0, .8, .6, 1.4, .03, .03, .07, .8, -.5, .5); },
+  blink(x, y, z) { for (let i = 0; i < 22; i++) FX.emit(x + rand(-.6, .6), y + rand(-1.4, 1.4), z + rand(-.6, .6), rand(-3, 3), rand(-1, 2), rand(-3, 3), .4, .6, .1, .5, .85, 1, .9); sfx('lapse'); },
+  splat(x, y, z, big) { burst(x, y, z, big ? 50 : 18, [[.75, .9, .25], [.45, .55, .15]], big ? 12 : 6, .6, big ? 1 : .6, { g: 12 }); smoke(x, y, z, big ? 10 : 4, big ? 2.5 : 1.2, 1.4, .25, big ? 3 : 1); if (big) { scorch(x, z, 3.5); game.shake = Math.max(game.shake, .25); sfx('splash'); } },
   owlChain(x0, y0, z0, x1, y1, z1) { const a = new V3(x0, y0, z0), b = new V3(x1, y1, z1), m = a.clone().lerp(b, .5).add(new V3(rand(-1, 1), rand(.5, 1.5), rand(-1, 1))); bolts.push({ pts: [a, m, b], t: 0, life: .28 }); burst(x1, y1, z1, 14, [C.shock, [1, .9, .4]], 7, .35, .5); },
   floodWave(x, z) { const y = terrainH(x, z) + .3, w = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), new THREE.MeshBasicMaterial({ color: 0x3a6aff, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); w.rotation.x = -Math.PI / 2; w.position.set(x, y, z);
     addTemp(w, .9, (o, k) => { o.scale.setScalar(2 + k * 15); o.material.opacity = .75 * (1 - k); }); for (let i = 0; i < 60; i++) { const a = rand(0, 6.283); FX.emit(x + Math.cos(a) * 3, y, z + Math.sin(a) * 3, Math.cos(a) * 18, rand(2, 6), Math.sin(a) * 18, .7, .6, .2, .3, .55, 1, .85, 9, .5); } },
@@ -1362,12 +1412,13 @@ TYPES.forEach(enemyTemplate); // bake all enemy types up front so the first spaw
 // warm enemy shaders in the background, one type per frame, so neither loading nor the first spawn stalls the GPU
 let warmI = 0; const warm = () => { if (warmI >= TYPES.length) return; const r = buildEnemy(TYPES[warmI++]).root; r.position.set(0, -60, -30); scene.add(r); requestAnimationFrame(() => requestAnimationFrame(() => { scene.remove(r); warm(); })); }; setTimeout(warm, 1500);
 function spawnEnemy(type, x, z) {
-  const T = ETYPES[type], sc = rand(.92, 1.08);
+  const T = ETYPES[type], elite = !T.boss && !T.tames && game.state === 'play' && game.wave >= 4 && Math.random() < .06 + game.wave * .007, sc = rand(.92, 1.08) * (elite ? 1.28 : 1);
   if (x === undefined) x = roadX(-118) + rand(-SEASON.spread, SEASON.spread);
   if (z === undefined) z = rand(-128, -108);
   const e = makeEnemyVisual(type, x, z, sc); e.id = EID++;
   const hpMul = (1 + .12 * (game.wave - 1)) * (coop() ? 1.45 : 1);
   Object.assign(e, { hp: T.hp * hpMul, maxHp: T.hp * hpMul, speed: T.speed * rand(.9, 1.1), off: rand(-10, 10), laneX: rand(-7, 7), atkT: rand(0, T.cd * .7), wind: 0, frozenT: 0, burnT: 0, burnAcc: 0, slowT: 0, stunT: 0, kx: 0, kz: 0, summonT: 9, stopZ: T.range ? -T.range + rand(-6, 6) : -4.6 - e.r * .55 });
+  if (elite) { e.elite = true; e.hp = e.maxHp = e.maxHp * 1.9; e.speed *= 1.1; }
   if (T.boss) { game.boss = e; fxe('banner', T.name.toUpperCase(), 'A special-grade curse. Exorcise it to break the horde', 3.2); fxe('sfx', 'roar');
     if (game.story && !game.endless) later(1.5, () => fxe('say', T.name.toUpperCase(), SEASON.bossLines[game.wave >= FINAL_WAVE ? 1 : 0], 4.5)); }
   enemies.push(e); enemyById.set(e.id, e); return e;
@@ -1406,11 +1457,15 @@ function simEnemy(e, dt) {
     const tx = lerp(e.laneX, roadX(e.z) + e.off, sstep(-25, -70, e.z));
     const sp = e.speed * slow * rage, vx = clamp((tx - e.x) * .8, -sp * .6, sp * .6);
     e.x += vx * dt; e.z = Math.min(e.stopZ, e.z + sp * dt); e.mv = sp; e.nface = Math.atan2(vx, sp);
+    if (T.zig) e.x += Math.sin(time * 5 + e.off) * T.zig * dt; // crawlers skitter side to side
+    if (T.blink) { e.blinkT = (e.blinkT ?? rand(2, 3.5)) - dt; if (e.blinkT <= 0 && e.z < e.stopZ - 12) { e.blinkT = rand(2.6, 4); fxe('blink', r2(e.x), r2(e.gy + 1.5), r2(e.z)); e.z = Math.min(e.stopZ - 3, e.z + 9); e.x += rand(-2, 2); fxe('blink', r2(e.x), r2(terrainH(e.x, e.z) + 1.5), r2(e.z)); } }
+  } else if (T.boom) { strike(e); e.atGate = true; kill(e); return; // a bloater that reaches the gate bursts against it
   } else {
     e.nface = Math.atan2(-e.x, CAM.z - e.z) * .7;
     if (e.wind > 0) { e.wind -= dt * slow; e.wk = clamp(1 - e.wind / T.wind, 0, 1); if (e.wind <= 0) { e.wk = 0; e.strike = .3; strike(e); } }
     else { e.wk = 0; e.atkT += dt * slow; if (e.atkT >= T.cd / rage) { e.atkT = 0; e.wind = T.wind; if (T.pitch < 1.3 || Math.random() < .4) fxe('sfx', 'grunt', T.pitch); } }
   }
+  if (T.spawns) { e.broodT = (e.broodT ?? 3) - dt; if (e.broodT <= 0 && alive().length < 45) { e.broodT = 5.5; fxe('splat', r2(e.x), r2(e.gy + 1.5), r2(e.z), 0); for (let i = 0; i < 2; i++) spawnEnemy(T.spawns, e.x + rand(-2, 2), e.z - rand(.5, 2)); } }
   if (T.boss) {
     e.summonT -= dt;
     if (e.summonT <= 0) { e.summonT = 13; fxe('sfx', 'roar'); fxe('summon', r2(e.x), r2(e.z)); for (let i = 0; i < 2 + Math.min(3, game.wave / 5 | 0); i++) spawnEnemy('goblin', e.x + rand(-5, 5), e.z - rand(2, 6)); }
@@ -1465,19 +1520,23 @@ function animEnemy(e, dt, guest) {
 const _v = new V3();
 
 function kill(e) {
-  if (e.dead) return; e.dead = true; e.deadT = 0; e.hp = 0; e.frozenT = 0; e.frozen = false; e.burnT = 0; e.burn = false; e.wind = 0; e.wk = 0;
+  if (e.dead) return;
+  if (e.T.boom && !e.boomed) { e.boomed = true; fxe('splat', r2(e.x), r2(e.gy + 1.5), r2(e.z), 1); if (!e.atGate) later(.05, () => { for (const o of enemies) if (o !== e && !o.dead && !o.gone && Math.hypot(o.x - e.x, o.z - e.z) < 4.5 + o.r) damage(o, 45, 'shadow', { big: true }); }); }
+  e.dead = true; e.deadT = 0; e.hp = 0; e.frozenT = 0; e.frozen = false; e.burnT = 0; e.burn = false; e.wind = 0; e.wk = 0;
   game.kills++; game.combo++; game.comboT = 3;
-  const mult = Math.min(3, 1 + (game.combo - 1) * .1), pts = Math.round(e.T.score * mult);
+  const mult = Math.min(3, 1 + (game.combo - 1) * .1), pts = Math.round(e.T.score * mult * (e.elite ? 2 : 1));
   game.score += pts; game.ult = Math.min(100, game.ult + e.T.ult);
   if (stats.siphon) { game.hp = Math.min(stats.maxHp, game.hp + 3); for (const p of players) p.mana = Math.min(stats.maxMana, p.mana + 5); }
   fxe('kill', r2(e.x), r2(e.gy + e.h * .5), r2(e.z), e.T.boss ? 1 : 0, e.T.pitch, pts);
   if (e.T.tames) fxe('tamed', e.T.tames);
   if (e.T.boss) { game.boss = null; fxe('banner', 'CURSE EXORCISED!', e.T.name + ' comes apart in black smoke…', 3); game.shake = 1.2; }
 }
+let wardensUp = false;
 function damage(e, amt, kind, o = {}) {
   if (e.dead || e.gone) return 0; const T = e.T; let m = stats.dmgMul;
   if (kind === 'fire') m *= (T.fireMul || 1); if (kind === 'shock') m *= (T.shockMul || 1);
   if (e.markT > 0) m *= 1.5;
+  if (!T.boss && wardensUp) for (const w of enemies) if (w !== e && w.T.aura && !w.dead && !w.gone && Math.hypot(w.x - e.x, w.z - e.z) < w.T.aura) { m *= .55; break; }
   if (o.big && e.frozenT > 0) { m *= 1.6; e.frozenT = 0; e.frozen = false; fxe('shatter', r2(e.x), r2(e.gy + e.h * .5), r2(e.z)); }
   const d = amt * m; e.hp -= d; e.flash = .12;
   fxe('dn', r2(e.x + rand(-.4, .4)), r2(e.gy + e.h * 1.02), r2(e.z), Math.round(d), DCOL[kind] || '#fff', o.big ? 1 : 0);
@@ -2201,8 +2260,8 @@ function buildWave(n) {
   const L = []; let b = 4 + n * 3.3; if (coop()) b *= 1.4;
   const boss = isBossWave(n); if (boss) b *= .55;
   L.push('ogre'); b -= 3;
-  const pool = [['goblin', 1, 1, 5], ['archer', 2, 2, 2], ['ogre', 3, 1, 2], ['troll', 3, 3, 2], ['shaman', 4, 4, 1.4]];
-  while (b > 0) { const opts = pool.filter(p => p[2] <= n && p[1] <= b + .5); if (!opts.length) break; let tw = 0; for (const o of opts) tw += o[3]; let r = Math.random() * tw, ch = opts[0]; for (const o of opts) { r -= o[3]; if (r <= 0) { ch = o; break; } } L.push(ch[0]); b -= ch[1]; }
+  const pool = [['goblin', 1, 1, 5], ['crawler', 1.8, 2, 2.2], ['archer', 2, 2, 2], ['bloater', 2, 3, 1.6], ['ogre', 3, 1, 2], ['phantom', 2.5, 4, 1.5], ['troll', 3, 3, 2], ['warden', 4, 5, 1.1], ['shaman', 4, 4, 1.4], ['brood', 5, 6, .8]];
+  while (b > 0) { const opts = pool.filter(p => p[2] <= n && p[1] <= b + .5); if (!opts.length) break; let tw = 0; for (const o of opts) tw += o[3]; let r = Math.random() * tw, ch = opts[0]; for (const o of opts) { r -= o[3]; if (r <= 0) { ch = o; break; } } if (ch[0] === 'crawler') L.push('crawler', 'crawler', 'crawler'); else L.push(ch[0]); b -= ch[1]; }
   shuffle(L); if (boss) L.splice(Math.min(3, L.length), 0, SEASON.boss); return L;
 }
 function clearWorld() {
@@ -2356,6 +2415,7 @@ function updatePlay(dt) {
   processCasting(dt);
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 0; }
   for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].f; timers.splice(i, 1); f(); } }
+  wardensUp = enemies.some(w => w.T.aura && !w.dead && !w.gone);
   for (const e of enemies) simEnemy(e, dt);
   separate();
   for (const q of projs) simProj(q, dt);
@@ -2888,6 +2948,8 @@ function drawOverlay(dt) {
     if (NET.role === 'host') for (const h of remoteHands) { if (h.active) drawReticle(h, PCOL[1], true, 1); }
     if (NET.role === 'guest') for (const a of allyHands) drawReticle({ ax: a[0], ay: a[1], cur: a[2], charge: a[3], castFlash: 0 }, PCOL[0], true, 0);
   }
+  for (const e of enemies) if (e.elite && e.on && !e.dead && !e.gone) { const [x, y, z] = proj3(e.x, e.gy + .15, e.z); if (z < 1) { const [x2] = proj3(e.x + e.r * 1.3, e.gy + .15, e.z), rr = Math.abs(x2 - x); fx.strokeStyle = 'rgba(255,40,60,.75)'; fx.lineWidth = 3; fx.beginPath(); fx.ellipse(x, y, rr, rr * .3, 0, 0, 7); fx.stroke(); } }
+  for (const e of enemies) if (e.T.aura && e.on && !e.dead && !e.gone) { const [x, y, z] = proj3(e.x, e.gy + .2, e.z); if (z < 1) { const [x2] = proj3(e.x + e.T.aura, e.gy + .2, e.z), rr = Math.abs(x2 - x); fx.strokeStyle = 'rgba(255,150,60,.45)'; fx.lineWidth = 2; fx.beginPath(); fx.ellipse(x, y, rr, rr * .28, 0, 0, 7); fx.stroke(); } }
   for (const e of enemies) if (e.marked && e.on && !e.dead && !e.gone) { fx.strokeStyle = '#9ad8ff'; fx.lineWidth = 2; fx.beginPath(); fx.ellipse(e.tx, e.ty - 22, 9, 5, 0, 0, 7); fx.stroke(); fx.fillStyle = '#9ad8ff'; fx.beginPath(); fx.arc(e.tx, e.ty - 22, 2.5, 0, 7); fx.fill(); }
   if (game.sightT > 0) { fx.fillStyle = `rgba(150,210,255,${game.sightT * .15})`; fx.fillRect(0, 0, W, H); game.sightT -= dt; }
   for (const m of comps) { const [x, y, z] = proj3(m.P.root.position.x, m.P.root.position.y + 3.1, m.P.root.position.z); if (z > 1) continue;
@@ -3059,7 +3121,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), camStats: () => ({ helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
