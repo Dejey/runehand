@@ -1013,13 +1013,13 @@ const SPELLS = {
   lapse: { char: 'maren', sign: 'PEACE', icon: 'PEACE', name: 'Blue Points', color: '#4aa8ff', cost: 8, charge: .18, cd: .42, key: '1', repeat: true, desc: 'Small points of attraction fired fast at long range. Hold to keep firing.' },
   gale: { char: 'maren', sign: 'POINT', icon: 'POINT', name: 'Reversal: Red', color: '#ff3a3a', cost: 22, charge: .3, cd: 3, key: '2', desc: 'Red gathers at your fingertip: a blast of repulsion hurls everything away.' },
   frost: { char: 'maren', sign: 'PALM', icon: 'PALM', name: 'Lapse: Blue', color: '#4aa8ff', cost: 28, charge: .45, cd: 5, key: '3', desc: 'An open hand pulls: curses are dragged together and pinned in place.' },
-  purple: { char: 'maren', sign: 'SWORD', icon: 'SWORD', name: 'Hollow Purple', color: '#b04aff', cost: 60, charge: 1.4, cd: 9, key: '4', desc: 'Two blade fingers: Blue and Red crash together into a sphere that erases the lane.' },
+  purple: { char: 'maren', sign: 'HORNS', icon: 'HORNS', name: 'Hollow Purple', color: '#b04aff', cost: 60, charge: 1.4, cd: 9, key: '4', desc: 'Index and pinky out, the rest folded (the merge sign): Blue and Red crash together into a sphere that erases the lane.' },
   sight: { char: 'maren', sign: 'SHAKA', icon: 'SHAKA', name: 'Clear Sight', color: '#9ad8ff', cost: 25, charge: .3, cd: 10, key: '5', desc: 'See every curse at once: all of them take 50% more damage for 6 seconds.' },
   mend2: { char: 'maren', sign: 'THUMB', icon: 'THUMB', name: 'Reverse Technique', color: '#7dff8a', cost: 30, charge: .55, cd: 10, key: '6', heal: true, desc: 'Turn cursed energy back on itself to mend the gate.' },
 };
 const CHARS = {
-  aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'PALM2', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
-    ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'PALM2', desc: 'Both palms up when the domain bar is full: everything in sight is cut apart.' } },
+  aren: { name: 'AREN', title: 'The Cutting Seal', color: '#ff5a6a', pic: 'aren', ultSign: 'SHRINE', blurb: 'Sukuna-style: Dismantle, World Cutting Slash, Spiderweb, Cleave, Open and Black Flash.',
+    ult: { name: 'Domain Expansion', color: '#ff2a4a', icon: 'SHRINE', desc: 'The shrine seal when the domain bar is full: middle and ring fingers up, index and pinky curled (press both hands together like that if you like). Everything in sight is cut apart.' } },
   rei: { name: 'REI', title: 'Shadow Summoner', color: '#8a9aff', pic: 'rei', ultSign: 'PALM2', blurb: 'Every shikigami from the start: Divine Dogs, Rabbit Flood, Bog Toad, Thunder Owl and the Great Tusker. Beat each wild shikigami in a taming ritual to make it yours: rabbits, toad, owl, and the great tusker.',
     ult: { name: 'Shadow Garden', color: '#3a4aff', icon: 'PALM2', desc: 'Both palms: the ground turns to shadow and swallows every curse in sight.' } },
   maren: { name: 'MAREN', title: 'The Limitless', color: '#4aa8ff', pic: 'maren', ultSign: 'CROSS', blurb: 'Blue, Red and Hollow Purple at long range. Many arrows and orbs simply stop before they reach her.',
@@ -1101,7 +1101,7 @@ function smoothPts(P, it = 2) { for (let n = 0; n < it; n++) { const Q = []; for
 function capsulePts(x0, y0, x1, y1, r) { const a = Math.atan2(y1 - y0, x1 - x0), P = []; for (let i = 0; i <= 8; i++) { const t = a - Math.PI / 2 + i / 8 * Math.PI; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); } for (let i = 0; i <= 8; i++) { const t = a + Math.PI / 2 + i / 8 * Math.PI; P.push([x0 + Math.cos(t) * r, y0 + Math.sin(t) * r]); } return P; }
 function inkShape(g, P, fill, w = 2.6) { g.fillStyle = fill; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); rpath(g, P, true, w); }
 function splash(g, cx, cy, r, col) { g.save(); g.globalAlpha = .3; g.fillStyle = col; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(cx + AR() * r * .3, cy + AR() * r * .3, r * (.6 + Math.abs(AR()) * .4), 0, 7); g.fill(); } g.restore(); }
-const POSES = { DOG: [1, 1, 0, 0, 'up2', 'sword'], OK: [0, 1, 1, 1, 'ok'], CROSS: [1, 1, 0, 0, 'in', 'cross'], SWORD: [1, 1, 0, 0, 'in', 'sword'], POINT: [1, 0, 0, 0, 'in'], PEACE: [1, 1, 0, 0, 'in'], THREE: [1, 1, 1, 0, 'in'], PALM: [1, 1, 1, 1, 'out'], FIST: [0, 0, 0, 0, 'in'], HORNS: [1, 0, 0, 1, 'in'], SHAKA: [0, 0, 0, 1, 'out'], THUMB: [0, 0, 0, 0, 'up'] };
+const POSES = { DOG: [1, 1, 0, 0, 'up2', 'sword'], OK: [0, 1, 1, 1, 'ok'], CROSS: [1, 1, 0, 0, 'in', 'cross'], SWORD: [1, 1, 0, 0, 'in', 'sword'], POINT: [1, 0, 0, 0, 'in'], PEACE: [1, 1, 0, 0, 'in'], THREE: [1, 1, 1, 0, 'in'], PALM: [1, 1, 1, 1, 'out'], FIST: [0, 0, 0, 0, 'in'], HORNS: [1, 0, 0, 1, 'in'], SHRINE: [0, 1, 1, 0, 'in'], SHAKA: [0, 0, 0, 1, 'out'], THUMB: [0, 0, 0, 0, 'up'] };
 function drawHandPic(g, pose, ox, oy, sc) {
   g.save(); g.translate(ox, oy); g.scale(sc, sc);
   const F = pose[5] === 'cross' ? [[47, 46, 16, 8.5], [61, 47, -14, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : pose[5] === 'sword' ? [[52, 44, 0, 8], [61, 47, 0, 8.5], [71, 43, 4, 8.5], [82, 34, 9, 7.5]] : [[47, 42, -6, 8.5], [59, 47, -1, 9], [71, 43, 4, 8.5], [82, 34, 9, 7.5]], ext = pose.slice(0, 4), th = pose[4];
@@ -1939,7 +1939,7 @@ function classify(wl, lm, prev) {
   const ku = [lm[9].x - lm[5].x, lm[9].y - lm[5].y], kl = Math.hypot(ku[0], ku[1]) || 1; // knuckle line, index -> middle
   const crossed = code === 12 && ((lm[8].x - lm[5].x) * ku[0] + (lm[8].y - lm[5].y) * ku[1]) / kl > ((lm[12].x - lm[5].x) * ku[0] + (lm[12].y - lm[5].y) * ku[1]) / kl + kl * .15;
   const ring = code === 7 && d3(wl[4], wl[8]) < d3(wl[5], wl[9]) * 1.4;              // thumb and index touching, other three up
-  const map = { 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: crossed ? 'CROSS' : sword ? (thumbOut ? 'DOG' : 'SWORD') : 'PEACE', 7: ring ? 'OK' : 'NONE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
+  const map = { 6: 'SHRINE', 0: thumbUp ? 'THUMB' : 'FIST', 8: 'POINT', 12: crossed ? 'CROSS' : sword ? (thumbOut ? 'DOG' : 'SWORD') : 'PEACE', 7: ring ? 'OK' : 'NONE', 14: 'THREE', 15: 'PALM', 9: 'HORNS', 1: 'SHAKA' };
   // OK / toad: thumb tip touching the index tip with at least two of the other fingers up, however straight the tracker thinks the curled index is
   const okRing = d3(wl[4], wl[8]) < d3(wl[5], wl[9]) * 1.5 && (ext[1] ? 1 : 0) + (ext[2] ? 1 : 0) + (ext[3] ? 1 : 0) >= 2 && d3(wl[0], wl[8]) < d3(wl[0], wl[12]) * .92;
   if (okRing) return { sign: 'OK', ext };
@@ -2227,6 +2227,7 @@ function processCasting(dt) {
     const ch = charOf(h.owner), pl = players[h.owner];
     if (h.cur === 'PALM' && CHARS[ch].ultSign === 'PALM2') { palms++; if (palmOwner < 0) palmOwner = h.owner; }
     if (h.cur === 'CROSS' && CHARS[ch].ultSign === 'CROSS') crossOwner = h.owner;
+    if (h.cur === 'SHRINE' && CHARS[ch].ultSign === 'SHRINE') crossOwner = h.owner;
     h.charge = 0;
     const keyed = h.kind === 'virt' || !!h.vspell, list = h.vspell ? [h.vspell] : (kitOf(h.owner)[h.cur] || []);
     if (!list.length) continue;
@@ -2312,7 +2313,7 @@ function setPal(a, b, t) {
 let SCRIPT = {
   1: [['', 'A paper talisman drifts down out of the dark. It is written in Maren\'s hand.'], ['MAREN', 'Aren. If this reaches you, the gate still stands. Every curse you exorcise weakens the stone.'], ['MAREN', 'Come up the shrine road. Bring the seals.'], ['AREN', 'She\'s alive. Hold on, Maren. I\'m coming.']],
   2: [['THE GRUDGE KING', 'You cut down a shell, little sorcerer. I am three hundred years of fear. I do not die.'], ['', 'The Grudge King melts into black smoke and pours up the road, toward Dreadmaw.'], ['AREN', 'Then I\'ll cut the stone itself.']],
-  3: [['', 'The lanterns gutter out one by one. Ahead, seals are still being cast.'], ['MAREN', 'Aren, listen. The stone feeds on fear. Don\'t give it any.'], ['MAREN', 'When the King comes, raise both hands. Open your domain.'], ['AREN', 'Both hands. I remember.']],
+  3: [['', 'The lanterns gutter out one by one. Ahead, seals are still being cast.'], ['MAREN', 'Aren, listen. The stone feeds on fear. Don\'t give it any.'], ['MAREN', 'When the King comes, make the shrine seal. Open your domain.'], ['AREN', 'Both hands. I remember.']],
 };
 let ENDING = [['', 'The Grudge King comes apart, and the Grudgestone splits from top to bottom.'], ['', 'Three hundred years of light pour out of it.'], ['MAREN', '…You came.'], ['AREN', 'You taught me seven seals. I only needed the last one.'], ['', 'Dawn breaks over Emberfall. The march is over.']];
 const SEASONS = [
@@ -2403,7 +2404,7 @@ function startWave(n) {
   if (ci >= 0 && game.story && !game.endless) fxe('banner', CHAPTERS[ci].title, CHAPTERS[ci].sub, 3.6);
   else fxe('banner', boss ? (n === FINAL_WAVE ? 'THE FINAL WAVE' : `WAVE ${n} — ${bossName()}`) : beat ? beat[0] : `WAVE ${n}`, boss ? 'The ground trembles…' : beat ? `Wave ${n} · ${beat[1]}` : pick(FLAVOR), 2.8);
   fxe('sfx', 'horn'); musicLevel = boss ? 2 : 1; maybeRitual(n);
-  if (n === FINAL_WAVE && game.story && !game.endless) { game.ult = 100; const fs_ = SEASON.finalSay || ['MAREN', 'Now, Aren! Raise both hands and open your domain!']; later(3.2, () => fxe('say', fs_[0], fs_[1], 5)); }
+  if (n === FINAL_WAVE && game.story && !game.endless) { game.ult = 100; const fs_ = SEASON.finalSay || ['MAREN', 'Now, Aren! Make the shrine seal and open your domain!']; later(3.2, () => fxe('say', fs_[0], fs_[1], 5)); }
 }
 function updatePlay(dt) {
   game.phaseT += dt;
@@ -2695,7 +2696,7 @@ function updHUD() {
   setBar('mpI', pl.mana / stats.maxMana); setTxt('mpT', `CURSED ENERGY ${Math.floor(pl.mana)}`);
   setBar('alI', ally.mana / stats.maxMana); setTxt('alT', `ALLY CURSED ENERGY ${Math.floor(ally.mana)}`);
   setBar('ulI', game.ult / 100); $('ulBar').classList.toggle('full', game.ult >= 100);
-  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'DOMAIN READY — HOLD DOMAIN' : (CHARS[charOf(ME)].ultSign === 'CROSS' ? 'DOMAIN READY — CROSS YOUR FINGERS' : 'DOMAIN READY — RAISE BOTH PALMS')) : 'DOMAIN');
+  setTxt('ulT', game.ult >= 100 ? (TOUCH ? 'DOMAIN READY — HOLD DOMAIN' : (CHARS[charOf(ME)].ultSign === 'CROSS' ? 'DOMAIN READY — CROSS YOUR FINGERS' : CHARS[charOf(ME)].ultSign === 'SHRINE' ? 'DOMAIN READY — MAKE THE SHRINE SEAL' : 'DOMAIN READY — RAISE BOTH PALMS')) : 'DOMAIN');
   const playing = game.state !== 'title';
   setTxt('waveT', playing && game.wave ? `WAVE ${game.wave}` : ''); setTxt('waveS', playing && game.wave ? `${game.story && !game.endless ? 'Chapter ' + ROMAN[chapterOf(game.wave)] + ' · ' : ''}${game.left} curses remain` : '');
   const bf = NET.role === 'guest' ? game.bossFrac : game.boss && !game.boss.dead ? game.boss.hp / game.boss.maxHp : -1;
