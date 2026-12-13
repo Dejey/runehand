@@ -7,7 +7,7 @@ Weave cursed energy through real hand signs on your webcam and hold the gate of 
 Three playable sorcerers, each with their own hand signs, techniques, arm and domain:
 
 - **Aren, the Cutting Seal** (Sukuna-style): flat hand swept sideways = Dismantle · two blade fingers swept sideways = World Cutting Slash · flat hand slammed down = Spiderweb · V = Cleave · pointed finger, held = Open · fist thrown as a punch = Black Flash · thumbs up = Reverse Technique · shrine seal (middle and ring up, index and pinky curled) = Domain Expansion
-- **Rei, the Shadow Summoner** (shadow-puppet signs): dog (two fingers together) = Divine Dogs (a black and a white wolf) · bunny ears = Rabbit Flood · OK ring = Bog Toad · fist = Shadow Tusker · thumb-and-pinky wings = Thunder Owl · thumbs up = Shadow Mend · both palms = Shadow Garden. Every shikigami is available from the start.
+- **Rei, the Shadow Summoner** (shadow-puppet signs): dog (two fingers together) = Divine Dogs (a black and a white wolf) · bunny ears = Rabbit Flood · OK ring = Bog Toad · fist = Shadow Tusker · the two-hand bird (thumbs hooked, fingers spread like wings) = Thunder Owl (Nue) · thumbs up = Shadow Mend · both palms = Shadow Garden. Every shikigami is available from the start.
 - **Maren, the Limitless**: V = Blue Points · fingertip point = Reversal: Red · open palm = Lapse: Blue · index and pinky out = Hollow Purple · thumb-and-pinky = Clear Sight · thumbs up = Reverse Technique · crossed fingers = Boundless Void. Many arrows and orbs simply stop before reaching her.
 
 The story's other sorcerers stand beside you at the barricade, speak in the story scenes and fight alongside you.
