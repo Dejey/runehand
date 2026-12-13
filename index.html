@@ -1994,7 +1994,8 @@ function classify(wl, lm, prev) {
   });
   const palm = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
   let minY = 9; for (let k = 5; k <= 20; k++) minY = Math.min(minY, lm[k].y);
-  const thumbUp = lm[4].y < minY - palm * .3 && lm[4].y < lm[3].y && lm[3].y < lm[2].y;
+  const tUp = lm[2].y - lm[4].y, tSide = Math.abs(lm[4].x - lm[2].x), thumbOutOfFist = Math.hypot(lm[4].x - lm[5].x, lm[4].y - lm[5].y) > palm * .4 || lm[5].y - lm[4].y > palm * .2;
+  const thumbUp = thumbOutOfFist && tUp > palm * .32 && tUp > tSide * .9 && lm[4].y < lm[5].y; void minY; // thumb out of the fist and pointing up, within about 45 degrees
   const code = (ext[0] ? 8 : 0) | (ext[1] ? 4 : 0) | (ext[2] ? 2 : 0) | (ext[3] ? 1 : 0);
   // index + middle held together like a blade = SWORD (Dismantle); spread into a V = PEACE (Cleave)
   const sword = code === 12 && d3(wl[8], wl[12]) < d3(wl[5], wl[9]) * 1.6;
@@ -2294,6 +2295,7 @@ function tickHand(h, dt) {
   if (h.kind === 'cam' && h.lm && dt > 0) { const sz = Math.hypot(h.lm[0].x - h.lm[9].x, h.lm[0].y - h.lm[9].y) + 1e-4; if (h.psz) { const g = Math.log(sz / h.psz) / dt; h.punch = (h.punch || 0) + (g - (h.punch || 0)) * Math.min(1, dt * 14); } h.psz = sz; } // > 0 while the hand rushes toward the camera
   let s = h.pair || h.sign;
   if (s === 'NONE' && h.cur !== 'NONE') { h.noneT += dt; if (h.noneT < .22) s = h.cur; } else h.noneT = 0;
+  if ((s === 'FIST' && h.cur === 'THUMB') || (s === 'THUMB' && h.cur === 'FIST')) { h.swapT = (h.swapT || 0) + dt; if (h.swapT < .2) s = h.cur; } else h.swapT = 0;
   if (s !== h.cur) { h.cur = s; h.holdT = 0; h.latched = false; if (SIGN2SPELL[s] && h.kind === 'cam') sfx('sign'); } else h.holdT += dt;
 }
 /* ---- mouse / keys / touch (the "virtual hand") ---- */
@@ -3499,7 +3501,7 @@ addEventListener('resize', onResize); onResize();
 requestAnimationFrame(frame);
 
 /* ================= TEST HOOKS ================= */
-window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, checkUpdate: () => checkForUpdate(), camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
+window.__rh = { camBoostTest: (stream, fps) => { const old = camStream, of = camFps; camStream = stream; camFps = fps; camBoosted = false; camBoost(); camStream = old; camFps = of; return camBoostNote; }, simTrackMs: v => { trackMs = v; }, dmg: (e, a) => damage(e, a, 'slash'), faces: () => ({ myFace, allyFace }), setAllyFace: f => { allyFace = f; allyFaceT = performance.now(); }, setMyFace: f => { myFace = f; myFaceT = performance.now(); }, checkUpdate: () => checkForUpdate(), tick: () => step(performance.now(), false), camStats: () => ({ lightGain: +lightGain.toFixed(2), lightLevel: +lightLevel.toFixed(2), dimMode, helper: !!tw2Ready, helperTried, fpsHand: Math.round(fpsHand), fpsNoHand: Math.round(fpsNoHand), forceCpu, stepMs: +stepMs.toFixed(2), camFps, trackFps, trackMs, trackDelegate, trackMode, game: Math.round(lastFps) }), tamed: () => [...TAMED], untame: () => { TAMED.clear(); localStorage.removeItem("runehand_tamed"); }, players, setSeason: i => setSeason(i), SEASONS: () => SEASONS,
   game, stats, players, enemies, camHands, vhand, SPELLS, NET, classify, scene, camera, THREE, renderer, drawCalls: () => renderer.info.render.calls, tracker: () => ({ delegate: trackDelegate, ms: +trackMs.toFixed(1), worker: !!tw, ready: twReady }), startTracker: () => startWorker(), tw: () => tw, onResults: r => onResults(r), quality: () => ({ pr: curPR, shadows: renderer.shadowMap.enabled, refreshFps: Math.round(refreshFps) }), drawHandShape,
   start: () => { netReset(); startGame(); }, pick: i => choose(i),
   sign: s => { forcedSign = s; }, aim: (x, y) => { vhand.tx = vhand.ax = x; vhand.ty = vhand.ay = y; lastMouse = performance.now() / 1000; },
